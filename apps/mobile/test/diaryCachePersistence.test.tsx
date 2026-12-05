@@ -364,8 +364,9 @@ describe("the persisted diary cache", () => {
         await diaryClient.auth.signOut();
       });
 
-      // The sweep is a step of the store's queue, so a read queued behind it is answered when it is done.
-      await takeKeptGoalAnswers(SIGNED_IN_USER_ID);
+      // The sweep is a step of the store's queue, so a read queued behind it is answered when it is done. It is
+      // a read for an account with nothing kept, so it removes nothing the assertions below look at.
+      await takeKeptGoalAnswers("44444444-4444-4444-8444-444444444444");
       expect(await AsyncStorage.getItem(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBeNull();
       expect(await AsyncStorage.getItem(goalDraftStorageKey(otherAccountId))).toBeNull();
       expect(secureStoreItems.has(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBe(false);
