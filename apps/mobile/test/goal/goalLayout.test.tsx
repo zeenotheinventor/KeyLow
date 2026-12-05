@@ -24,6 +24,8 @@ jest.mock(
   () =>
     jest.requireActual<{ default: unknown }>("react-native-safe-area-context/jest/mock").default,
 );
+// No one is signed in, so the layout finds no kept answers and the tests of the flow run as they did.
+jest.mock("../../lib/supabase", () => ({ readStoredUserId: () => Promise.resolve(null) }));
 jest.mock("../../lib/useReadsEnabled", () => ({
   useReadsEnabled: jest.requireActual<{ useReadsEnabledMock: unknown }>(
     "../support/trainingGoalsRead",
