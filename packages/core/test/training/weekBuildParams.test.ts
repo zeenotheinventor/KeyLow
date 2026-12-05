@@ -131,6 +131,26 @@ describe("WEEK_BUILD_PARAMS_V2", () => {
     );
   });
 
+  describe("the split rows and the weekday rows", () => {
+    it.each([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [4, 4],
+      [5, 5],
+      [6, 6],
+      [7, 7],
+    ] as const)(
+      "should give %i days exactly %i kinds and weekdays in every lean",
+      (days, count) => {
+        expect(WEEK_BUILD_PARAMS_V2.weekdays[days]).toHaveLength(count);
+        expect(WEEK_BUILD_PARAMS_V2.splits.balanced[days]).toHaveLength(count);
+        expect(WEEK_BUILD_PARAMS_V2.splits.upper[days]).toHaveLength(count);
+        expect(WEEK_BUILD_PARAMS_V2.splits.lower[days]).toHaveLength(count);
+      },
+    );
+  });
+
   describe("the weekdays, 0 Monday to 6 Sunday (Table 4)", () => {
     it.each([
       [1, [0]],

@@ -122,9 +122,12 @@ const pickDay = (
     minutes: goal.session_minutes,
     taken: new Set(),
   });
-  return picked.exercises.flatMap(({ exercise_id, sets }) => {
+  return picked.exercises.map(({ exercise_id, sets }) => {
     const exercise = libraryById.get(exercise_id);
-    return exercise === undefined ? [] : [{ exercise, sets }];
+    if (exercise === undefined) {
+      throw new Error("A picked exercise must come from the library");
+    }
+    return { exercise, sets };
   });
 };
 
@@ -194,7 +197,9 @@ export const buildWeekFromGoal = (
     builtDays.push({ kind, filledFresh });
     routineDays.push({
       name: dayNameOf(kinds, dayIndex, kind),
-      weekday: weekdays[dayIndex] ?? null,
+      // A weekday row shorter than the split row gives NaN, which the draft refuses as weekday_invalid,
+      // so no day is ever left without a weekday.
+      weekday: weekdays[dayIndex] ?? Number.NaN,
       exerciseIds: compoundsFirst(picked.map(({ exercise }) => exercise)).map(({ id }) => id),
     });
   }

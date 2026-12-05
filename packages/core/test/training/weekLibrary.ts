@@ -213,3 +213,35 @@ export const SHARED_MUSCLE_LIBRARY: readonly SuggestExercise[] = [
     secondary("triceps", 1),
   ]),
 ];
+
+/**
+ * Five isolation exercises that chain across a three day week (upper, lower, full body) at 4 sets each.
+ * The three upper exercises give quads and calves 12 sets on day one, so the lower day finds nothing to
+ * pick and is filled fresh. The two lower exercises then give lats 8 more sets, which takes lats to 12
+ * only if the fresh day's sets count towards the week.
+ */
+export const CREDIT_CHAIN_LIBRARY: readonly SuggestExercise[] = [
+  exercise("00000002-0000-4000-8000-000000000051", "Chain Biceps", "dumbbell", "isolation", [
+    primary("biceps"),
+    secondary("quads", 1),
+    secondary("calves", 1),
+  ]),
+  exercise("00000002-0000-4000-8000-000000000052", "Chain Triceps", "dumbbell", "isolation", [
+    primary("triceps"),
+    secondary("quads", 1),
+    secondary("calves", 1),
+  ]),
+  exercise("00000002-0000-4000-8000-000000000053", "Chain Lats", "dumbbell", "isolation", [
+    primary("lats"),
+    secondary("quads", 1),
+    secondary("calves", 1),
+  ]),
+  exercise("00000002-0000-4000-8000-000000000054", "Chain Quads", "dumbbell", "isolation", [
+    primary("quads"),
+    secondary("lats", 1),
+  ]),
+  exercise("00000002-0000-4000-8000-000000000055", "Chain Calves", "dumbbell", "isolation", [
+    primary("calves"),
+    secondary("lats", 1),
+  ]),
+];

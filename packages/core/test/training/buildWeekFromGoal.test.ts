@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { EZ_BAR_EXERCISES, SHARED_MUSCLE_LIBRARY, WEEK_LIBRARY } from "./weekLibrary";
+import {
+  CREDIT_CHAIN_LIBRARY,
+  EZ_BAR_EXERCISES,
+  SHARED_MUSCLE_LIBRARY,
+  WEEK_LIBRARY,
+} from "./weekLibrary";
 import {
   buildWeekFromGoal,
   deriveMusclePriority,
@@ -16,6 +21,7 @@ import type {
   BuiltWeek,
   DayKind,
   Equipment,
+  SplitLean,
   SuggestExercise,
   TrainingFocus,
   WeekBuildParams,
@@ -66,6 +72,7 @@ const nameOf = (id: string): string => {
 describe("buildWeekFromGoal", () => {
   describe("the split, weekdays and names, by days a week and lean", () => {
     type Row = {
+      label: string;
       days: number;
       focus: TrainingFocus[];
       kinds: DayKind[];
@@ -75,6 +82,7 @@ describe("buildWeekFromGoal", () => {
     };
     const rows: Row[] = [
       {
+        label: "row 1 of the split table",
         days: 1,
         focus: [],
         kinds: ["full_body"],
@@ -83,6 +91,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Full body, 1 day a week",
       },
       {
+        label: "row 2 of the split table",
         days: 2,
         focus: [],
         kinds: ["full_body", "full_body"],
@@ -91,6 +100,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Full body, 2 days a week",
       },
       {
+        label: "row 3 of the split table",
         days: 3,
         focus: [],
         kinds: ["upper", "lower", "full_body"],
@@ -99,6 +109,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Upper, lower and full body, 3 days a week",
       },
       {
+        label: "row 4 of the split table",
         days: 3,
         focus: ["chest"],
         kinds: ["upper", "lower", "upper"],
@@ -107,6 +118,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Upper and lower, 3 days a week",
       },
       {
+        label: "row 5 of the split table",
         days: 3,
         focus: ["glutes"],
         kinds: ["lower", "upper", "lower"],
@@ -115,6 +127,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Lower and upper, 3 days a week",
       },
       {
+        label: "row 6 of the split table",
         days: 4,
         focus: [],
         kinds: ["upper", "lower", "upper", "lower"],
@@ -123,6 +136,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Upper and lower, 4 days a week",
       },
       {
+        label: "row 7 of the split table",
         days: 5,
         focus: [],
         kinds: ["upper", "lower", "push", "pull", "legs"],
@@ -131,6 +145,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Upper, lower, push, pull and legs, 5 days a week",
       },
       {
+        label: "row 8 of the split table",
         days: 6,
         focus: [],
         kinds: ["push", "pull", "legs", "push", "pull", "legs"],
@@ -139,6 +154,7 @@ describe("buildWeekFromGoal", () => {
         routineName: "Push, pull and legs, 6 days a week",
       },
       {
+        label: "row 9 of the split table",
         days: 7,
         focus: [],
         kinds: ["push", "pull", "legs", "push", "pull", "legs", "full_body"],
@@ -149,7 +165,7 @@ describe("buildWeekFromGoal", () => {
     ];
 
     it.each(rows)(
-      "should give $days days with focus [$focus] the kinds, names and weekdays of its row",
+      "should give $label its kinds, names and weekdays",
       ({ days, focus, kinds, dayNames, weekdays, routineName }) => {
         const week = builtWeek(goalOf({ days_per_week: days, focus }));
 
@@ -162,7 +178,7 @@ describe("buildWeekFromGoal", () => {
     );
 
     it.each(rows.filter((row) => row.days !== 3 && row.days !== 2))(
-      "should give $days days the same split with an upper or a lower lean",
+      "should give $label the same split with an upper or a lower lean",
       ({ days, kinds }) => {
         for (const focus of [["chest"], ["glutes"]] as TrainingFocus[][]) {
           const week = builtWeek(goalOf({ days_per_week: days, focus }));
@@ -197,23 +213,44 @@ describe("buildWeekFromGoal", () => {
     });
   });
 
+  describe("a weekday row shorter than its split row", () => {
+    it("should refuse the week and leave no day without a weekday", () => {
+      const params: WeekBuildParams = {
+        ...WEEK_BUILD_PARAMS_V2,
+        weekdays: { ...WEEK_BUILD_PARAMS_V2.weekdays, 2: [0] },
+      };
+
+      const result = buildWeekFromGoal(goalOf({ days_per_week: 2 }), WEEK_LIBRARY, params);
+
+      expect(result).toStrictEqual({
+        ok: false,
+        refusal: {
+          reason: "draft_invalid",
+          problems: [{ path: ["days", 1, "weekday"], rule: "weekday_invalid" }],
+        },
+      });
+    });
+  });
+
   describe("the lean of the focus", () => {
-    it.each([
-      [[], "balanced"],
-      [["overall"], "balanced"],
-      [["chest"], "upper"],
-      [["v_taper"], "upper"],
-      [["arms"], "upper"],
-      [["v_taper", "chest", "arms"], "upper"],
-      [["overall", "chest"], "upper"],
-      [["glutes"], "lower"],
-      [["legs"], "lower"],
-      [["glutes", "legs"], "lower"],
-      [["overall", "legs"], "lower"],
-      [["chest", "legs"], "balanced"],
-      [["glutes", "arms"], "balanced"],
-      [["overall", "chest", "glutes"], "balanced"],
-    ] as const)("should read the focus %j as a %s lean", (focus, lean) => {
+    const leanCases: { focus: TrainingFocus[]; lean: SplitLean }[] = [
+      { focus: [], lean: "balanced" },
+      { focus: ["overall"], lean: "balanced" },
+      { focus: ["chest"], lean: "upper" },
+      { focus: ["v_taper"], lean: "upper" },
+      { focus: ["arms"], lean: "upper" },
+      { focus: ["v_taper", "chest", "arms"], lean: "upper" },
+      { focus: ["overall", "chest"], lean: "upper" },
+      { focus: ["glutes"], lean: "lower" },
+      { focus: ["legs"], lean: "lower" },
+      { focus: ["glutes", "legs"], lean: "lower" },
+      { focus: ["overall", "legs"], lean: "lower" },
+      { focus: ["chest", "legs"], lean: "balanced" },
+      { focus: ["glutes", "arms"], lean: "balanced" },
+      { focus: ["overall", "chest", "glutes"], lean: "balanced" },
+    ];
+
+    it.each(leanCases)("should give focus case $# a $lean lean", ({ focus, lean }) => {
       const week = builtWeek(goalOf({ days_per_week: 3, focus: [...focus] }));
 
       expect(week.split).toStrictEqual({ days: 3, lean });
@@ -420,6 +457,29 @@ describe("buildWeekFromGoal", () => {
       expect(week.draft.days[1]?.exercises).toHaveLength(3);
     });
 
+    it("should count the sets of a fresh pick towards the week, so a later day does not take up what they covered", () => {
+      const week = builtWeek(
+        goalOf({
+          days_per_week: 3,
+          equipment: ["dumbbell"],
+          experience: "advanced",
+          muscle_priority: { biceps: 2, triceps: 2, lats: 2, quads: 2, calves: 2 },
+        }),
+        CREDIT_CHAIN_LIBRARY,
+      );
+
+      expect(week.days).toStrictEqual([
+        { kind: "upper", filledFresh: false },
+        { kind: "lower", filledFresh: true },
+        { kind: "full_body", filledFresh: false },
+      ]);
+      // The fresh lower day took lats to 12 sets, so the full body day leaves lats out.
+      expect(week.draft.days[2]?.exercises.map((exercise) => exercise.exercise_id)).toStrictEqual([
+        "00000002-0000-4000-8000-000000000051",
+        "00000002-0000-4000-8000-000000000052",
+      ]);
+    });
+
     it("should not call a pick fresh when the day found something to take up", () => {
       const week = builtWeek(goalOf({ days_per_week: 4 }));
 
@@ -465,7 +525,7 @@ describe("buildWeekFromGoal", () => {
   });
 
   describe("days_per_week out of range", () => {
-    it.each([0, 8, -1, 2.5, Number.NaN])("should throw a RangeError for %s", (days) => {
+    it.each([0, 8, -1, 2.5, Number.NaN])("should throw a RangeError for case %#", (days) => {
       expect(() => buildWeekFromGoal(goalOf({ days_per_week: days }), WEEK_LIBRARY)).toThrow(
         RangeError,
       );
