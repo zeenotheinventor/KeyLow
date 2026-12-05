@@ -2,10 +2,13 @@ import { createTimeoutFetch } from "../lib/requestTimeout";
 import {
   DEFAULT_REQUEST_TIMEOUT_MS,
   FUNCTIONS_REQUEST_TIMEOUT_MS,
+  SIGN_OUT_REQUEST_TIMEOUT_MS,
   STORAGE_REQUEST_TIMEOUT_MS,
+  TIMEOUT_ERROR_MESSAGE,
 } from "../lib/requestTimeout/constants";
 
 const API_URL = "http://192.168.1.10:54321";
+const TIMED_OUT = { name: "AbortError", message: TIMEOUT_ERROR_MESSAGE };
 
 type FetchArguments = Parameters<typeof fetch>;
 
@@ -51,17 +54,20 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(1);
 
-      await expect(outcome).resolves.toBeInstanceOf(TypeError);
+      await expect(outcome).resolves.toMatchObject(TIMED_OUT);
     });
 
-    it("should fail with the same error a dropped connection gives, and a fixed message", async () => {
+    it("should fail with an error named AbortError and a fixed message, so postgrest-js does not retry it", async () => {
       const { baseFetch } = silentFetch();
       const timeoutFetch = createTimeoutFetch(baseFetch);
-      const outcome = timeoutFetch(`${API_URL}/rest/v1/profiles?select=weight&id=eq.7`);
+      const outcome = timeoutFetch(`${API_URL}/rest/v1/profiles?select=nickname&id=eq.7`);
 
       jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toThrow(new TypeError("Network request failed"));
+      await expect(outcome).rejects.toMatchObject({
+        name: "AbortError",
+        message: TIMEOUT_ERROR_MESSAGE,
+      });
     });
 
     it("should give an auth request the default bound", async () => {
@@ -72,7 +78,7 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
   });
 
@@ -89,7 +95,7 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(FUNCTIONS_REQUEST_TIMEOUT_MS - DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
 
     it("should give a storage request its own longer bound", async () => {
@@ -104,7 +110,7 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(STORAGE_REQUEST_TIMEOUT_MS - FUNCTIONS_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
 
     it("should read the path and not the query, so a query cannot pick a longer bound", async () => {
@@ -115,7 +121,27 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
+    });
+
+    it("should give sign out its own shorter bound", async () => {
+      const { baseFetch } = silentFetch();
+      const outcome = createTimeoutFetch(baseFetch)(`${API_URL}/auth/v1/logout?scope=local`, {
+        method: "POST",
+      });
+
+      jest.advanceTimersByTime(SIGN_OUT_REQUEST_TIMEOUT_MS);
+
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
+    });
+
+    it("should give a URL with no path the default bound", async () => {
+      const { baseFetch } = silentFetch();
+      const outcome = createTimeoutFetch(baseFetch)(API_URL);
+
+      jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
+
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
 
     it("should read the path of a URL object", async () => {
@@ -124,7 +150,7 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
   });
 
@@ -184,6 +210,7 @@ describe("createTimeoutFetch", () => {
       const error = await outcome;
       expect(error).toBeInstanceOf(DOMException);
       expect(error).toHaveProperty("name", "AbortError");
+      expect(error).toHaveProperty("message", "Aborted");
       expect(jest.getTimerCount()).toBe(0);
     });
 
@@ -196,7 +223,20 @@ describe("createTimeoutFetch", () => {
         signal: caller.signal,
       });
 
-      await expect(outcome).rejects.toHaveProperty("name", "AbortError");
+      await expect(outcome).rejects.toHaveProperty("message", "Aborted");
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("should respect the signal of a Request object that has no init signal", async () => {
+      const { baseFetch } = silentFetch();
+      const caller = new AbortController();
+      const outcome = createTimeoutFetch(baseFetch)(
+        new Request(`${API_URL}/rest/v1/profiles`, { signal: caller.signal }),
+      ).catch((error: unknown) => error);
+
+      caller.abort();
+
+      expect(await outcome).toHaveProperty("message", "Aborted");
       expect(jest.getTimerCount()).toBe(0);
     });
 
@@ -209,7 +249,7 @@ describe("createTimeoutFetch", () => {
 
       jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-      await expect(outcome).rejects.toBeInstanceOf(TypeError);
+      await expect(outcome).rejects.toMatchObject(TIMED_OUT);
     });
 
     it("should stop listening to the caller's signal once the request settles", async () => {

@@ -106,7 +106,7 @@ describe("supabase client", () => {
     const outcome = clientFetch?.("http://192.168.1.10:54321/rest/v1/profiles");
     jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
 
-    await expect(outcome).rejects.toBeInstanceOf(TypeError);
+    await expect(outcome).rejects.toHaveProperty("name", "AbortError");
     expect(platformFetch).toHaveBeenCalledTimes(1);
   });
 

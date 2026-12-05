@@ -1,6 +1,6 @@
 import {
   DEFAULT_REQUEST_TIMEOUT_MS,
-  NETWORK_FAILURE_MESSAGE,
+  TIMEOUT_ERROR_MESSAGE,
   REQUEST_TIMEOUT_BY_PATH_PREFIX,
 } from "./constants";
 
@@ -14,6 +14,11 @@ function pathOf(input: FetchInput): string {
   return PATH_OF_URL.exec(url)?.[1] ?? "";
 }
 
+/** The signal a `Request` brings with it. A string or a URL has none. */
+function signalOf(input: FetchInput): AbortSignal | undefined {
+  return typeof input === "string" || input instanceof URL ? undefined : input.signal;
+}
+
 function timeoutFor(input: FetchInput): number {
   const path = pathOf(input);
   return (
@@ -23,20 +28,25 @@ function timeoutFor(input: FetchInput): number {
 }
 
 /**
- * Wraps a `fetch` so a request that gets no answer ends. It takes the place of `AbortSignal.timeout` and
- * `AbortSignal.any`, which React Native's `AbortSignal` does not have.
+ * Wraps a `fetch` so a request that gets no answer ends. It does the work of `AbortSignal.timeout` and
+ * `AbortSignal.any` with an `AbortController` and a timer, which works under Jest and on both runtimes.
  *
- * A request that times out fails with the `TypeError` React Native's own fetch gives for a dropped
- * connection, with a fixed message, so supabase-js, the repositories and the screens treat it as one. It
- * is not an `AbortError`: auth-js and postgrest-js would handle that alike, but a caller that aborts on
- * purpose and a request that timed out must stay apart. The caller's own signal still aborts the request,
- * and its error is passed on as it came.
+ * A request that times out fails with an error named `AbortError` and a fixed message. The name matters:
+ * postgrest-js retries a failed read three times unless the error is named `AbortError`, and a silent read
+ * retried that way would wait about four times the bound. Auth-js turns any fetch failure into a retryable
+ * error with status 0, and functions-js into a fetch error, so those layers read it as they read a drop.
+ * What no screen, hook or repository can do is tell it from a dropped connection: they all fail with the
+ * same cause code and the same kind. A drop under `expo/fetch`, the fetch the app runs, is a `FetchError`
+ * whose message starts with "fetch failed".
+ *
+ * The caller's own signal still aborts the request, and its error is passed on as it came, so a request
+ * the caller cancelled is not taken for a timeout.
  *
  * The bound covers the wait for the response to start. A body that stalls after that is not covered.
  */
 export function createTimeoutFetch(baseFetch: FetchFunction): FetchFunction {
   return async (input, init) => {
-    const callerSignal = init?.signal;
+    const callerSignal = init?.signal ?? signalOf(input);
     const controller = new AbortController();
 
     const abortFromCaller = () => {
@@ -57,7 +67,9 @@ export function createTimeoutFetch(baseFetch: FetchFunction): FetchFunction {
       // Only this wrapper's timer and the caller's signal abort the controller, so an abort the caller
       // did not make is the timeout.
       if (controller.signal.aborted && callerSignal?.aborted !== true) {
-        throw new TypeError(NETWORK_FAILURE_MESSAGE);
+        const timeoutError = new Error(TIMEOUT_ERROR_MESSAGE);
+        timeoutError.name = "AbortError";
+        throw timeoutError;
       }
       throw error;
     } finally {
