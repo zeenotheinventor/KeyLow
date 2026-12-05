@@ -2,6 +2,7 @@ import {
   goalPath,
   goalQuestionPath,
   goalQuestionPathOf,
+  goalRoutinePath,
   goalSummaryPath,
   readGoalStep,
 } from "../lib/goalRoutes";
@@ -29,6 +30,10 @@ describe("where the goal questionnaire leads", () => {
 
   it("should address the priorities summary under the flow", () => {
     expect(goalSummaryPath()).toBe("/goal/summary");
+  });
+
+  it("should address the built routine screen under the flow", () => {
+    expect(goalRoutinePath()).toBe("/goal/routine");
   });
 });
 

@@ -39,6 +39,9 @@ jest.mock("../../lib/useReadsEnabled", () => ({
   ).useReadsEnabledMock,
 }));
 jest.mock("@keylow/api-client", () => ({
+  useBuildRoutineFromGoal: jest.requireActual<{ useBuildRoutineFromGoalMock: unknown }>(
+    "../support/buildRoutineFromGoalFake",
+  ).useBuildRoutineFromGoalMock,
   useTrainingGoals: jest.requireActual<{ useTrainingGoalsMock: unknown }>(
     "../support/trainingGoalsRead",
   ).useTrainingGoalsMock,

@@ -350,6 +350,98 @@ export const RoutineSevenDaysOpenCantUndo: Story = {
   args: { ...sevenDayRoutine, ...undoOffForActiveRoutine, initiallyOpenDay: 3 },
 };
 
+// The built routine screen's card (`goals.routine-built` and its states): every day open, each exercise on one
+// line with its target at the end. The words are the boards' own, drawn from core when the screen is built.
+const builtTarget = "3 × 8 to 10 · RIR 2";
+const builtIsolationTarget = "3 × 12 to 15 · RIR 1";
+const builtSummary = "4 exercises · 12 sets · about 40 min";
+
+const builtDays: AssistantActionCardDay[] = [
+  {
+    name: "Monday · Upper",
+    summary: builtSummary,
+    exercises: [
+      { name: "Dumbbell Bench Press", detail: builtTarget },
+      { name: "Seated Cable Rows", detail: builtTarget },
+      { name: "Dumbbell Shoulder Press", detail: builtTarget },
+      { name: "Wide-Grip Lat Pulldown", detail: builtTarget },
+    ],
+  },
+  {
+    name: "Wednesday · Lower",
+    summary: builtSummary,
+    exercises: [
+      { name: "Barbell Squat", detail: builtTarget },
+      { name: "Barbell Hip Thrust", detail: builtTarget },
+      { name: "Romanian Deadlift", detail: builtTarget },
+      { name: "Seated Leg Curl", detail: builtIsolationTarget },
+    ],
+  },
+  {
+    name: "Friday · Full body",
+    summary: builtSummary,
+    exercises: [
+      { name: "Incline Dumbbell Press", detail: builtTarget },
+      { name: "One-Arm Dumbbell Row", detail: builtTarget },
+      { name: "Hack Squat", detail: builtTarget },
+      { name: "Side Lateral Raise", detail: builtIsolationTarget },
+    ],
+  },
+];
+
+const builtRoutine = {
+  icon: "CircleCheck",
+  title: "Upper lower and full body is your active routine",
+  subtitle: "Your week plans from it today",
+  days: builtDays,
+  dayLayout: "open",
+  link: { label: "Edit routine", onPress: () => undefined },
+  undo: undoAvailable,
+} as const;
+
+// `goals.routine-built`: the routine just built, every day open, with Undo and the link to the editor.
+export const BuiltRoutine: Story = { args: builtRoutine };
+
+// `goals.routine-built`, while Undo runs: the same card with the Undo busy.
+export const BuiltRoutineUndoBusy: Story = {
+  args: { ...builtRoutine, undo: { state: "busy", label: "Undo" } },
+};
+
+// `goals.routine-built · undone`: the card stays, muted, with no days and no link.
+export const BuiltRoutineUndone: Story = {
+  args: {
+    icon: "RotateCcw",
+    iconTone: "muted",
+    title: "Undone",
+    subtitle: "Upper lower and full body is removed. Your goal is kept.",
+    undo: { state: "done", label: "Undo" },
+  },
+};
+
+// `goals.routine-built · undo-unavailable`: no Undo, and a line in the secondary ink in place of the subtitle.
+export const BuiltRoutineUndoUnavailable: Story = {
+  args: {
+    ...builtRoutine,
+    subtitle: "It has changed since it was built, so Undo is no longer offered.",
+    subtitleTone: "secondary",
+    undo: undefined,
+  },
+};
+
+// `goals.routine-built · undo-other-active`: the calendar tile in the secondary colour, and a title that says
+// the routine was built from the goal.
+export const BuiltRoutineUndoOtherActive: Story = {
+  args: {
+    ...builtRoutine,
+    icon: "Calendar",
+    iconTone: "secondary",
+    title: "Upper lower and full body was built from your goal",
+    subtitle: "Another routine is active now, so Undo is no longer offered.",
+    subtitleTone: "secondary",
+    undo: undefined,
+  },
+};
+
 // The suggested recipe boards. The card is its own component, so each story draws it with a `render`. The foods
 // are the CoFID ones the boards use, and the ids are made up.
 type DraftLine = SuggestionDraft["ingredients"][number];

@@ -12,6 +12,8 @@ export const routerMock = {
   push: jest.fn<undefined, [string]>(),
   replace: jest.fn<undefined, [string]>(),
   dismissTo: jest.fn<undefined, [string]>(),
+  // Pops that many screens off the stack the screen is in.
+  dismiss: jest.fn<undefined, [number | undefined]>(),
   setParams: jest.fn<undefined, [Record<string, string | undefined>]>(),
   back: jest.fn<undefined, []>(),
   // Goes back in the navigator above the screen's own, which is how a screen closes the whole sheet it is in.
@@ -23,6 +25,8 @@ export const routerMock = {
   // The names of the routes in the stack the screen under test is in, such as "index" when the Goal screen is
   // the first of the goal flow's stack.
   stackRouteNames: [] as string[],
+  // The params of those routes by position, such as the question number of a `[step]` route.
+  stackRouteParams: [] as (Record<string, string> | undefined)[],
   // Whether the screen under test is the focused one. A test changes it, then rerenders.
   isFocused: true,
   redirect: jest.fn<undefined, [string]>(),
@@ -39,6 +43,7 @@ export function resetRouterMock(): void {
   routerMock.push.mockReset();
   routerMock.replace.mockReset();
   routerMock.dismissTo.mockReset();
+  routerMock.dismiss.mockReset();
   routerMock.setParams.mockReset();
   routerMock.back.mockReset();
   routerMock.parentGoBack.mockReset();
@@ -48,6 +53,7 @@ export function resetRouterMock(): void {
   routerMock.canGoBack.mockReset();
   routerMock.canGoBack.mockReturnValue(true);
   routerMock.stackRouteNames = [];
+  routerMock.stackRouteParams = [];
   routerMock.isFocused = true;
   routerMock.redirect.mockReset();
   routerMock.segments = [];
@@ -61,6 +67,7 @@ const router = {
   navigate: routerMock.navigate,
   replace: routerMock.replace,
   dismissTo: routerMock.dismissTo,
+  dismiss: routerMock.dismiss,
   setParams: routerMock.setParams,
   push: routerMock.push,
   back: routerMock.back,
@@ -69,7 +76,12 @@ const router = {
 
 // The same object every render, like the real hook's, so an effect that depends on it does not rerun.
 const navigation = {
-  getState: () => ({ routes: routerMock.stackRouteNames.map((name) => ({ name })) }),
+  getState: () => ({
+    routes: routerMock.stackRouteNames.map((name, position) => ({
+      name,
+      params: routerMock.stackRouteParams[position],
+    })),
+  }),
   getParent: () =>
     routerMock.hasParentNavigator
       ? { goBack: routerMock.parentGoBack, canGoBack: routerMock.parentCanGoBack }

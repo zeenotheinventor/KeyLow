@@ -26,7 +26,11 @@ import { setUpTests } from "react-native-reanimated";
 import TrainRoute from "../app/(tabs)/train";
 import GoalSummaryRoute from "../app/goal/summary";
 import { BodyMapScreen } from "../components/BodyMapScreen";
-import { GoalDraftProvider, useGoalDraft } from "../components/GoalQuestionnaire";
+import {
+  GoalDraftProvider,
+  GoalRoutineBuildProvider,
+  useGoalDraft,
+} from "../components/GoalQuestionnaire";
 import { MuscleListScreen } from "../components/MuscleListScreen";
 import { SessionScreen } from "../components/SessionScreen";
 import { ToastProvider } from "../components/ui";
@@ -419,9 +423,11 @@ describe("T5 acceptance: goals and suggestions through the screens", () => {
           <KeyLowProvider client={t5Client} queryClient={queryClient}>
             <ToastProvider>
               <GoalDraftProvider>
-                <Answering answers={strengthAnswers}>
-                  <GoalSummaryRoute />
-                </Answering>
+                <GoalRoutineBuildProvider>
+                  <Answering answers={strengthAnswers}>
+                    <GoalSummaryRoute />
+                  </Answering>
+                </GoalRoutineBuildProvider>
               </GoalDraftProvider>
             </ToastProvider>
           </KeyLowProvider>
