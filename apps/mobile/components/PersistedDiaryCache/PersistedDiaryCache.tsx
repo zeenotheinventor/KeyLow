@@ -41,7 +41,8 @@ export function PersistedDiaryCache({ children, readStoredUserId }: PersistedDia
       if (event === "SIGNED_OUT") {
         hasSeenSignOut.current = true;
         void persister.removeClient();
-        // The goal answers kept on the phone go too, for any account: a session lost without a sign out
+        // The goal answers kept on the phone go too, for any account. This is the app wide SIGNED_OUT
+        // listener, mounted whether or not the goal flow is open, and a session lost without a sign out
         // leaves no account id to name.
         void removeAllKeptGoalAnswers();
         void queryClient.resetQueries();

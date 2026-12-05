@@ -5,9 +5,14 @@ import GoalIndex from "../../app/goal";
 import GoalLayout from "../../app/goal/_layout";
 import { GoalDraftProvider, useGoalDraft } from "../../components/GoalQuestionnaire";
 import { removeAccountDeviceData } from "../../lib/accountDeletion/removeAccountDeviceData";
-import { goalDraftStorageKey, keepGoalAnswers, takeKeptGoalAnswers } from "../../lib/goalDraftKept";
+import {
+  goalDraftStorageKey,
+  keepGoalAnswers,
+  KEPT_ANSWERS_STEP_TIMEOUT_IN_MILLISECONDS,
+  takeKeptGoalAnswers,
+} from "../../lib/goalDraftKept";
 import { goalQuestionPath, goalSummaryPath } from "../../lib/goalRoutes";
-import { KEPT_ANSWERS_REMOVAL_TIMEOUT_IN_MILLISECONDS, signOut } from "../../lib/signOut";
+import { signOut } from "../../lib/signOut";
 import { ThemeProvider } from "../../lib/theme";
 import { resetRouterMock, routerMock } from "../support/expoRouterMock";
 import {
@@ -548,10 +553,29 @@ describe("signing out and deleting the account", () => {
       keptStoreControl.items.set(ACCOUNT_KEY, JSON.stringify(sampleAnswers));
 
       const signingOut = signOut();
-      await jest.advanceTimersByTimeAsync(KEPT_ANSWERS_REMOVAL_TIMEOUT_IN_MILLISECONDS);
+      await jest.advanceTimersByTimeAsync(KEPT_ANSWERS_STEP_TIMEOUT_IN_MILLISECONDS);
       await signingOut;
 
       expect(mockSupabaseClient.auth.signOut).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // Last, with the removal test above, because a step that never ends holds back every step after it.
+  it("should open as it does today when the kept answers cannot be read in time", async () => {
+    jest.useFakeTimers();
+    try {
+      keptStoreControl.readGate = new Promise<void>(() => undefined);
+      keptStoreControl.items.set(ACCOUNT_KEY, JSON.stringify(changedSampleAnswers));
+
+      await renderLayout();
+      expect(screen.getByRole("status", { name: GOAL_SCREEN.loadingName })).toBeOnTheScreen();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(KEPT_ANSWERS_STEP_TIMEOUT_IN_MILLISECONDS);
+      });
+
+      expect(screen.getByRole("heading", { name: "Unchanged" })).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }

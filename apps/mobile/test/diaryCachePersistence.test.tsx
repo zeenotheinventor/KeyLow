@@ -25,7 +25,7 @@ import { compileKitStyles } from "./support/kitStyles";
 import { registerAppStyles } from "./support/nativeWindStyles";
 import { DIARY_CACHE_MAX_AGE_MS, DIARY_CACHE_STORAGE_KEY } from "../lib/diaryCache/constants";
 import { createDiaryCacheStorage } from "../lib/diaryCache/createDiaryCacheStorage";
-import { goalDraftStorageKey, keepGoalAnswers } from "../lib/goalDraftKept";
+import { goalDraftStorageKey, keepGoalAnswers, takeKeptGoalAnswers } from "../lib/goalDraftKept";
 import { ThemeProvider } from "../lib/theme";
 
 import type { QueryClient } from "@tanstack/react-query";
@@ -353,6 +353,25 @@ describe("the persisted diary cache", () => {
   });
 
   describe("signing out", () => {
+    it("should remove the goal answers kept on the phone, whoever they were kept for, with their keys", async () => {
+      const otherAccountId = "33333333-3333-4333-8333-333333333333";
+      await keepGoalAnswers(SIGNED_IN_USER_ID, sampleAnswers);
+      await keepGoalAnswers(otherAccountId, sampleAnswers);
+      networkRefusesEverything();
+      await renderDiary();
+
+      await act(async () => {
+        await diaryClient.auth.signOut();
+      });
+
+      // The sweep is a step of the store's queue, so a read queued behind it is answered when it is done.
+      await takeKeptGoalAnswers(SIGNED_IN_USER_ID);
+      expect(await AsyncStorage.getItem(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBeNull();
+      expect(await AsyncStorage.getItem(goalDraftStorageKey(otherAccountId))).toBeNull();
+      expect(secureStoreItems.has(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBe(false);
+      expect(secureStoreItems.has(goalDraftStorageKey(otherAccountId))).toBe(false);
+    });
+
     it("should empty the stored cache and the one in memory, and leave them empty", async () => {
       // This test waits out the real save interval itself, so it needs the real clock and leaves no save waiting.
       isClockFake = false;
@@ -410,25 +429,6 @@ describe("the persisted diary cache", () => {
         expect(queryClient.getQueryData(keys.diary.day(TODAY))).toBeUndefined();
       });
       expect(await AsyncStorage.getItem(DIARY_CACHE_STORAGE_KEY)).toBeNull();
-    });
-
-    it("should remove the goal answers kept on the phone, whoever they were kept for, with their keys", async () => {
-      const otherAccountId = "33333333-3333-4333-8333-333333333333";
-      await keepGoalAnswers(SIGNED_IN_USER_ID, sampleAnswers);
-      await keepGoalAnswers(otherAccountId, sampleAnswers);
-      networkRefusesEverything();
-      await renderDiary();
-
-      await act(async () => {
-        await diaryClient.auth.signOut();
-      });
-
-      await waitFor(async () => {
-        expect(await AsyncStorage.getItem(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBeNull();
-      });
-      expect(await AsyncStorage.getItem(goalDraftStorageKey(otherAccountId))).toBeNull();
-      expect(secureStoreItems.has(goalDraftStorageKey(SIGNED_IN_USER_ID))).toBe(false);
-      expect(secureStoreItems.has(goalDraftStorageKey(otherAccountId))).toBe(false);
     });
   });
 });

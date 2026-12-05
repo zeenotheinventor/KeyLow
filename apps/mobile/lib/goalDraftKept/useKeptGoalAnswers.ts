@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { takeKeptGoalAnswers } from "./goalDraftKeptStore";
+import { withinKeptAnswersTimeout } from "./withinKeptAnswersTimeout";
 import { readStoredUserId } from "../supabase";
 
 import type { GoalAnswers } from "@keylow/core/training";
@@ -14,6 +15,8 @@ type KeptGoalAnswersRead =
       /** What was kept for that account, already removed from the phone. */
       answers: GoalAnswers | undefined;
     };
+
+const nothingKept: KeptGoalAnswersRead = { status: "read", accountId: null, answers: undefined };
 
 async function readKeptGoalAnswers(): Promise<KeptGoalAnswersRead> {
   const accountId = await readStoredUserId().catch(() => null);
@@ -36,7 +39,9 @@ export function useKeptGoalAnswers(): KeptGoalAnswersRead {
 
   useEffect(() => {
     let isCancelled = false;
-    pendingRead.current ??= readKeptGoalAnswers();
+    // A keychain that never answers must not leave the flow on its skeleton, so the flow opens as it does
+    // today, with nothing kept, once the read has had its time.
+    pendingRead.current ??= withinKeptAnswersTimeout(readKeptGoalAnswers(), nothingKept);
     void pendingRead.current.then((result) => {
       if (!isCancelled) {
         setRead(result);
