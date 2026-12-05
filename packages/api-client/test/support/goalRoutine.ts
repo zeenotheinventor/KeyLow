@@ -110,6 +110,8 @@ export function installGoalRoutineFake(
     remaining: number;
     /** The failure waits until more activations than this have taken effect, or applies at once when null. */
     afterActivations: number | null;
+    /** Another routine that becomes the active one at the moment this failure is answered. */
+    thenActivate: { id: string | null } | null;
   }[] = [];
   let activationCount = 0;
   const control: { offline: boolean; gate: Promise<void> | null } = { offline: false, gate: null };
@@ -135,6 +137,11 @@ export function installGoalRoutineFake(
     );
     if (failure !== undefined && failure.remaining > 0) {
       failure.remaining -= 1;
+      if (failure.thenActivate !== null) {
+        for (const routine of routines.values()) {
+          routine.is_active = routine.id === failure.thenActivate.id;
+        }
+      }
       return postgrestError(400, failure.code, `failing row contains ${RECOGNISABLE_GOAL_ANSWER}`, {
         details: `Failing row contains ${RECOGNISABLE_BUILT_NAME}`,
       });
@@ -316,7 +323,26 @@ export function installGoalRoutineFake(
     live: () => [...routines.values()].filter((routine) => !routine.is_archived),
     routineById,
     failOn: (operation: FakeOperation, code: string, times = Number.POSITIVE_INFINITY) => {
-      failures.push({ operation, code, remaining: times, afterActivations: null });
+      failures.push({
+        operation,
+        code,
+        remaining: times,
+        afterActivations: null,
+        thenActivate: null,
+      });
+    },
+    /**
+     * The next activation fails, and at that moment this routine becomes the only active one, or none does
+     * with null, as if the change landed (or another device made it) and the answer was lost.
+     */
+    failActivationWhileActivating: (code: string, becomesActiveId: string | null) => {
+      failures.push({
+        operation: "activate",
+        code,
+        remaining: 1,
+        afterActivations: null,
+        thenActivate: { id: becomesActiveId },
+      });
     },
     /**
      * As `failOn`, but only for requests that arrive after the next activation has taken effect, so a
@@ -327,7 +353,13 @@ export function installGoalRoutineFake(
       code: string,
       times = Number.POSITIVE_INFINITY,
     ) => {
-      failures.push({ operation, code, remaining: times, afterActivations: activationCount });
+      failures.push({
+        operation,
+        code,
+        remaining: times,
+        afterActivations: activationCount,
+        thenActivate: null,
+      });
     },
     goOffline: (offline = true) => {
       control.offline = offline;

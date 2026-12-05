@@ -71,12 +71,19 @@ async function isActiveNow(client: SupabaseClient<Database>, id: string): Promis
   }
 }
 
-/** Whether this routine is still the active one, and true when that cannot be read, so the caller assumes the worse case. */
-async function maybeStillActive(client: SupabaseClient<Database>, id: string): Promise<boolean> {
+/**
+ * Whether the earlier routine is the active one again, or no routine is active when there was none, and
+ * false when that cannot be read. It is the one sign that a restore landed: any other routine being active
+ * means the restore did not happen as asked.
+ */
+async function isEarlierRoutineRestored(
+  client: SupabaseClient<Database>,
+  previousActiveRoutineId: string | null,
+): Promise<boolean> {
   try {
-    return (await getActiveRoutine(client))?.id === id;
+    return ((await getActiveRoutine(client))?.id ?? null) === previousActiveRoutineId;
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -131,8 +138,10 @@ async function activateSaved(
  * activation fails after the save landed, one read of the active routine tells whether it landed. If it
  * did (only its read-back failed) the routine is returned as built and never archived. If it did not, the
  * saved routine is archived so the person is left as they were, and the failure is thrown, with `leftover`
- * true if that archive failed too (an archive refused because the routine is active is not a leftover). A failure is a `RoutineBuildError`, and its `leftover` is never true
- * for a routine that is in fact active. Nothing is retried here.
+ * true only if that archive failed too (an archive refused because the routine is active is not a
+ * leftover). When nothing could be read, `leftover` can be true for a routine that is in fact active. When
+ * the saved routine is found active but cannot be read, the failure is thrown with no archive. A failure
+ * is a `RoutineBuildError`. Nothing is retried here.
  */
 export async function buildRoutineFromGoal(
   client: SupabaseClient<Database>,
@@ -220,8 +229,9 @@ export async function checkUndoRoutineFromGoal(
  * transaction, so a failure there leaves the built routine active, and then the built routine is
  * archived, never deleted. An earlier routine archived or gone meanwhile is `previous_unavailable` and
  * nothing changed. The restoring call reads the routine back after the change, so when it throws one read
- * of the active routine tells whether the restore landed: if the built routine is no longer active it did,
- * and Undo goes on to the archive. If the built routine is still active, or that read fails, the failure
+ * of the active routine tells whether the restore landed: it did only if the earlier routine is the active
+ * one again (or none is, when there was none). If any other routine is active, or that read fails, the
+ * failure
  * is thrown. When only the last archive fails the active routine is already back, so the answer is
  * `undone` with `archived` false. Any other failure throws.
  */
@@ -241,7 +251,7 @@ export async function undoRoutineFromGoal(
       return { kind: "unavailable", reason: "previous_unavailable" };
     }
     // The call reads the routine back after the change, so a throw can come after the restore landed.
-    if (await maybeStillActive(client, built.routineId)) {
+    if (!(await isEarlierRoutineRestored(client, built.previousActiveRoutineId))) {
       throw error;
     }
   }
