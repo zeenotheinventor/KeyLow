@@ -247,12 +247,17 @@ describe("Your priorities for a person with no active routine", () => {
       ).not.toBeOnTheScreen();
     });
 
-    it("should draw no footer for the stored goal when a routine is active", async () => {
+    it("should draw Done and Build a routine from this goal, and no caption, for the stored goal when a routine is active", async () => {
       mockRoutine = activeRoutine;
       await renderStoredGoal();
 
-      expect(screen.getAllByRole("button")).toHaveLength(1);
+      // KEY-1152 gave this row its two buttons, which goalSummaryWithRoutine covers in full.
+      expect(screen.getAllByRole("button")).toHaveLength(3);
       expect(screen.getByRole("button", { name: GOAL_SUMMARY.backLabel })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Done" })).toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: "Build a routine from this goal" }),
+      ).toBeOnTheScreen();
       expect(screen.queryByText(GOAL_SUMMARY_BUILD.caption)).not.toBeOnTheScreen();
     });
 

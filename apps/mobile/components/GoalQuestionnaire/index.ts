@@ -2,6 +2,7 @@ export { BuiltRoutineScreen } from "./BuiltRoutineScreen";
 export { GoalAnswerRow } from "./GoalAnswerRow";
 export { GoalDraftProvider } from "./GoalDraftProvider";
 export { GoalQuestionScreen } from "./GoalQuestionScreen";
+export { GoalSavedScreen } from "./GoalSavedScreen";
 export { GoalScreen } from "./GoalScreen";
 export { GoalRoutineBuildProvider } from "./GoalRoutineBuildProvider";
 export { GoalScreenSkeleton } from "./GoalScreenSkeleton";
