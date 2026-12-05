@@ -280,6 +280,79 @@ describe("the Train tab after a routine is built from its card", () => {
     });
   });
 
+  describe("while the home has not yet read the routine that was built", () => {
+    /** The build answers `built`, and the backend still holds no routine, as the home does until it refetches. */
+    function buildsBeforeTheHomeReadsIt() {
+      buildFake.build.mockResolvedValue(built);
+    }
+
+    it("should keep the goal card busy under the notice, with the other two buttons dimmed", async () => {
+      buildsBeforeTheHomeReadsIt();
+      await openGoalCard();
+
+      await buildFromTheGoalCard();
+
+      expect(screen.getByRole("button", { name: "Building your routine" })).toBeBusy();
+      expect(screen.queryByRole("button", { name: "Build my routine" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Log a session" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Create my own routine" })).toBeDisabled();
+    });
+
+    it("should keep No routine yet busy under the notice, with the other two buttons dimmed", async () => {
+      trainBackend.sessions = [{ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }];
+      diaryBackend.trainingGoals = [boardGoalRow];
+      buildsBeforeTheHomeReadsIt();
+      await renderTrain();
+      await screen.findByRole("heading", { name: "No routine yet" });
+
+      await buildFromTheGoalCard();
+
+      expect(screen.getByRole("button", { name: "Building your routine" })).toBeBusy();
+      expect(screen.queryByRole("button", { name: "Build my routine" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Create routine" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Log a session anyway" })).toBeDisabled();
+    });
+
+    it("should swap the card for today's card, with the notice kept, once the home reads the routine", async () => {
+      buildsBeforeTheHomeReadsIt();
+      await openGoalCard();
+      await buildFromTheGoalCard();
+
+      trainBackend.routine = activeRoutine;
+      await act(() => queryClient.invalidateQueries());
+
+      expect(await screen.findByLabelText("Today")).toBeOnTheScreen();
+      expect(screen.queryByRole("heading", { name: "Your goal is set" })).toBeNull();
+      expect(screen.getByText(noticeTitle)).toBeOnTheScreen();
+    });
+
+    it("should return the card to ready when Undo answers in that window", async () => {
+      buildsBeforeTheHomeReadsIt();
+      buildFake.undo.mockResolvedValue({ kind: "undone" });
+      await openGoalCard();
+      const user = await buildFromTheGoalCard();
+
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(noticeTitle)).toBeNull();
+      });
+      expect(await screen.findByRole("button", { name: "Build my routine" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Log a session" })).toBeEnabled();
+    });
+
+    it("should return the card to ready when the tab loses focus in that window", async () => {
+      buildsBeforeTheHomeReadsIt();
+      const view = await openGoalCard();
+      await buildFromTheGoalCard();
+
+      routerMock.isFocused = false;
+      await view.rerender(tree());
+
+      expect(await screen.findByRole("button", { name: "Build my routine" })).toBeEnabled();
+    });
+  });
+
   describe("Edit routine", () => {
     it("should open the editor on the new routine over the routines list, and take the notice away", async () => {
       buildsTheRoutine();

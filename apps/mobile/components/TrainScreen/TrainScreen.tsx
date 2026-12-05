@@ -160,7 +160,14 @@ export function TrainScreen({
   const isGoalNoRoutine = hasNoRoutineCard && !home.hasLoggedSession && hasGoal;
   // Not offered with no stored goal, since the build reads it.
   const onBuild = hasGoal && routineNotices !== undefined ? routineBuild.build : undefined;
-  const buildState = routineBuild.isBuilding ? "building" : isOnline ? "ready" : "offline";
+  // The card stays busy while the notice is up, since the home has not yet read the routine that was built and a
+  // ready card under "Your routine is set" would say the opposite. It goes with the notice, or with the card.
+  const buildState =
+    routineBuild.isBuilding || routineBuild.notice !== null
+      ? "building"
+      : isOnline
+        ? "ready"
+        : "offline";
   const hasAssistantButton = onOpenAssistant !== undefined;
   const hasHistoryLink = onOpenHistory !== undefined;
   const hasRoutinesLink = home.status === "ready" && !isFirstTime && onOpenRoutines !== undefined;
