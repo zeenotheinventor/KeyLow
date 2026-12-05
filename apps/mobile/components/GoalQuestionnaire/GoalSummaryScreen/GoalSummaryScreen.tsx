@@ -13,9 +13,9 @@ import {
   priorityFigureValues,
   summarisePriorities,
 } from "@keylow/core/training";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { vars } from "nativewind";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -107,16 +107,19 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
   const isOffline = !isOnline && stage === "idle" && failure === null && isOffering;
 
   // While the goal saves and the routine builds the screen cannot be left half way. The iOS swipe is off for
-  // the flow, and the header's back is dimmed, so the Android back button is the last way out.
-  useEffect(() => {
-    if (!isLeaving) {
-      return undefined;
-    }
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
-    return () => {
-      subscription.remove();
-    };
-  }, [isLeaving]);
+  // the flow, and the header's back is dimmed, so the Android back button is the last way out. Only while this
+  // is the focused screen: the built routine and the editor over it take the button for themselves.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLeaving) {
+        return undefined;
+      }
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => true);
+      return () => {
+        subscription.remove();
+      };
+    }, [isLeaving]),
+  );
 
   function goBack() {
     router.back();

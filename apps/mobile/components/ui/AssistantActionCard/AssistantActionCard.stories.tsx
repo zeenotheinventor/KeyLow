@@ -10,7 +10,8 @@ import type { SuggestionDraft } from "@keylow/core";
 import type { Meta, StoryObj } from "@storybook/react-native";
 
 // Each story is one `assistant-card` board, or the `assistant` board named in its comment, with the
-// board's own words. The glyphs are the ones in the icon map, and RotateCcw is the one the Undone board draws.
+// board's own words. The glyphs are the ones in the icon map. The Undone board draws lucide undo-2, which the map
+// does not have, so the Undone cards use RotateCcw, as the card the assistant thread ships does.
 const meta = {
   title: "UI/AssistantActionCard",
   component: AssistantActionCard,

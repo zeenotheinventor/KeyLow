@@ -449,6 +449,35 @@ describe("the built routine screen", () => {
       expect(buildRoutineFake.build).toHaveBeenCalledTimes(2);
     });
 
+    it("should keep Done disabled and the Android back button consumed while it rebuilds, and give both back after a build that does not land", async () => {
+      const building = deferred<Awaited<ReturnType<typeof buildRoutineFake.build>>>();
+      buildRoutineFake.build.mockReturnValue(building.promise);
+      const user = await renderUndone();
+      expect(doneButton()).toBeEnabled();
+
+      await user.press(buildButton());
+
+      expect(doneButton()).toBeDisabled();
+      expect(await pressAndroidBackButton()).toBe(true);
+      expect(routerMock.dismissTo).not.toHaveBeenCalled();
+      await act(() => {
+        building.settle({ kind: "failed" });
+      });
+      expect(doneButton()).toBeEnabled();
+      expect(await pressAndroidBackButton()).toBe(true);
+      expect(routerMock.dismissTo).toHaveBeenCalledTimes(1);
+    });
+
+    it("should give Done back when the rebuild throws", async () => {
+      buildRoutineFake.build.mockRejectedValue(new Error("lost"));
+      const user = await renderUndone();
+
+      await user.press(buildButton());
+
+      expect(doneButton()).toBeEnabled();
+      expect(buildButton()).not.toBeBusy();
+    });
+
     it("should not ask whether Undo is still offered when the screen is shown again", async () => {
       await renderUndone();
       buildRoutineFake.checkUndo.mockClear();
@@ -495,6 +524,23 @@ describe("the built routine screen", () => {
 
       expect(buildRoutineFake.undo).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText(ASSISTANT_CARD_WORDS.undoneTitle)).toBeOnTheScreen();
+    });
+
+    it("should do nothing when Try again on the toast is pressed after the card's own Undo has worked", async () => {
+      buildRoutineFake.undo.mockResolvedValueOnce({ kind: "failed" });
+      const user = userEvent.setup();
+      await renderBuiltRoutine();
+      await user.press(undoButton());
+      const tryAgain = await screen.findByRole("button", { name: RETRY_LABEL });
+      await user.press(undoButton());
+      expect(buildRoutineFake.undo).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText(ASSISTANT_CARD_WORDS.undoneTitle)).toBeOnTheScreen();
+
+      await user.press(tryAgain);
+
+      expect(buildRoutineFake.undo).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText(ASSISTANT_CARD_WORDS.undoneTitle)).toBeOnTheScreen();
+      expect(screen.queryByText(BUILT_ROUTINE_SCREEN.undoUnavailable)).not.toBeOnTheScreen();
     });
 
     it("should draw no Try again on the card itself, and no toast before a press", async () => {

@@ -394,6 +394,19 @@ describe("Your priorities for a person with no active routine", () => {
       });
     });
 
+    it("should leave the Android back button alone once the routine screen is in front, so the editor gets it", async () => {
+      const user = userEvent.setup();
+      const { rerender } = await renderFirstGoal();
+      await user.press(saveAndBuildButton());
+      expect(routerMock.push).toHaveBeenCalledWith(goalRoutinePath());
+      expect(await pressAndroidBackButton()).toBe(true);
+
+      routerMock.isFocused = false;
+      await rerender(summaryTree(boardAnswers));
+
+      expect(await pressAndroidBackButton()).toBe(false);
+    });
+
     it("should save and build once when the button is pressed twice in the same moment", async () => {
       await renderFirstGoal();
 

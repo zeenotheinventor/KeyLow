@@ -77,13 +77,16 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        leaveForTrain();
+        // While Build my routine rebuilds the press is taken and does nothing, as Done is dimmed.
+        if (!isRebuilding) {
+          leaveForTrain();
+        }
         return true;
       });
       return () => {
         subscription.remove();
       };
-    }, [leaveForTrain]),
+    }, [leaveForTrain, isRebuilding]),
   );
 
   // Coming back from the editor asks the questions Undo asks, so Undo is gone before any press when the
@@ -106,7 +109,8 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
   );
 
   async function handleUndo() {
-    if (isUndoRunning.current) {
+    // Try again on an older toast does nothing once the view has moved on, as after Undo worked from the card.
+    if (isUndoRunning.current || currentView.current !== "built") {
       return;
     }
     isUndoRunning.current = true;
@@ -255,6 +259,7 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
             </Button>
             <Button
               key="done-after-undo"
+              disabled={isRebuilding}
               fullWidth
               size="lg"
               variant="secondary"
