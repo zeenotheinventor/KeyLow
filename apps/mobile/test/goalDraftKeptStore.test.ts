@@ -1,6 +1,7 @@
 import {
   goalDraftStorageKey,
   keepGoalAnswers,
+  removeAllKeptGoalAnswers,
   removeKeptGoalAnswers,
   takeKeptGoalAnswers,
 } from "../lib/goalDraftKept";
@@ -19,6 +20,12 @@ jest.mock(
   () =>
     jest.requireActual<{ largeSecureStoreModuleFake: unknown }>("./support/keptGoalAnswersStore")
       .largeSecureStoreModuleFake,
+);
+jest.mock(
+  "@react-native-async-storage/async-storage",
+  () =>
+    jest.requireActual<{ asyncStorageKeysModuleFake: unknown }>("./support/keptGoalAnswersStore")
+      .asyncStorageKeysModuleFake,
 );
 jest.mock(
   "expo-secure-store",
@@ -48,6 +55,12 @@ describe("the goal answers kept on the phone", () => {
   it("should name the key after the account, so two accounts never share one", () => {
     expect(goalDraftStorageKey(FIRST_ACCOUNT_ID)).toContain(FIRST_ACCOUNT_ID);
     expect(goalDraftStorageKey(FIRST_ACCOUNT_ID)).not.toBe(goalDraftStorageKey(SECOND_ACCOUNT_ID));
+  });
+
+  it("should keep the key as it is written, because a phone holds copies under it", () => {
+    expect(goalDraftStorageKey("11111111-1111-4111-8111-111111111111")).toBe(
+      "goalDraft.kept.11111111-1111-4111-8111-111111111111",
+    );
   });
 
   it("should keep the answers encrypted for this device only, as the diary cache is kept", async () => {
@@ -178,5 +191,52 @@ describe("the goal answers kept on the phone", () => {
     await keepGoalAnswers(FIRST_ACCOUNT_ID, sampleAnswers);
 
     await expect(takeKeptGoalAnswers(FIRST_ACCOUNT_ID)).resolves.toStrictEqual(sampleAnswers);
+  });
+
+  describe("removing every account's answers", () => {
+    it("should remove the answers kept for any account, and leave other keys alone", async () => {
+      await keepGoalAnswers(FIRST_ACCOUNT_ID, sampleAnswers);
+      await keepGoalAnswers(SECOND_ACCOUNT_ID, changedSampleAnswers);
+      keptStoreControl.items.set("goalDraft.other", "unrelated");
+      keptStoreControl.items.set("theme.preference", "unrelated");
+
+      await removeAllKeptGoalAnswers();
+
+      expect([...keptStoreControl.items.keys()].sort()).toStrictEqual([
+        "goalDraft.other",
+        "theme.preference",
+      ]);
+    });
+
+    it("should not raise or log when the keys cannot be listed", async () => {
+      await keepGoalAnswers(FIRST_ACCOUNT_ID, sampleAnswers);
+      keptStoreControl.failListing = true;
+
+      await expect(removeAllKeptGoalAnswers()).resolves.toBeUndefined();
+      consoleSpies.forEach((spy) => {
+        expect(spy).not.toHaveBeenCalled();
+      });
+    });
+
+    it("should go on to the other accounts when one removal fails", async () => {
+      await keepGoalAnswers(FIRST_ACCOUNT_ID, sampleAnswers);
+      await keepGoalAnswers(SECOND_ACCOUNT_ID, sampleAnswers);
+      keptStoreControl.failRemovals = true;
+
+      await removeAllKeptGoalAnswers();
+
+      expect(keptStoreControl.calls.filter((call) => call === "remove")).toHaveLength(2);
+    });
+
+    it("should come after a write that is still running", async () => {
+      keptStoreControl.writeDelayInMilliseconds = 10;
+
+      await Promise.all([
+        keepGoalAnswers(FIRST_ACCOUNT_ID, sampleAnswers),
+        removeAllKeptGoalAnswers(),
+      ]);
+
+      expect(keptStoreControl.items.size).toBe(0);
+    });
   });
 });

@@ -36,13 +36,18 @@ export function GoalDraftProvider({
   const isOnline = useIsOnline();
   const hasChanges = hasGoalDraftChanged(draft, openedDraft);
 
+  // Offline only, so online use pays no keychain call per change. A draft that is not keepable (it has no
+  // changes or it is not finished) takes out what was kept before, or a kill would reopen the flow at answers
+  // the person has since taken back.
   useEffect(() => {
-    if (accountId === null || accountId === undefined || isOnline || !hasChanges) {
+    if (accountId === null || accountId === undefined || isOnline) {
       return;
     }
-    const finishedAnswers = goalAnswersSchema.safeParse(draft);
-    if (finishedAnswers.success) {
+    const finishedAnswers = hasChanges ? goalAnswersSchema.safeParse(draft) : undefined;
+    if (finishedAnswers?.success === true) {
       void keepGoalAnswers(accountId, finishedAnswers.data);
+    } else {
+      void removeKeptGoalAnswers(accountId);
     }
   }, [accountId, isOnline, hasChanges, draft]);
 

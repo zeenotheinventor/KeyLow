@@ -10,6 +10,7 @@ import {
   createShouldDehydrateQuery,
 } from "../../lib/diaryCache";
 import { createDiaryCacheStorage } from "../../lib/diaryCache/createDiaryCacheStorage";
+import { removeAllKeptGoalAnswers } from "../../lib/goalDraftKept";
 
 import type { PersistedDiaryCacheProps } from "./types";
 
@@ -40,6 +41,9 @@ export function PersistedDiaryCache({ children, readStoredUserId }: PersistedDia
       if (event === "SIGNED_OUT") {
         hasSeenSignOut.current = true;
         void persister.removeClient();
+        // The goal answers kept on the phone go too, for any account: a session lost without a sign out
+        // leaves no account id to name.
+        void removeAllKeptGoalAnswers();
         void queryClient.resetQueries();
       }
     });

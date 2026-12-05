@@ -7,7 +7,7 @@ import { GoalDraftProvider, useGoalDraft } from "../../components/GoalQuestionna
 import { removeAccountDeviceData } from "../../lib/accountDeletion/removeAccountDeviceData";
 import { goalDraftStorageKey, keepGoalAnswers, takeKeptGoalAnswers } from "../../lib/goalDraftKept";
 import { goalQuestionPath, goalSummaryPath } from "../../lib/goalRoutes";
-import { signOut } from "../../lib/signOut";
+import { KEPT_ANSWERS_REMOVAL_TIMEOUT_IN_MILLISECONDS, signOut } from "../../lib/signOut";
 import { ThemeProvider } from "../../lib/theme";
 import { resetRouterMock, routerMock } from "../support/expoRouterMock";
 import {
@@ -218,6 +218,56 @@ describe("the draft provider keeping finished answers while offline", () => {
       ...changedSampleAnswers,
       days_per_week: 5,
     });
+  });
+
+  it("should remove what it kept once the draft is no longer finished", async () => {
+    mockIsOnline = false;
+    const { result } = await renderHook(() => useGoalDraft(), {
+      wrapper: providerFor({ accountId: FIRST_ACCOUNT_ID, initialAnswers: sampleAnswers }),
+    });
+    await act(() => {
+      result.current.answer({ session_minutes: 60 });
+    });
+    await settle();
+    expect(keptStoreControl.items.size).toBe(1);
+
+    await act(() => {
+      result.current.answer({ session_minutes: undefined });
+    });
+    await settle();
+
+    expect(keptStoreControl.items.size).toBe(0);
+  });
+
+  it("should remove what it kept once the answers are back to the stored goal's", async () => {
+    mockIsOnline = false;
+    const { result } = await renderHook(() => useGoalDraft(), {
+      wrapper: providerFor({ accountId: FIRST_ACCOUNT_ID, initialAnswers: sampleAnswers }),
+    });
+    await act(() => {
+      result.current.answer({ session_minutes: 60 });
+    });
+    await settle();
+    expect(keptStoreControl.items.size).toBe(1);
+
+    await act(() => {
+      result.current.answer({ session_minutes: sampleAnswers.session_minutes });
+    });
+    await settle();
+
+    expect(keptStoreControl.items.size).toBe(0);
+  });
+
+  it("should not touch the store at all for a draft that is not finished while the phone is online", async () => {
+    const { result } = await renderHook(() => useGoalDraft(), {
+      wrapper: providerFor({ accountId: FIRST_ACCOUNT_ID, initialAnswers: sampleAnswers }),
+    });
+
+    await act(() => {
+      result.current.answer({ session_minutes: undefined });
+    });
+
+    expect(keptStoreControl.calls).toStrictEqual([]);
   });
 
   it("should write nothing when it has no account to keep them for", async () => {
@@ -488,5 +538,22 @@ describe("signing out and deleting the account", () => {
     await removeAccountDeviceData(FIRST_ACCOUNT_ID);
 
     expect(keptStoreControl.items.size).toBe(0);
+  });
+
+  // Last, because a removal that never ends holds back every step of the store after it.
+  it("should still sign out when the removal never ends", async () => {
+    jest.useFakeTimers();
+    try {
+      keptStoreControl.removalGate = new Promise<void>(() => undefined);
+      keptStoreControl.items.set(ACCOUNT_KEY, JSON.stringify(sampleAnswers));
+
+      const signingOut = signOut();
+      await jest.advanceTimersByTimeAsync(KEPT_ANSWERS_REMOVAL_TIMEOUT_IN_MILLISECONDS);
+      await signingOut;
+
+      expect(mockSupabaseClient.auth.signOut).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
