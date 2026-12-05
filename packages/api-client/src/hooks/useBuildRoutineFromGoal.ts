@@ -50,7 +50,9 @@ export type UndoCheck =
  * instance and nothing else: it lives as long as the screen that holds the hook and is never persisted.
  * `checkUndo` asks the same questions as `undo` without writing, for a screen that must say before any
  * press that Undo is gone. After a build or an undo that wrote, or failed, every training query is marked
- * stale, since the plan changed. An answer that wrote nothing refreshes nothing.
+ * stale, since the plan changed. An answer that wrote nothing refreshes nothing, except an Undo that is
+ * unavailable because of `other_active`, `edited` or `previous_unavailable`, which says the cache is out
+ * of date. `workout_in_progress` and `checkUndo` never refresh.
  */
 export function useBuildRoutineFromGoal() {
   const client = useSupabase();
@@ -96,6 +98,10 @@ export function useBuildRoutineFromGoal() {
     try {
       const result = await undoRoutineFromGoal(client, built);
       if (result.kind === "unavailable") {
+        // Every reason but a workout says the cache the screen drew from is out of date.
+        if (result.reason !== "workout_in_progress") {
+          refreshTraining(queryClient);
+        }
         return result;
       }
       lastBuilt.current = null;

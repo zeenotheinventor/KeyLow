@@ -5,6 +5,11 @@ import * as apiClient from "../src";
 describe("the package index", () => {
   it.each([
     "MIN_SEARCH_LENGTH",
+    "useBuildRoutineFromGoal",
+    "buildRoutineFromGoal",
+    "checkUndoRoutineFromGoal",
+    "undoRoutineFromGoal",
+    "RoutineBuildError",
     "acceptTerms",
     "appendFreezeEvents",
     "fetchAchievementStats",

@@ -174,6 +174,19 @@ describe("useBuildRoutineFromGoal build", () => {
     expect(fake.liveActive()).toHaveLength(1);
   });
 
+  it("should answer built, and let undo work, when the activation landed and only its read-back failed", async () => {
+    const { fake, result } = setup({ routines: [earlierRoutine()] });
+    fake.failAfterNextActivation("routine", "XX000", 1);
+
+    const built = await buildOk(result);
+    const undone = await act(() => result.current.undo());
+
+    expect(built.replacedRoutineId).toBe(EARLIER_ROUTINE_ID);
+    expect(undone).toEqual({ kind: "undone" });
+    expect(fake.liveActive().map((routine) => routine.id)).toEqual([EARLIER_ROUTINE_ID]);
+    expect(fake.routineById(built.routine.id).is_archived).toBe(true);
+  });
+
   it("should make one routine for two presses at once", async () => {
     const { fake, result } = setup();
     const release = fake.holdWrites();
@@ -509,14 +522,65 @@ describe("useBuildRoutineFromGoal cache", () => {
     nothingStale(hook.isStale);
   });
 
-  it("should mark nothing stale after an unavailable undo, which wrote nothing", async () => {
+  it("should mark nothing stale after an unavailable undo during a workout, which says nothing about the cache", async () => {
     const hook = setup();
     await buildOk(hook.result);
     const isStale = seed(hook.queryClient);
     hook.fake.startSession();
 
-    await act(() => hook.result.current.undo());
+    expect(await act(() => hook.result.current.undo())).toEqual({
+      kind: "unavailable",
+      reason: "workout_in_progress",
+    });
 
     nothingStale(isStale);
+  });
+
+  it("should mark every training family stale after an unavailable undo with other_active, since the cache is out of date", async () => {
+    const hook = setup({ routines: [earlierRoutine()] });
+    await buildOk(hook.result);
+    hook.fake.activateDirectly(EARLIER_ROUTINE_ID);
+    const isStale = seed(hook.queryClient);
+
+    expect(await act(() => hook.result.current.undo())).toEqual({
+      kind: "unavailable",
+      reason: "other_active",
+    });
+
+    for (const key of ALL_KEYS) {
+      expect(isStale(key)).toBe(true);
+    }
+  });
+
+  it("should mark every training family stale after an unavailable undo with edited", async () => {
+    const hook = setup();
+    const built = await buildOk(hook.result);
+    hook.fake.editRoutine(built.routine.id);
+    const isStale = seed(hook.queryClient);
+
+    expect(await act(() => hook.result.current.undo())).toEqual({
+      kind: "unavailable",
+      reason: "edited",
+    });
+
+    for (const key of ALL_KEYS) {
+      expect(isStale(key)).toBe(true);
+    }
+  });
+
+  it("should mark every training family stale after an unavailable undo with previous_unavailable", async () => {
+    const hook = setup({ routines: [earlierRoutine()] });
+    await buildOk(hook.result);
+    hook.fake.archiveDirectly(EARLIER_ROUTINE_ID);
+    const isStale = seed(hook.queryClient);
+
+    expect(await act(() => hook.result.current.undo())).toEqual({
+      kind: "unavailable",
+      reason: "previous_unavailable",
+    });
+
+    for (const key of ALL_KEYS) {
+      expect(isStale(key)).toBe(true);
+    }
   });
 });

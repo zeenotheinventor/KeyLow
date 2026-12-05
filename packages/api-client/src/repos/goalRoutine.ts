@@ -1,6 +1,6 @@
 import { buildWeekFromGoal, draftOfStoredRoutine, routineFingerprint } from "@keylow/core/training";
 
-import { RoutineBuildError } from "../errors";
+import { RoutineBuildError, RoutineRuleError } from "../errors";
 import { getRoutine } from "./routines";
 import { saveRoutine, setActiveRoutine, setRoutineArchived } from "./routineWrites";
 import { listSuggestionLibrary } from "./suggestionLibrary";
@@ -62,13 +62,77 @@ async function readingStep<Value>(read: () => Value | Promise<Value>): Promise<V
   }
 }
 
+/** Whether this routine is the active one now, and false when that cannot be read, so the caller assumes the worse case. */
+async function isActiveNow(client: SupabaseClient<Database>, id: string): Promise<boolean> {
+  try {
+    return (await getActiveRoutine(client))?.id === id;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this routine is still the active one, and true when that cannot be read, so the caller assumes the worse case. */
+async function maybeStillActive(client: SupabaseClient<Database>, id: string): Promise<boolean> {
+  try {
+    return (await getActiveRoutine(client))?.id === id;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Makes the saved routine active and resolves to it as stored. `setActiveRoutine` reads the routine back
+ * after the change, so a throw can come after the change landed. One read of the active routine tells the
+ * two apart. When the saved routine is the active one the activation landed, so it is never archived (the
+ * table would refuse, and the person would be told it failed while it is active) and it is read once more.
+ * Otherwise the saved routine is archived, so the person is left as they were, and the failure is thrown
+ * with `leftover` true only if that archive failed too.
+ */
+async function activateSaved(
+  client: SupabaseClient<Database>,
+  savedId: string,
+): Promise<RoutineDetail> {
+  try {
+    const routine = await setActiveRoutine(client, savedId);
+    if (routine === null) {
+      throw new RoutineBuildError("activate", false, new Error("No routine came back"));
+    }
+    return routine;
+  } catch (error) {
+    if (error instanceof RoutineBuildError) {
+      throw error;
+    }
+    if (await isActiveNow(client, savedId)) {
+      try {
+        const routine = await getRoutine(client, savedId);
+        if (routine !== null) {
+          return routine;
+        }
+      } catch (readError) {
+        throw new RoutineBuildError("activate", false, readError);
+      }
+      throw new RoutineBuildError("activate", false, error);
+    }
+    let leftover = false;
+    try {
+      await setRoutineArchived(client, savedId, true);
+    } catch (archiveError) {
+      // The table refuses to archive the active routine, so that routine is not sitting inactive under Routines.
+      leftover = !(archiveError instanceof RoutineRuleError);
+    }
+    throw new RoutineBuildError("activate", leftover, error);
+  }
+}
+
 /**
  * Builds the week of the stored goal and makes it the active routine: the goal, the active routine (whose
  * id is kept) and the library for the goal's equipment are read, core builds the week, `save_routine`
  * saves it and `set_active_routine` activates it. No goal or a week core refuses writes nothing. When the
- * activation fails after the save landed, the saved routine is archived so the person is left as they
- * were, and then the failure is thrown, with `leftover` true if that archive failed too. A failure is a
- * `RoutineBuildError`. Nothing is retried here.
+ * activation fails after the save landed, one read of the active routine tells whether it landed. If it
+ * did (only its read-back failed) the routine is returned as built and never archived. If it did not, the
+ * saved routine is archived so the person is left as they were, and the failure is thrown, with `leftover`
+ * true if that archive failed too (an archive refused because the routine is active is not a leftover). A failure is a `RoutineBuildError`, and its `leftover` is never true
+ * for a routine that is in fact active. Nothing is retried here.
  */
 export async function buildRoutineFromGoal(
   client: SupabaseClient<Database>,
@@ -91,21 +155,7 @@ export async function buildRoutineFromGoal(
     throw new RoutineBuildError("save", false, error);
   }
 
-  let routine: RoutineDetail | null;
-  try {
-    routine = await setActiveRoutine(client, savedId);
-  } catch (error) {
-    let leftover = false;
-    try {
-      await setRoutineArchived(client, savedId, true);
-    } catch {
-      leftover = true;
-    }
-    throw new RoutineBuildError("activate", leftover, error);
-  }
-  if (routine === null) {
-    throw new RoutineBuildError("activate", false, new Error("No routine came back"));
-  }
+  const routine = await activateSaved(client, savedId);
 
   return {
     kind: "built",
@@ -169,7 +219,10 @@ export async function checkUndoRoutineFromGoal(
  * the earlier routine active again (or clears the active routine when there was none) in one
  * transaction, so a failure there leaves the built routine active, and then the built routine is
  * archived, never deleted. An earlier routine archived or gone meanwhile is `previous_unavailable` and
- * nothing changed. When only the last archive fails the active routine is already back, so the answer is
+ * nothing changed. The restoring call reads the routine back after the change, so when it throws one read
+ * of the active routine tells whether the restore landed: if the built routine is no longer active it did,
+ * and Undo goes on to the archive. If the built routine is still active, or that read fails, the failure
+ * is thrown. When only the last archive fails the active routine is already back, so the answer is
  * `undone` with `archived` false. Any other failure throws.
  */
 export async function undoRoutineFromGoal(
@@ -187,7 +240,10 @@ export async function undoRoutineFromGoal(
     if (built.previousActiveRoutineId !== null && isRoutineNotAvailable(error)) {
       return { kind: "unavailable", reason: "previous_unavailable" };
     }
-    throw error;
+    // The call reads the routine back after the change, so a throw can come after the restore landed.
+    if (await maybeStillActive(client, built.routineId)) {
+      throw error;
+    }
   }
 
   try {

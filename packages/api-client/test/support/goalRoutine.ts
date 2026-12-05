@@ -104,7 +104,14 @@ export function installGoalRoutineFake(
   let activeSession: Record<string, unknown> | null = null;
   let counter = 0;
   let clock = 0;
-  const failures: { operation: FakeOperation; code: string; remaining: number }[] = [];
+  const failures: {
+    operation: FakeOperation;
+    code: string;
+    remaining: number;
+    /** The failure waits until more activations than this have taken effect, or applies at once when null. */
+    afterActivations: number | null;
+  }[] = [];
+  let activationCount = 0;
   const control: { offline: boolean; gate: Promise<void> | null } = { offline: false, gate: null };
 
   const nextId = (prefix: string) => {
@@ -121,7 +128,11 @@ export function installGoalRoutineFake(
     if (control.offline) {
       return HttpResponse.error();
     }
-    const failure = failures.find((candidate) => candidate.operation === operation);
+    const failure = failures.find(
+      (candidate) =>
+        candidate.operation === operation &&
+        (candidate.afterActivations === null || activationCount > candidate.afterActivations),
+    );
     if (failure !== undefined && failure.remaining > 0) {
       failure.remaining -= 1;
       return postgrestError(400, failure.code, `failing row contains ${RECOGNISABLE_GOAL_ANSWER}`, {
@@ -269,6 +280,7 @@ export function installGoalRoutineFake(
       if (target?.is_archived === true) {
         return postgrestError(400, "22023", "an archived routine cannot be made active");
       }
+      activationCount += 1;
       for (const routine of routines.values()) {
         routine.is_active = false;
       }
@@ -304,7 +316,18 @@ export function installGoalRoutineFake(
     live: () => [...routines.values()].filter((routine) => !routine.is_archived),
     routineById,
     failOn: (operation: FakeOperation, code: string, times = Number.POSITIVE_INFINITY) => {
-      failures.push({ operation, code, remaining: times });
+      failures.push({ operation, code, remaining: times, afterActivations: null });
+    },
+    /**
+     * As `failOn`, but only for requests that arrive after the next activation has taken effect, so a
+     * read-back of that activation fails while the change itself has landed.
+     */
+    failAfterNextActivation: (
+      operation: FakeOperation,
+      code: string,
+      times = Number.POSITIVE_INFINITY,
+    ) => {
+      failures.push({ operation, code, remaining: times, afterActivations: activationCount });
     },
     goOffline: (offline = true) => {
       control.offline = offline;

@@ -132,8 +132,9 @@ function databaseCodeOf(cause: unknown): string | null {
 
 /**
  * Building a routine from the stored goal failed. `step` says where, and `leftover` is true only when the
- * routine was saved, could not be made active, and could not be archived either, so it sits inactive under
- * Routines (as an assistant built routine does). The message holds the step, the flag and the database
+ * routine was saved, was found not to be active after the activation failed, and could not be archived
+ * either, so it sits inactive under Routines (as an assistant built routine does). It is never true for a
+ * routine that is in fact active: an archive the table refused because the routine is active is not a leftover. The message holds the step, the flag and the database
  * code and nothing else, because a goal's answers and a routine's names are health data. The `cause` is
  * the repo's own error, which names the action and the code only.
  */

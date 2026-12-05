@@ -208,6 +208,63 @@ describe("buildRoutineFromGoal", () => {
       expect(fake.count("archive")).toBe(1);
     });
 
+    it("should answer built, and archive nothing, when the activation landed and only its read-back failed", async () => {
+      const fake = installGoalRoutineFake(server, { routines: [earlierRoutine()] });
+      fake.failAfterNextActivation("routine", "XX000", 1);
+
+      const result = await buildRoutineFromGoal(createTestClient());
+
+      if (result.kind !== "built") {
+        throw new Error(`The activation landed, so it should be built, and it was ${result.kind}`);
+      }
+      expect(result.previousActiveRoutineId).toBe(EARLIER_ROUTINE_ID);
+      expect(result.routine).toMatchObject({ is_active: true, is_archived: false });
+      expect(result.fingerprint).toBe(routineFingerprint(draftOfStoredRoutine(result.routine)));
+      expect(fake.count("archive")).toBe(0);
+      expect(fake.liveActive().map((routine) => routine.id)).toEqual([result.routine.id]);
+      expect(
+        fake
+          .live()
+          .map((routine) => routine.id)
+          .sort(),
+      ).toEqual([EARLIER_ROUTINE_ID, result.routine.id].sort());
+    });
+
+    it("should throw the activate step with no leftover, and archive nothing, when the read-back and the second read both fail", async () => {
+      const fake = installGoalRoutineFake(server);
+      fake.failAfterNextActivation("routine", "XX000");
+
+      const error = await rejectionOf(buildRoutineFromGoal(createTestClient()));
+
+      expect(error).toMatchObject({ step: "activate", leftover: false });
+      expect(fake.count("archive")).toBe(0);
+      expect(fake.liveActive()).toHaveLength(1);
+    });
+
+    it("should not call it a leftover when the activation landed, the diagnosing read failed and the archive was refused as active", async () => {
+      const fake = installGoalRoutineFake(server);
+      fake.failAfterNextActivation("routine", "XX000");
+      fake.failAfterNextActivation("active_routine", "XX000");
+
+      const error = await rejectionOf(buildRoutineFromGoal(createTestClient()));
+
+      expect(error).toMatchObject({ step: "activate", leftover: false });
+      expect(fake.count("archive")).toBe(1);
+      expect(fake.liveActive()).toHaveLength(1);
+      expect(fake.liveActive()[0]?.is_archived).toBe(false);
+    });
+
+    it("should still archive and throw when the diagnosing read of the active routine fails", async () => {
+      const fake = installGoalRoutineFake(server);
+      fake.failOn("activate", "40001");
+      fake.failAfterNextActivation("active_routine", "XX000");
+
+      const error = await rejectionOf(buildRoutineFromGoal(createTestClient()));
+
+      expect(error).toMatchObject({ step: "activate", leftover: false });
+      expect(fake.count("archive")).toBe(1);
+    });
+
     it("should leave exactly one live routine from the goal after a retry that succeeds", async () => {
       const fake = installGoalRoutineFake(server);
       fake.failOn("activate", "40001", 1);
@@ -405,6 +462,30 @@ describe("undoRoutineFromGoal", () => {
 
     expect(error).toMatchObject({ message: "Could not make the routine active (40001)" });
     expect(fake.liveActive().map((routine) => routine.id)).toEqual([built.routineId]);
+    expect(fake.count("archive")).toBe(0);
+  });
+
+  it("should answer undone and archive the built routine when the restore landed and only its read-back failed", async () => {
+    const fake = installGoalRoutineFake(server, { routines: [earlierRoutine()] });
+    const built = await buildFor(fake);
+    fake.failAfterNextActivation("routine", "XX000");
+
+    const result = await undoRoutineFromGoal(createTestClient(), built);
+
+    expect(result).toEqual({ kind: "undone", archived: true });
+    expect(fake.liveActive().map((routine) => routine.id)).toEqual([EARLIER_ROUTINE_ID]);
+    expect(fake.routineById(built.routineId).is_archived).toBe(true);
+  });
+
+  it("should throw, archiving nothing, when the restore's read-back fails and the diagnosing read fails too", async () => {
+    const fake = installGoalRoutineFake(server, { routines: [earlierRoutine()] });
+    const built = await buildFor(fake);
+    fake.failAfterNextActivation("routine", "XX000");
+    fake.failAfterNextActivation("active_routine", "XX000");
+
+    const error = await rejectionOf(undoRoutineFromGoal(createTestClient(), built));
+
+    expect(error).toBeInstanceOf(Error);
     expect(fake.count("archive")).toBe(0);
   });
 
