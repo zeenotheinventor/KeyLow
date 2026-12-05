@@ -29,6 +29,7 @@ import {
   trainClient,
   trainRequestsTo,
 } from "./support/trainBackend";
+import { storedGoalRow } from "./support/trainingGoalsRead";
 
 import type { TrainScreenProps } from "../components/TrainScreen";
 import type { QueryClient } from "@tanstack/react-query";
@@ -556,6 +557,28 @@ describe("the Train screen", () => {
       expect(await screen.findByText(TRAIN_OFFLINE_TITLE)).toBeOnTheScreen();
       expect(screen.getByText(TRAIN_OFFLINE_NOTHING_SAVED)).toBeOnTheScreen();
       expect(await screen.findByRole("status", { name: TRAIN_LOADING_NAME })).toBeOnTheScreen();
+    });
+  });
+
+  describe("with a stored goal and no routine", () => {
+    it("should draw Your goal is set with no Build my routine when the screen is given no notices to tell a failure with", async () => {
+      diaryBackend.trainingGoals = [{ ...storedGoalRow, days_per_week: 3, session_minutes: 45 }];
+      await renderTrain({ onLogSession: jest.fn(), onCreateRoutine: jest.fn() });
+
+      expect(await screen.findByRole("heading", { name: "Your goal is set" })).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Build my routine" })).toBeNull();
+      expect(screen.getByRole("button", { name: TRAIN_FIRST_TIME.logAction })).toBeOnTheScreen();
+    });
+
+    it("should keep the shipped No routine yet card, with its two buttons side by side, when no goal is stored", async () => {
+      trainBackend.sessions = [loggedSession];
+      await renderTrain(allHandlers());
+
+      expect(
+        await screen.findByRole("heading", { name: TRAIN_NO_ROUTINE.title }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Build my routine" })).toBeNull();
+      expect(screen.getByRole("button", { name: TRAIN_NO_ROUTINE.createAction })).toBeOnTheScreen();
     });
   });
 
