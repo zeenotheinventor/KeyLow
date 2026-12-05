@@ -489,3 +489,14 @@ export type {
   ExerciseFormVideo,
   FormMediaPreference,
 } from "./formMedia";
+export { buildWeekFromGoal } from "./buildWeekFromGoal";
+export type {
+  BuiltWeek,
+  BuiltWeekDay,
+  WeekGoal,
+  WeekRefusal,
+  WeekResult,
+  WeekSplit,
+} from "./buildWeekFromGoal";
+export { DAY_KINDS, DAYS_PER_WEEK, SPLIT_LEANS, WEEK_BUILD_PARAMS_V2 } from "./weekBuildParams";
+export type { DayKind, DaysPerWeek, SplitLean, WeekBuildParams } from "./weekBuildParams";

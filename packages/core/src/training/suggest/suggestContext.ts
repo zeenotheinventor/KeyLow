@@ -15,7 +15,7 @@ import type { SuggestExercise, SuggestGoals, SuggestionReason, SuggestState } fr
 
 // Scores compare after rounding to 6 decimals, so a tie is a tie. Sets round as `muscleState` rounds them.
 const SCORE_SCALE = 1e6;
-const SETS_SCALE = 1e9;
+export const SETS_SCALE = 1e9;
 
 export const roundedTo = (value: number, scale: number): number =>
   Math.round(value * scale) / scale;

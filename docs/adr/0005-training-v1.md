@@ -706,3 +706,155 @@ These are not Zee's rulings:
 
 - KEY-727, this amendment, core, tokens and the mobile app.
 - The web twin of the Volume view waits in MWEB. Web reads the same core.
+
+## Amendment 7 (a week from the goal answers, 2026-12-05)
+
+### Status
+
+Recorded on 2026-12-05 under KEY-1144, part of KEY-1141. Zee's four rulings of that day, from KEY-1141, are these:
+
+> 1. **Set at once.** Saving a first goal with no active routine builds the routine, makes it active and shows it, with Undo and "Edit routine" (the app's act, show, Undo pattern). No preview step.
+> 2. **A person who already has an active routine and changes their goal:** the routine is left alone, and "Build a routine from this goal" is offered as a choice.
+> 3. **Weekdays:** the questionnaire asks how many days, not which, so the days are spread evenly (2 days gives, for example, Monday and Thursday) and can be edited afterwards.
+> 4. **People who already have a goal and no routine:** the Train card that replaces the first visit card offers "Build my routine", so nobody answers the questions again.
+
+Everything else below is an interpretation made for implementation, which Zee confirms by approving the pull request that carries this amendment, as Amendment 1 says of its own.
+
+### The week
+
+`buildWeekFromGoal(goal, library, params = WEEK_BUILD_PARAMS_V2)` in `packages/core/src/training/buildWeekFromGoal.ts` builds a whole week from the stored goal row and the exercise library. It is pure under ADR 0002: no model, no IO, no clock, no randomness, so the same goal and the same library, in any order, give the same week on every device. It reads the stored `muscle_priority`, as every suggestion does, and never derives it again, so a goal saved under an older presets version builds with the priorities it was saved with. The draft comes out of `buildRoutineDraft` with the suggestion presets, so every set, rep and target RIR is the one `exerciseTargetFor` gives a suggestion, and a built week cannot drift from a suggestion.
+
+It returns `{ ok: true, draft, split: { days, lean }, days: [{ kind, filledFresh }] }` or `{ ok: false, refusal }`. A `days_per_week` outside 1 to 7 is a `RangeError` that states the rule and never the value, because a stored goal cannot hold one.
+
+#### Table 1: day kinds and their muscles
+
+An exercise can go on a day when its equipment is in `goal.equipment` and every one of its primary muscles is in the day's set. `abs`, `obliques` and `neck` are in every set. Every preset gives them priority 0, so they never lead a pick, and listing them everywhere only keeps an exercise like a front squat (quads and abs primary) eligible.
+
+| Kind        | Muscles (besides abs, obliques, neck)                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `full_body` | all 22                                                                                                              |
+| `upper`     | chest_upper, chest_lower, delt_front, delt_side, delt_rear, lats, traps_upper, traps_mid, biceps, triceps, forearms |
+| `lower`     | lower_back, glute_max, glute_med, quads, hamstrings, adductors, calves, tibialis                                    |
+| `push`      | chest_upper, chest_lower, delt_front, delt_side, triceps                                                            |
+| `pull`      | lats, traps_upper, traps_mid, delt_rear, biceps, forearms                                                           |
+| `legs`      | the same as `lower`                                                                                                 |
+
+`upper` and `lower` together hold all 22. `push`, `pull` and `legs` together hold all 22.
+
+#### Table 2: the lean of the focus
+
+Only the focus decides the lean. `overall` is ignored. Upper focuses are `v_taper`, `chest` and `arms`. Lower focuses are `glutes` and `legs`.
+
+| Focus chosen (with `overall` removed) | Lean       |
+| ------------------------------------- | ---------- |
+| none                                  | `balanced` |
+| at least one, every one upper         | `upper`    |
+| at least one, every one lower         | `lower`    |
+| a mix of upper and lower              | `balanced` |
+
+The lean changes only the 3 day split (Table 3). For every other day count the focus changes the week through `muscle_priority` alone, which already raises the focus muscles in every pick.
+
+#### Table 3: the split, by days a week and lean
+
+| Days | Balanced                                      | Upper lean          | Lower lean          |
+| ---- | --------------------------------------------- | ------------------- | ------------------- |
+| 1    | full_body                                     | full_body           | full_body           |
+| 2    | full_body, full_body                          | same                | same                |
+| 3    | upper, lower, full_body                       | upper, lower, upper | lower, upper, lower |
+| 4    | upper, lower, upper, lower                    | same                | same                |
+| 5    | upper, lower, push, pull, legs                | same                | same                |
+| 6    | push, pull, legs, push, pull, legs            | same                | same                |
+| 7    | push, pull, legs, push, pull, legs, full_body | same                | same                |
+
+#### Table 4: the weekdays, 0 Monday to 6 Sunday
+
+The days are spread evenly (ruling 3). The table is `floor(i × 7 / n)` for day `i` of `n`, but the code and the tests hold it as the literal table below, not the formula.
+
+| Days | Weekdays            | In words                                     |
+| ---- | ------------------- | -------------------------------------------- |
+| 1    | 0                   | Monday                                       |
+| 2    | 0, 3                | Monday, Thursday                             |
+| 3    | 0, 2, 4             | Monday, Wednesday, Friday                    |
+| 4    | 0, 1, 3, 5          | Monday, Tuesday, Thursday, Saturday          |
+| 5    | 0, 1, 2, 4, 5       | Monday, Tuesday, Wednesday, Friday, Saturday |
+| 6    | 0, 1, 2, 3, 4, 5    | Monday to Saturday                           |
+| 7    | 0, 1, 2, 3, 4, 5, 6 | every day                                    |
+
+Day `i` of Table 3 gets weekday `i` of Table 4, so the draft's days are in weekday order. Every day has a weekday, none is null.
+
+#### Table 5: how a day's exercises are chosen
+
+The days are planned in order, Monday first, and the week keeps a running count of the sets it has given each muscle.
+
+| Step             | Rule                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| State            | Each muscle is read with heat 0 and `weeklySets` equal to the sets the week has given it so far (0 before the first day). A week plan has no heat, which is why `suggestSession` is not called: it plans one session from today's heat and logged sets.                                                                                                                                                     |
+| Pool             | The library filtered by Table 1 for the day's kind and by `goal.equipment`.                                                                                                                                                                                                                                                                                                                                 |
+| Pick             | `createSuggestContext(state, goal, pool, goal.equipment, params.suggest)` then `pickExercises(context, params.suggest, goal, { cap, exercises: 0, sets: 0, minutes: goal.session_minutes, taken: empty })`. The muscle scores, the one-lead-per-muscle rule, the exercise tie-break (score, compound first, name by code unit, id) and the minutes check are all `pickExercises`'s own, reused as they are. |
+| Cap              | At most 8 exercises a day: `params.suggest.maxExercises.fresh`, the same cap `buildRoutineDraft` enforces. A day also stops when one more exercise would read longer than `goal.session_minutes` by `estimateSessionMinutes`, or when no muscle of the day can lead.                                                                                                                                        |
+| Credit           | Every exercise picked adds `weight × sets` to each muscle in its map (`creditOf`), rounded to 9 decimals as the context rounds, so the next day sees it. This is what balances the week.                                                                                                                                                                                                                    |
+| Empty day        | When a day picks nothing, it is picked once more from a state of 0 sets for every muscle (`filledFresh: true`). This covers a late day whose muscles the earlier days already took to 10 sets or more (where Productive starts, so they no longer score). If it is still empty, the week is refused (Table 6).                                                                                              |
+| Order in the day | Compounds first, then isolations, each group in the order picked.                                                                                                                                                                                                                                                                                                                                           |
+| Repeats          | An exercise appears at most once in a day. The same exercise may appear on two days of the week.                                                                                                                                                                                                                                                                                                            |
+
+#### Table 6: refusals
+
+Checked in this order. A refusal carries a code and positions, never an exercise name, a number from the goal or a muscle value.
+
+| Refusal                                               | When                                                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{ reason: "no_equipment" }`                          | `goal.equipment` is empty. The questionnaire cannot save that, but a goal saved through the assistant can.                                                               |
+| `{ reason: "no_exercises" }`                          | No exercise in `library` has its equipment in `goal.equipment`.                                                                                                          |
+| `{ reason: "day_without_exercises", dayIndex, kind }` | A day is still empty after the fresh pick (for example a lower day for a person whose only equipment is an EZ bar, which the curated library has no lower exercise for). |
+| `{ reason: "draft_invalid", problems }`               | `buildRoutineDraft` refused the result. Not reachable from valid input, kept so a bug is a typed answer and not a throw.                                                 |
+
+#### Table 7: the names
+
+The names are screen copy, in `packages/core/src/copy/goalRoutine.ts`, in British English. They are proposals that Zee may change on the canvas of KEY-1142, whose boards show them. A kind that appears once has its plain name. A kind that appears more than once gets " A", " B" in order of appearance.
+
+| Kind        | Day name  |
+| ----------- | --------- |
+| `full_body` | Full body |
+| `upper`     | Upper     |
+| `lower`     | Lower     |
+| `push`      | Push      |
+| `pull`      | Pull      |
+| `legs`      | Legs      |
+
+So 4 days gives Upper A, Lower A, Upper B, Lower B, and 7 days gives Push A, Pull A, Legs A, Push B, Pull B, Legs B, Full body.
+
+| Days and lean | Routine name                                     |
+| ------------- | ------------------------------------------------ |
+| 1             | Full body, 1 day a week                          |
+| 2             | Full body, 2 days a week                         |
+| 3 balanced    | Upper, lower and full body, 3 days a week        |
+| 3 upper       | Upper and lower, 3 days a week                   |
+| 3 lower       | Lower and upper, 3 days a week                   |
+| 4             | Upper and lower, 4 days a week                   |
+| 5             | Upper, lower, push, pull and legs, 5 days a week |
+| 6             | Push, pull and legs, 6 days a week               |
+| 7             | Push, pull, legs and full body, 7 days a week    |
+
+### Versions
+
+The week rides on `keylow-training-v2` and adds `WEEK_BUILD_PARAMS_V2` in `packages/core/src/training/weekBuildParams.ts`: `version: TRAINING_PARAMS_VERSION_V2`, `suggest: SUGGEST_PARAMS_V2`, and Tables 1, 3 and 4 as data. Adding a new params object is not a new version. No existing params value changes: `GOAL_PRESETS_V1`, `SESSION_TIME_PARAMS_V1`, `SUGGEST_PARAMS_V2` and `TRAINING_PARAMS_V2` stay exactly as they are. No row records which week params built a routine, so a later change to these tables is a new object (`WEEK_BUILD_PARAMS_V3`) and needs no migration.
+
+### What it overrides
+
+Nothing in this ADR. ADR 0006 says, under "A built routine's numbers", that core has no calculation for a split or for balance across the week. That stays true of the assistant's `create_routine`, which does not call `buildWeekFromGoal` and does not change. The two are not in conflict: this calculation is for the app's own act, show, Undo flow.
+
+### Interpretations most worth a second look
+
+These are not Zee's rulings:
+
+- The 3 day lean rule: a focus that is all upper or all lower gives that half two of the three days, and any mix gives the balanced split.
+- The 5 day split of upper, lower, push, pull and legs.
+- Sunday's full body day at 7 days.
+- Weekdays starting on Monday.
+- The fresh pick of an empty day, which restarts from a state of 0 sets so that a late day is never left empty because the earlier days already took its muscles to 10 sets.
+- That the same exercise may repeat across days of the week.
+
+### Implemented by
+
+- KEY-1144, this amendment and the core function, params and names.
+- The api-client ticket filed beside it, which adds its own subsection on saving, activating and Undo to this amendment in its pull request.
