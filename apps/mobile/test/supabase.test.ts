@@ -1,18 +1,24 @@
 import { AppState } from "react-native";
 
 import { LargeSecureStore } from "../lib/LargeSecureStore";
+import { DEFAULT_REQUEST_TIMEOUT_MS } from "../lib/requestTimeout/constants";
 
 import type { AppStateStatus } from "react-native";
 
 const mockAuth = { startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn() };
-const mockCreateClient = jest.fn((..._arguments: unknown[]) => ({ auth: mockAuth }));
+type ClientOptions = { global?: { fetch?: typeof fetch } };
+const mockCreateClient = jest.fn((_url: string, _key: string, _options: ClientOptions) => ({
+  auth: mockAuth,
+}));
 
 jest.mock("@supabase/supabase-js", () => ({
-  createClient: (...clientArguments: unknown[]) => mockCreateClient(...clientArguments),
+  createClient: (url: string, key: string, options: ClientOptions) =>
+    mockCreateClient(url, key, options),
 }));
 jest.mock("../lib/LargeSecureStore", () => ({ LargeSecureStore: jest.fn() }));
 
 const originalEnvironment = { ...process.env };
+const originalFetchDescriptor = Object.getOwnPropertyDescriptor(globalThis, "fetch");
 
 function loadSupabaseModule(): void {
   jest.isolateModules(() => {
@@ -37,6 +43,13 @@ describe("supabase client", () => {
     mockCreateClient.mockClear();
     process.env.EXPO_PUBLIC_SUPABASE_URL = "http://192.168.1.10:54321";
     process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = "publishable-key";
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    if (originalFetchDescriptor) {
+      Object.defineProperty(globalThis, "fetch", originalFetchDescriptor);
+    }
   });
 
   afterAll(() => {
@@ -72,6 +85,29 @@ describe("supabase client", () => {
         detectSessionInUrl: false,
       },
     });
+  });
+
+  it("should give the client a fetch that ends a request nothing answers", async () => {
+    jest.useFakeTimers();
+    const platformFetch = jest.fn(
+      (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    );
+    loadSupabaseModule();
+    // After the load, which sets the platform fetch up again. The client looks `fetch` up per request.
+    Object.defineProperty(globalThis, "fetch", { value: platformFetch, configurable: true });
+    const [, , options] = mockCreateClient.mock.calls[0] ?? [];
+    const clientFetch = options?.global?.fetch;
+
+    const outcome = clientFetch?.("http://192.168.1.10:54321/rest/v1/profiles");
+    jest.advanceTimersByTime(DEFAULT_REQUEST_TIMEOUT_MS);
+
+    await expect(outcome).rejects.toBeInstanceOf(TypeError);
+    expect(platformFetch).toHaveBeenCalledTimes(1);
   });
 
   it("should give the base URL of the Edge Functions under the Supabase URL", () => {
