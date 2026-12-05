@@ -1,3 +1,3 @@
 export { TrainScreen } from "./TrainScreen";
 export { useTrainSessionActions } from "./useTrainSessionActions";
-export type { TrainScreenProps, TrainSessionStart } from "./types";
+export type { TrainRoutineNotices, TrainScreenProps, TrainSessionStart } from "./types";

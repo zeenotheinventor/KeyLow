@@ -6,6 +6,15 @@ export type TrainSessionStart = {
   timeZone: string;
 };
 
+/** What the build and its Undo tell the person besides the screen's own cards. */
+export type TrainRoutineNotices = {
+  /**
+   * Shows the danger toast of a build or an Undo that did not go through, with Try again: `retry` does the work
+   * again. The Build my routine button is drawn only when the screen is given these.
+   */
+  onFailure: (failure: { message: string; retry: () => void }) => void;
+};
+
 export type TrainScreenProps = {
   /** Shows a spinner on the buttons that start a session, and stops them responding, while a start is under way. */
   isStarting?: boolean | undefined;
@@ -19,6 +28,21 @@ export type TrainScreenProps = {
   onCreateRoutine?: (() => void) | undefined;
   /** Opens the routines list: the "Routines" button in the header, last of the three. Drawn only when it is given. */
   onOpenRoutines?: (() => void) | undefined;
+  /**
+   * Whether the Train tab is the screen in front. The notice that a routine was built and the cannot build card
+   * go when it is not. Defaults to true.
+   */
+  isFocused?: boolean | undefined;
+  /** What a build and its Undo show on a failure. "Build my routine" is drawn only when it is given. */
+  routineNotices?: TrainRoutineNotices | undefined;
+  /** Opens the questions at "What can you use?", every answer filled: "Change my answers". Drawn only when it is given. */
+  onChangeAnswers?: (() => void) | undefined;
+  /**
+   * Opens the editor on the routine just built, given its id: "Edit routine" on the notice. Drawn only when it is
+   * given. It answers whether the editor is being opened, and the notice goes only then, so a press that was
+   * dropped can be made again.
+   */
+  onEditRoutine?: ((routineId: string) => boolean) | undefined;
   /** Opens the goal questionnaire: "Set your goal". Drawn only when it is given. */
   onSetGoal?: (() => void) | undefined;
   /**
