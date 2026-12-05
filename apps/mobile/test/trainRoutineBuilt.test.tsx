@@ -262,7 +262,9 @@ describe("the Train tab after a routine is built from its card", () => {
     it("should not appear when the tab lost focus while the build was under way", async () => {
       const building = holdAnswer<BuildOutcome>();
       buildFake.build.mockReturnValue(building.promise);
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
       const view = await openGoalCard();
+      announce.mockClear();
       await userEvent.setup().press(screen.getByRole("button", { name: "Build my routine" }));
       routerMock.isFocused = false;
       await view.rerender(tree());
@@ -274,6 +276,7 @@ describe("the Train tab after a routine is built from its card", () => {
       await view.rerender(tree());
 
       expect(screen.queryByText(noticeTitle)).toBeNull();
+      expect(announce).not.toHaveBeenCalled();
     });
   });
 
@@ -414,6 +417,27 @@ describe("the Train tab after a routine is built from its card", () => {
 
       expect(await screen.findByText(noticeTitle)).toBeOnTheScreen();
       expect(buildFake.build).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("Try again on a toast that outlived a later build", () => {
+    it("should build nothing more when the toast's Try again is pressed after the card built the routine", async () => {
+      buildFake.build.mockResolvedValueOnce({ kind: "failed" });
+      await openGoalCard();
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "Build my routine" }));
+      const tryAgain = await screen.findByRole("button", { name: "Try again" });
+      buildsTheRoutine();
+      await user.press(screen.getByRole("button", { name: "Build my routine" }));
+      await screen.findByText(noticeTitle);
+
+      await user.press(tryAgain);
+
+      expect(buildFake.build).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(noticeTitle)).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("status", { name: "Your routine was not built, nothing changed" }),
+      ).toBeNull();
     });
   });
 

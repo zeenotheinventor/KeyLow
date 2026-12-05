@@ -54,6 +54,13 @@ export function useTrainRoutineBuild({
 }): TrainRoutineBuild {
   const goalRoutine = useBuildRoutineFromGoal();
   const [built, setBuilt] = useState<BuiltRoutine | null>(null);
+  // What `built` holds now, for the work a toast keeps: its Try again is the function of the render it was shown
+  // in, so it must read this and never the `built` of that render.
+  const builtNow = useRef<BuiltRoutine | null>(null);
+  const showBuilt = (next: BuiltRoutine | null) => {
+    builtNow.current = next;
+    setBuilt(next);
+  };
   const [isCannotBuild, setIsCannotBuild] = useState(false);
   const isBuildPending = useRef(false);
   const isUndoPending = useRef(false);
@@ -62,6 +69,11 @@ export function useTrainRoutineBuild({
   useEffect(() => {
     isFocusedNow.current = isFocused;
   }, [isFocused]);
+
+  // A clear made while rendering (the tab lost focus) reaches the ref here.
+  useEffect(() => {
+    builtNow.current = built;
+  }, [built]);
 
   // The notice and the cannot build card live until the person leaves the tab, or a screen is pushed over it.
   if (!isFocused && (built !== null || isCannotBuild)) {
@@ -83,7 +95,7 @@ export function useTrainRoutineBuild({
       .then((outcome) => {
         switch (outcome.kind) {
           case "undone":
-            setBuilt(null);
+            showBuilt(null);
             AccessibilityInfo.announceForAccessibility(ASSISTANT_CARD_WORDS.undoneTitle);
             break;
           case "failed":
@@ -92,7 +104,7 @@ export function useTrainRoutineBuild({
             break;
           case "unavailable":
           case "nothing_to_undo":
-            setBuilt(null);
+            showBuilt(null);
             break;
         }
       })
@@ -102,7 +114,7 @@ export function useTrainRoutineBuild({
   };
 
   const build = () => {
-    if (isBuildPending.current || built !== null) {
+    if (isBuildPending.current || builtNow.current !== null) {
       return;
     }
     isBuildPending.current = true;
@@ -113,7 +125,7 @@ export function useTrainRoutineBuild({
           case "built":
             // The person left the tab while it built: the routine is made, and Train shows it on their return.
             if (isFocusedNow.current) {
-              setBuilt({ id: outcome.routine.id, name: outcome.routine.name });
+              showBuilt({ id: outcome.routine.id, name: outcome.routine.name });
               setIsCannotBuild(false);
               AccessibilityInfo.announceForAccessibility(TRAIN_ROUTINE_BUILT_TITLE);
             }
@@ -152,7 +164,7 @@ export function useTrainRoutineBuild({
                 ? undefined
                 : () => {
                     if (onEditRoutine(built.id)) {
-                      setBuilt(null);
+                      showBuilt(null);
                     }
                   },
           },
