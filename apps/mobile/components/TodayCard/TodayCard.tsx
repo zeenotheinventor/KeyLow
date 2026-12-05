@@ -60,11 +60,14 @@ export function TodayCard({
         </Text>
         {copy.kind === "planned" ? (
           <>
-            <View className="flex-row items-baseline justify-between gap-3">
+            {/* The routine line is as wide as the row at the default text size ("Full body" beside "Push pull legs
+                and full body · day 7 of 7" is 319 of 326 points), so at a larger size the row wraps and the
+                line goes under the name, and a line wider than the row wraps in itself. Nothing clips. */}
+            <View className="flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <Text className="min-w-0 shrink" role="heading" variant="h2">
                 {copy.title}
               </Text>
-              <Text className="shrink-0" tone="secondary" variant="caption">
+              <Text className="min-w-0 shrink" tone="secondary" variant="caption">
                 {copy.dayLine}
               </Text>
             </View>

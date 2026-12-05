@@ -1,24 +1,28 @@
 import { useProfileTimeZone, useTrainingGoals } from "@keylow/api-client";
 import { resolveAssistantTimeZone } from "@keylow/core";
+import { RETRY_LABEL } from "@keylow/core/copy";
 import { toLocalDate } from "@keylow/core/dates";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useMemo } from "react";
 
 import { useOpenAssistant } from "../../../components/AssistantSheetHost";
 import { TrainScreen, useTrainSessionActions } from "../../../components/TrainScreen";
 import { useToast } from "../../../components/ui";
 import { bodyMapPath } from "../../../lib/bodyMapRoutes";
-import { goalPath, goalQuestionPath } from "../../../lib/goalRoutes";
+import { goalPath, goalQuestionPath, goalQuestionPathOf } from "../../../lib/goalRoutes";
 import { sessionDetailPath } from "../../../lib/historyRoutes";
-import { newRoutinePath, routinesPath } from "../../../lib/routineRoutes";
+import { editRoutinePath, newRoutinePath, routinesPath } from "../../../lib/routineRoutes";
 import { useNow } from "../../../lib/useNow";
 import { useOpenOnce } from "../../../lib/useOpenOnce";
 import { useReadsEnabled } from "../../../lib/useReadsEnabled";
 
+import type { TrainRoutineNotices } from "../../../components/TrainScreen";
 import type { SuggestionNotices } from "@keylow/api-client";
 
 export default function TrainRoute() {
   const router = useRouter();
+  // The notice of a routine just built and the cannot build card live until the tab, or the screen over it, goes.
+  const isFocused = useIsFocused();
   const { start, resume, isStarting } = useTrainSessionActions();
   // A second tap while the routines are sliding in would stack them twice.
   const openOnce = useOpenOnce();
@@ -49,15 +53,48 @@ export default function TrainRoute() {
     [toast, start],
   );
 
+  // A failed build or Undo is the danger toast with Try again, which does the work again.
+  const routineNotices = useMemo<TrainRoutineNotices>(
+    () => ({
+      onFailure: ({ message, retry }) => {
+        toast.show({
+          message,
+          icon: "CircleAlert",
+          tone: "danger",
+          actionLabel: RETRY_LABEL,
+          onAction: retry,
+        });
+      },
+    }),
+    [toast],
+  );
+
   return (
     <TrainScreen
+      isFocused={isFocused}
       isStarting={isStarting}
+      onChangeAnswers={() => {
+        openOnce(() => {
+          router.push(goalQuestionPathOf("equipment"));
+        });
+      }}
       onCreateRoutine={() => {
         // The routines list goes under the editor, so a saved routine returns to it and Cancel does too.
         openOnce(() => {
           router.push(routinesPath());
           router.push(newRoutinePath());
         });
+      }}
+      onEditRoutine={(routineId) => {
+        // The routines list goes under the editor, so a saved routine returns to it and Cancel does too.
+        // `openOnce` runs the open at once or not at all, so whether it ran is whether the editor is opening.
+        let isOpening = false;
+        openOnce(() => {
+          isOpening = true;
+          router.push(routinesPath());
+          router.push(editRoutinePath(routineId));
+        });
+        return isOpening;
       }}
       onLogSession={start}
       onOpenAssistant={() => {
@@ -90,6 +127,7 @@ export default function TrainRoute() {
       onViewSession={(sessionId) => {
         router.push(sessionDetailPath(sessionId, "train"));
       }}
+      routineNotices={routineNotices}
       suggestionNotices={suggestionNotices}
     />
   );
