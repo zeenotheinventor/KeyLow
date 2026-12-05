@@ -7,10 +7,12 @@ export type { AssistantRecipeDraftCardProps } from "./AssistantRecipeDraftCard";
 export type { AssistantLinkRowProps } from "./AssistantLinkRow";
 export type {
   AssistantActionCardDay,
+  AssistantActionCardDayLayout,
   AssistantActionCardIconTone,
   AssistantActionCardMatch,
   AssistantActionCardProps,
   AssistantActionCardRow,
+  AssistantActionCardSubtitleTone,
   AssistantActionCardUndo,
   AssistantActionCardUndoState,
 } from "./types";

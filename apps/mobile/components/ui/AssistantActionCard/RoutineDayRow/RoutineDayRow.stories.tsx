@@ -44,3 +44,20 @@ export const Closed: Story = {
 export const Open: Story = {
   args: { day: pushDay, isOpen: true, onPress: () => undefined },
 };
+
+// The built routine's day: always open, the exercises one to a line with their target at the end.
+export const OpenLayout: Story = {
+  args: {
+    layout: "open",
+    day: {
+      name: "Monday · Upper",
+      summary: "4 exercises · 12 sets · about 40 min",
+      exercises: [
+        { name: "Dumbbell Bench Press", detail: "3 × 8 to 10 · RIR 2" },
+        { name: "Seated Cable Rows", detail: "3 × 8 to 10 · RIR 2" },
+        { name: "Dumbbell Shoulder Press", detail: "3 × 8 to 10 · RIR 2" },
+        { name: "Side Lateral Raise", detail: "3 × 12 to 15 · RIR 1" },
+      ],
+    },
+  },
+};

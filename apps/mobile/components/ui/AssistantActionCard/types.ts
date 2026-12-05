@@ -4,6 +4,16 @@ import type { ReactNode } from "react";
 /** The colour of the icon in the card's tile. Defaults to `success`, as the boards draw a write that went through. */
 export type AssistantActionCardIconTone = "success" | "secondary" | "muted";
 
+/** The ink of the line under the title. Defaults to `muted`. A card that says why Undo is gone writes it in `secondary`. */
+export type AssistantActionCardSubtitleTone = "muted" | "secondary";
+
+/**
+ * How the days of a routine are drawn. `accordion` is a row for each day that opens its exercises, one at a
+ * time, each exercise a name over its detail. `open` is every day open at once, each exercise on one line with
+ * its detail at the end, and no day to press. Defaults to `accordion`.
+ */
+export type AssistantActionCardDayLayout = "accordion" | "open";
+
 /** Whether the food or recipe line was found in the database. */
 export type AssistantActionCardMatch = "matched" | "unresolved";
 
@@ -31,7 +41,7 @@ export type AssistantActionCardRow = AssistantActionCardRowWords &
     | { match: AssistantActionCardMatch; matchLabel: string }
   );
 
-/** One day of a routine, drawn as a row that opens to its exercises. Every word is drawn exactly as given. */
+/** One day of a routine, drawn as a row that opens to its exercises, or open with its exercises on one line each. Every word is drawn exactly as given. */
 export type AssistantActionCardDay = {
   /** The day and its focus, such as "Monday · Push". */
   name: string;
@@ -62,11 +72,15 @@ export type AssistantActionCardProps = {
   /** What the assistant did, such as "Logged 2 eggs and toast at 08:10". */
   title: string;
   subtitle?: string | undefined;
+  /** Defaults to `muted`. */
+  subtitleTone?: AssistantActionCardSubtitleTone | undefined;
   rows?: readonly AssistantActionCardRow[] | undefined;
   /** One row per day of a routine, after the rows and before the total. All are closed on arrival and one is open at a time. */
   days?: readonly AssistantActionCardDay[] | undefined;
-  /** The index of the day that is open on arrival, for a story. A card in the thread leaves it out, so every day is closed. */
+  /** The index of the day that is open on arrival, for a story. A card in the thread leaves it out, so every day is closed. It has no effect on the `open` day layout. */
   initiallyOpenDay?: number | undefined;
+  /** Defaults to `accordion`, which is how every card in the thread draws its days. */
+  dayLayout?: AssistantActionCardDayLayout | undefined;
   /** What sits between the header and the rows, such as the figures of a suggested recipe. It is drawn as given and sets its own divider. */
   lead?: ReactNode;
   /** The line under the rows, such as "232 kcal · P 15 g · C 17 g · F 10 g". */

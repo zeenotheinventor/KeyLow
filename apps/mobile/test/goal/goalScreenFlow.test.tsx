@@ -47,6 +47,9 @@ let mockTimeZonePending = false;
 // A save replaces the stored goal at once, as the real hook's `setQueryData` does.
 const mockSave = jest.fn<Promise<unknown>, [GoalAnswers]>();
 jest.mock("@keylow/api-client", () => ({
+  useBuildRoutineFromGoal: jest.requireActual<{ useBuildRoutineFromGoalMock: unknown }>(
+    "../support/buildRoutineFromGoalFake",
+  ).useBuildRoutineFromGoalMock,
   useTrainingGoals: jest.requireActual<{ useTrainingGoalsMock: unknown }>(
     "../support/trainingGoalsRead",
   ).useTrainingGoalsMock,
@@ -54,7 +57,13 @@ jest.mock("@keylow/api-client", () => ({
     mockTimeZonePending
       ? { data: undefined, isPending: true }
       : { data: "Europe/London", isPending: false },
-  useActiveRoutine: () => ({ data: null, isPending: false, isError: false }),
+  // A person with a routine, so the footer keeps the Save goal these flows are about. The build footer for a
+  // person with none is covered in goalSummaryBuild.
+  useActiveRoutine: () => ({
+    data: { id: "routine", name: "Routine", activatedAt: null, days: [] },
+    isPending: false,
+    isError: false,
+  }),
   useSaveTrainingGoals: () => ({
     isPending: false,
     mutateAsync: (answers: GoalAnswers) => mockSave(answers),

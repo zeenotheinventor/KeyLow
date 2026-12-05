@@ -4,7 +4,11 @@ import { act, cleanup, render, screen, userEvent, within } from "@testing-librar
 import { useEffect as useReactEffect } from "react";
 
 import GoalSummaryRoute from "../../app/goal/summary";
-import { GoalDraftProvider, useGoalDraft } from "../../components/GoalQuestionnaire";
+import {
+  GoalDraftProvider,
+  GoalRoutineBuildProvider,
+  useGoalDraft,
+} from "../../components/GoalQuestionnaire";
 import { ToastProvider } from "../../components/ui";
 import { resetBodyFigureForTests } from "../../lib/bodyFigure/testing";
 import { goalPath, goalQuestionPath } from "../../lib/goalRoutes";
@@ -63,6 +67,9 @@ jest.mock("@keylow/api-client", () => {
             isPending: mockRoutineStatus === "pending",
             isError: mockRoutineStatus === "error",
           },
+    useBuildRoutineFromGoal: jest.requireActual<{ useBuildRoutineFromGoalMock: unknown }>(
+      "../support/buildRoutineFromGoalFake",
+    ).useBuildRoutineFromGoalMock,
     useSaveTrainingGoals: () => {
       const [isPending, setIsPending] = useStateHook(false);
       return {
@@ -147,9 +154,11 @@ const summaryTree = (answers: GoalDraftAnswers, openedWith?: GoalDraftAnswers) =
   <ThemeProvider fixedPreference="dark">
     <ToastProvider>
       <GoalDraftProvider initialAnswers={openedWith}>
-        <Answering answers={answers}>
-          <GoalSummaryRoute />
-        </Answering>
+        <GoalRoutineBuildProvider>
+          <Answering answers={answers}>
+            <GoalSummaryRoute />
+          </Answering>
+        </GoalRoutineBuildProvider>
       </GoalDraftProvider>
     </ToastProvider>
   </ThemeProvider>
@@ -393,6 +402,8 @@ describe("the priorities summary", () => {
   });
 
   it("should send the answers once when Save goal is pressed twice at once, then leave the flow", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     await renderSummary();
 
     await pressTwiceInTheSameMoment(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
@@ -403,6 +414,7 @@ describe("the priorities summary", () => {
   });
 
   it("should show busy while the save is pending and stop responding", async () => {
+    mockRoutine = routineTraining(MUSCLE_IDS);
     let finish: (value: unknown) => void = () => undefined;
     mockSave.mockReturnValue(
       new Promise((resolve) => {
@@ -425,6 +437,8 @@ describe("the priorities summary", () => {
   });
 
   it("should stay on the summary and show the error toast when the save fails, then save again", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     mockSave.mockRejectedValueOnce(new Error("offline"));
     const user = userEvent.setup();
     await renderSummary();
@@ -458,6 +472,8 @@ describe("the priorities summary", () => {
   });
 
   it("should leave to the Train tab when the flow is the only screen there is", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     routerMock.hasParentNavigator = false;
     await renderSummary();
 
@@ -474,6 +490,8 @@ describe("the priorities summary", () => {
   });
 
   it("should draw Save goal when an answer differs from those the flow opened with", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     await renderSummary({ days_per_week: 5 }, goldenAnswers);
 
     expect(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction })).toBeEnabled();
@@ -482,6 +500,7 @@ describe("the priorities summary", () => {
   describe("when the flow was opened from the Goal screen", () => {
     beforeEach(() => {
       routerMock.stackRouteNames = ["index", "[step]", "summary"];
+      mockRoutine = routineTraining(MUSCLE_IDS);
     });
 
     it("should land back on the Goal screen after the save, and not leave the flow", async () => {

@@ -15,6 +15,9 @@ export const goalQuestionPathOf = (step: GoalQuestionStep): string =>
 /** The priorities summary the last question leads to. */
 export const goalSummaryPath = (): string => `${goalPath()}/summary`;
 
+/** "Your routine", the screen the flow lands on once a routine is built from the goal. */
+export const goalRoutinePath = (): string => `${goalPath()}/routine`;
+
 /**
  * The question an address names: its number from 1 to 6 as written, or `undefined` for anything else. A
  * repeated parameter gives a list, and the first value is read.
