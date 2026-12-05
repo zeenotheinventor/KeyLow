@@ -12,7 +12,7 @@ import {
 } from "@keylow/core/copy";
 import { useFocusEffect, useRouter } from "expo-router";
 import { vars } from "nativewind";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -54,6 +54,14 @@ export function GoalSavedScreen() {
   // routine is built or the week was refused. A toast's Try again keeps the closure it was shown under, so it
   // reads this and builds nothing once the screen has moved on.
   const canBuild = useRef(true);
+  // The toast outlives this screen by up to 5 seconds and keeps its closure, so its Try again asks this first.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // The name is kept when the build starts, so a refresh of the routines under the build never changes the line.
   const [keptName, setKeptName] = useState<string | null>(null);
@@ -112,6 +120,9 @@ export function GoalSavedScreen() {
         tone: "danger",
         actionLabel: RETRY_LABEL,
         onAction: () => {
+          if (!isMounted.current) {
+            return;
+          }
           void handleBuild();
         },
       });
@@ -146,19 +157,21 @@ export function GoalSavedScreen() {
           title={GOAL_SAVED_SCREEN.bannerTitle}
           variant="success"
         />
-        <Card aria-label={GOAL_SAVED_SCREEN.offerTitle} role="region">
-          <View className="gap-2">
-            <View className="flex-row items-center gap-3">
-              <TrainIconTile name="Calendar" />
-              <Text className="min-w-0 flex-1" role="heading" variant="h2">
-                {GOAL_SAVED_SCREEN.offerTitle}
-              </Text>
+        {isRefused ? null : (
+          <Card aria-label={GOAL_SAVED_SCREEN.offerTitle} role="region">
+            <View className="gap-2">
+              <View className="flex-row items-center gap-3">
+                <TrainIconTile name="Calendar" />
+                <Text className="min-w-0 flex-1" role="heading" variant="h2">
+                  {GOAL_SAVED_SCREEN.offerTitle}
+                </Text>
+              </View>
+              {routineName === null ? null : (
+                <Text tone="secondary">{describeBuildOfferBody(routineName)}</Text>
+              )}
             </View>
-            {routineName === null ? null : (
-              <Text tone="secondary">{describeBuildOfferBody(routineName)}</Text>
-            )}
-          </View>
-        </Card>
+          </Card>
+        )}
       </ScrollView>
       <GoalScreenFooter>
         {isRefused ? (

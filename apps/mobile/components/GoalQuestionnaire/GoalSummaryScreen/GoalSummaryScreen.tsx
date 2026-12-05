@@ -17,7 +17,7 @@ import {
 } from "@keylow/core/training";
 import { useFocusEffect, useRouter } from "expo-router";
 import { vars } from "nativewind";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -86,11 +86,28 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
   // Set once the week was refused, so a toast's Try again made before it cannot build over the refusal.
   const isRefused = useRef(false);
   const [stage, setStage] = useState<GoalSummaryFooterStage>("idle");
+  // What the footer offered and what the rows counted when the press left idle. The routines are read again
+  // after a build and answer the new routine, which would swap the footer and redraw the rows under the busy
+  // button, so both are drawn from this until the screen is idle again.
+  const [frozen, setFrozen] = useState<{
+    offer: GoalSummaryFooterOffer;
+    routineRead: typeof routine.data;
+  } | null>(null);
+  // The toast outlives this screen by up to 5 seconds and keeps its closure, so its Try again asks this first.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const [failure, setFailure] = useState<"failed" | "cannot_build" | null>(null);
 
   // A read that failed has no data either, and counts as no routine so the screen does not wait for ever.
   const isRoutineKnown = routine.data !== undefined || routine.isError;
-  const routineRead = routine.data ?? null;
+  const liveRoutineRead = routine.data ?? null;
+  const routineRead =
+    stage === "idle" || frozen === null ? liveRoutineRead : (frozen.routineRead ?? null);
   const { copy, values } = useMemo(() => {
     const summary = summarisePriorities(
       answers,
@@ -105,7 +122,8 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
   // counts as a routine that is left alone, with nothing to offer for the stored goal.
   const hasNoRoutine = routine.data === null;
   const hasActiveRoutine = routine.data !== undefined && routine.data !== null;
-  const offer = chooseOffer({ hasNoRoutine, hasActiveRoutine, hasChanges });
+  const liveOffer = chooseOffer({ hasNoRoutine, hasActiveRoutine, hasChanges });
+  const offer = stage === "idle" || frozen === null ? liveOffer : frozen.offer;
   const isLeaving = stage !== "idle";
   const isOffering = offer === "save_and_build" || offer === "build" || offer === "keep_or_build";
   const isOffline = !isOnline && stage === "idle" && failure === null && isOffering;
@@ -125,11 +143,35 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
     }, [isLeaving]),
   );
 
+  // Goal saved was pushed over this screen while the stage was `saved`, and the stage must not outlive it. When
+  // this screen is in front again (Change my answers replaced Goal saved, or the person went back), the goal is
+  // stored and the draft was restarted, so it reads as the stored goal and is ready again.
+  const stageRef = useRef(stage);
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
+  const hasLeftWhileSaved = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (stageRef.current === "saved" && hasLeftWhileSaved.current) {
+        hasLeftWhileSaved.current = false;
+        isWorking.current = false;
+        setStage("idle");
+      }
+      return () => {
+        if (stageRef.current === "saved") {
+          hasLeftWhileSaved.current = true;
+        }
+      };
+    }, []),
+  );
+
   function goBack() {
     router.back();
   }
 
   async function buildRoutine(isOverRoutine: boolean) {
+    setFrozen({ offer: liveOffer, routineRead: routine.data });
     setStage("working");
     let didFail = false;
     try {
@@ -163,6 +205,9 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
         tone: "danger",
         actionLabel: RETRY_LABEL,
         onAction: () => {
+          if (!isMounted.current) {
+            return;
+          }
           void handleBuild();
         },
       });
@@ -176,6 +221,7 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
       return;
     }
     isWorking.current = true;
+    setFrozen({ offer: liveOffer, routineRead: routine.data });
     setStage("working");
     try {
       await saveGoal.mutateAsync(answers);
@@ -216,6 +262,7 @@ export function GoalSummaryScreen({ answers }: GoalSummaryScreenProps) {
     // The goal is stored now, so a return to this screen reads as the stored goal. The button stays busy until
     // Goal saved is in front, and the press guard stays set, so nothing saves a second time.
     restart(answers);
+    setFrozen({ offer: liveOffer, routineRead: routine.data });
     setStage("saved");
     router.push(goalSavedPath());
   }

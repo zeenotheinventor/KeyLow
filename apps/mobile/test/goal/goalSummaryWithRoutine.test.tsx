@@ -8,6 +8,7 @@ import {
   TRAIN_GOAL_NO_ROUTINE,
   TRAIN_OFFLINE_TITLE,
 } from "@keylow/core/copy";
+import { MUSCLE_IDS } from "@keylow/core/training";
 import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useEffect as useReactEffect } from "react";
@@ -152,6 +153,39 @@ const summaryTree = (answers: GoalDraftAnswers, openedWith?: GoalDraftAnswers) =
     </ToastProvider>
   </ThemeProvider>
 );
+
+// A routine whose one exercise works every muscle, so a read of it changes what the priority rows say.
+const wholeBodyRoutine: ActiveRoutine = {
+  id: "routine-built",
+  name: "Upper lower and full body",
+  activatedAt: null,
+  days: [
+    {
+      id: "day",
+      name: "Day",
+      position: 0,
+      weekday: null,
+      exercises: [
+        {
+          id: "planned",
+          position: 0,
+          exercise_id: "exercise",
+          target_sets: 3,
+          target_rir: 2,
+          exercise: {
+            id: "exercise",
+            name: "Everything",
+            equipment: "cable",
+            mechanic: "isolation",
+          },
+          muscles: MUSCLE_IDS.map((muscle_id) => ({ muscle_id, role: "primary", weight: 1 })),
+        },
+      ],
+    },
+  ],
+};
+// With no routine some muscles get no direct work. The whole body routine trains them, so the line goes.
+const hasNoDirectWorkRow = () => screen.queryByText(/get no direct work/) !== null;
 
 // A stored goal opened again: the answers are those the flow opened with.
 const renderStoredGoal = async () => render(summaryTree({}, boardAnswers));
@@ -672,6 +706,107 @@ describe("Your priorities for a person with an active routine", () => {
       await rerender(summaryTree({ days_per_week: 4 }, boardAnswers));
 
       expect(await pressAndroidBackButton()).toBe(false);
+    });
+  });
+
+  describe("fix round", () => {
+    it("should read as the stored goal again, not busy, when Your priorities regains focus after Save goal opened Goal saved", async () => {
+      // The flow opened on Your priorities, so no equipment question is in the stack.
+      routerMock.stackRouteNames = ["summary"];
+      const user = userEvent.setup();
+      const { rerender } = await renderChangedGoal();
+      await user.press(saveGoalButton());
+      expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
+      routerMock.isFocused = false;
+      await rerender(summaryTree({ days_per_week: 4 }, boardAnswers));
+
+      routerMock.isFocused = true;
+      await rerender(summaryTree({ days_per_week: 4 }, boardAnswers));
+
+      expect(screen.getByRole("button", { name: GOAL_SUMMARY.backLabel })).toBeEnabled();
+      expect(screen.queryByRole("button", { busy: true })).not.toBeOnTheScreen();
+      expect(doneButton()).toBeEnabled();
+      expect(buildFromGoalButton()).toBeEnabled();
+      expect(await pressAndroidBackButton()).toBe(false);
+      await user.press(buildFromGoalButton());
+      expect(buildRoutineFake.build).toHaveBeenCalledTimes(1);
+    });
+
+    it("should do nothing when Try again on the toast is pressed after the screen has gone", async () => {
+      buildRoutineFake.build.mockResolvedValueOnce({ kind: "failed" });
+      const user = userEvent.setup();
+      const { rerender } = await renderStoredGoal();
+      await user.press(buildFromGoalButton());
+      const tryAgain = await screen.findByRole("button", { name: RETRY_LABEL });
+
+      await rerender(
+        <ThemeProvider fixedPreference="dark">
+          <ToastProvider>{null}</ToastProvider>
+        </ThemeProvider>,
+      );
+      await user.press(tryAgain);
+
+      expect(buildRoutineFake.build).toHaveBeenCalledTimes(1);
+      expect(routerMock.push).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a first goal", () => render(summaryTree(boardAnswers)), "Save goal and build my routine"],
+      ["the stored goal", () => render(summaryTree({}, boardAnswers)), "Build my routine"],
+    ] as const)(
+      "should keep the busy button and the rows of %s when the routines are read again as the new routine, mid build",
+      async (_name, renderScreen, buttonName) => {
+        mockRoutine = null;
+        const building = deferred<Awaited<ReturnType<typeof buildRoutineFake.build>>>();
+        buildRoutineFake.build.mockReturnValue(building.promise);
+        const user = userEvent.setup();
+        const { rerender } = await renderScreen();
+        const answers = buttonName === "Build my routine" ? {} : boardAnswers;
+        const openedWith = buttonName === "Build my routine" ? boardAnswers : undefined;
+        const rowBefore = hasNoDirectWorkRow();
+        await user.press(screen.getByRole("button", { name: buttonName }));
+        const busyBefore = screen.getByRole("button", { busy: true });
+
+        mockRoutine = wholeBodyRoutine;
+        await rerender(summaryTree(answers, openedWith));
+
+        expect(
+          screen.getByRole("button", { name: GOAL_SUMMARY_BUILD.savingName, busy: true }),
+        ).toBeOnTheScreen();
+        expect(busyBefore).toBeOnTheScreen();
+        expect(screen.queryByRole("button", { name: "Done" })).not.toBeOnTheScreen();
+        expect(
+          screen.queryByRole("button", { name: TRAIN_GOAL_NO_ROUTINE.buildingName }),
+        ).not.toBeOnTheScreen();
+        expect(hasNoDirectWorkRow()).toBe(rowBefore);
+        await act(() => {
+          building.settle({ kind: "failed" });
+        });
+      },
+    );
+
+    it("should draw different rows for the new routine once the screen is idle again, so the freeze is what holds them", async () => {
+      mockRoutine = null;
+      const { rerender } = await renderStoredGoal();
+      const rowBefore = hasNoDirectWorkRow();
+
+      mockRoutine = wholeBodyRoutine;
+      await rerender(summaryTree({}, boardAnswers));
+
+      expect(hasNoDirectWorkRow()).not.toBe(rowBefore);
+    });
+
+    it("should finish once when Done is pressed twice and the flow can no longer go back after the first", async () => {
+      routerMock.stackRouteNames = ["summary"];
+      routerMock.parentGoBack.mockImplementation(() => {
+        routerMock.parentCanGoBack.mockReturnValue(false);
+      });
+      await renderStoredGoal();
+
+      await pressTwiceInTheSameMoment(doneButton());
+
+      expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+      expect(routerMock.replace).not.toHaveBeenCalled();
     });
   });
 });

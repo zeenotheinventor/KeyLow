@@ -63,6 +63,14 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
   const isBuildRunning = useRef(false);
   // The view as it is now, for a toast's Try again, which was made under an older one.
   const currentView = useRef(view);
+  // A toast outlives this screen by up to 5 seconds and keeps its closure, so its Try again asks this first.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     currentView.current = view;
   }, [view]);
@@ -157,6 +165,9 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
         tone: "danger",
         actionLabel: RETRY_LABEL,
         onAction: () => {
+          if (!isMounted.current) {
+            return;
+          }
           void handleUndo();
         },
       });
@@ -187,6 +198,9 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
         tone: "danger",
         actionLabel: RETRY_LABEL,
         onAction: () => {
+          if (!isMounted.current) {
+            return;
+          }
           void handleBuildAgain();
         },
       });

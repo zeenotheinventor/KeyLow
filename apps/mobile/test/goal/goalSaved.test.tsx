@@ -13,6 +13,7 @@ import GoalSavedRoute from "../../app/goal/saved";
 import { GoalRoutineBuildProvider } from "../../components/GoalQuestionnaire";
 import { ToastProvider } from "../../components/ui";
 import { goalPath, goalRoutinePath } from "../../lib/goalRoutes";
+import { trainPath } from "../../lib/routineRoutes";
 import { ThemeProvider } from "../../lib/theme";
 import { pressAndroidBackButton, spyOnAndroidBackButton } from "../support/androidBackButton";
 import { buildRoutineFake, resetBuildRoutineFake } from "../support/buildRoutineFromGoalFake";
@@ -459,6 +460,8 @@ describe("goals.saved · build-offer", () => {
       expect(doneButton()).toBeEnabled();
       expect(screen.queryByRole("button", { name: RETRY_LABEL })).not.toBeOnTheScreen();
       expect(screen.queryByText(TRAIN_GOAL_NO_ROUTINE.buildFailed)).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("A routine for this goal")).not.toBeOnTheScreen();
+      expect(screen.getByText("Your goal is saved")).toBeOnTheScreen();
     });
 
     it("should go back to What can you use?, popping Goal saved and Your priorities, when Change my answers is pressed", async () => {
@@ -524,6 +527,85 @@ describe("goals.saved · build-offer", () => {
 
       expect(screen.queryByText(TRAIN_OFFLINE_TITLE)).not.toBeOnTheScreen();
       expect(buildButton()).toBeEnabled();
+    });
+  });
+
+  describe("fix round", () => {
+    it("should do nothing when Try again on the toast is pressed after the screen has gone", async () => {
+      buildRoutineFake.build.mockResolvedValueOnce({ kind: "failed" });
+      const user = userEvent.setup();
+      const { rerender } = await renderGoalSaved();
+      await user.press(buildButton());
+      const tryAgain = await screen.findByRole("button", { name: RETRY_LABEL });
+
+      await rerender(
+        <ThemeProvider fixedPreference="dark">
+          <ToastProvider>{null}</ToastProvider>
+        </ThemeProvider>,
+      );
+      await user.press(tryAgain);
+
+      expect(buildRoutineFake.build).toHaveBeenCalledTimes(1);
+      expect(routerMock.push).not.toHaveBeenCalled();
+    });
+
+    it("should finish once when Done is pressed twice and the flow can no longer go back after the first", async () => {
+      routerMock.stackRouteNames = ["summary", "saved"];
+      routerMock.parentGoBack.mockImplementation(() => {
+        routerMock.parentCanGoBack.mockReturnValue(false);
+      });
+      await renderGoalSaved();
+
+      await pressTwiceInTheSameMoment(doneButton());
+
+      expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+      expect(routerMock.replace).not.toHaveBeenCalled();
+    });
+
+    it("should finish once when the Android back button is pressed twice in a row", async () => {
+      routerMock.stackRouteNames = ["summary", "saved"];
+      routerMock.parentGoBack.mockImplementation(() => {
+        routerMock.parentCanGoBack.mockReturnValue(false);
+      });
+      await renderGoalSaved();
+
+      await pressAndroidBackButton();
+      await pressAndroidBackButton();
+
+      expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+      expect(routerMock.replace).not.toHaveBeenCalled();
+    });
+
+    it("should replace the flow with Train on Done when the flow is the only screen there is", async () => {
+      routerMock.stackRouteNames = ["saved"];
+      routerMock.parentCanGoBack.mockReturnValue(false);
+      const user = userEvent.setup();
+      await renderGoalSaved();
+
+      await user.press(doneButton());
+
+      expect(routerMock.replace).toHaveBeenCalledTimes(1);
+      expect(routerMock.replace).toHaveBeenCalledWith(trainPath());
+      expect(routerMock.parentGoBack).not.toHaveBeenCalled();
+    });
+
+    it("should draw no offer card once the week was refused, and keep both banners", async () => {
+      buildRoutineFake.build.mockResolvedValue({
+        kind: "cannot_build",
+        refusal: { reason: "no_exercises" },
+      });
+      const user = userEvent.setup();
+      await renderGoalSaved();
+      expect(screen.getByLabelText("A routine for this goal")).toBeOnTheScreen();
+
+      await user.press(buildButton());
+
+      expect(screen.queryByLabelText("A routine for this goal")).not.toBeOnTheScreen();
+      expect(
+        screen.queryByText(/Ki-Lo can build a week from your new answers/),
+      ).not.toBeOnTheScreen();
+      expect(screen.getByText("Your goal is saved")).toBeOnTheScreen();
+      expect(screen.getByText(GOAL_SUMMARY_BUILD.cannotBuildTitle)).toBeOnTheScreen();
     });
   });
 });

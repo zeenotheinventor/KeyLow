@@ -244,4 +244,20 @@ describe("the built routine screen, built over an active routine", () => {
       expect(buildRoutineFake.undo).toHaveBeenCalledTimes(2);
     });
   });
+
+  it("should do nothing when Try again on the Undo failed toast is pressed after the screen has gone", async () => {
+    buildRoutineFake.undo.mockResolvedValueOnce({ kind: "failed" });
+    const user = await renderReplacedRoutine();
+    await user.press(undoButton());
+    const tryAgain = await screen.findByRole("button", { name: RETRY_LABEL });
+
+    await screen.rerender(
+      <ThemeProvider fixedPreference="dark">
+        <ToastProvider>{null}</ToastProvider>
+      </ThemeProvider>,
+    );
+    await user.press(tryAgain);
+
+    expect(buildRoutineFake.undo).toHaveBeenCalledTimes(1);
+  });
 });
