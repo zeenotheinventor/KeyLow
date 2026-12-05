@@ -1,4 +1,9 @@
-import { TRAIN_FIRST_TIME, TRAIN_START_FAILED } from "@keylow/core/copy";
+import {
+  TRAIN_ERROR,
+  TRAIN_FIRST_TIME,
+  TRAIN_LOADING_NAME,
+  TRAIN_START_FAILED,
+} from "@keylow/core/copy";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -155,27 +160,36 @@ describe("the first-time card's Set your goal", () => {
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/goal?from=train");
   });
 
-  it("should open the Goal page, told it came from Train, while the goal is not yet known", async () => {
+  it("should not offer Set your goal, and show the loading state, while the goal is not yet known", async () => {
     trainBackend.goal = storedGoalRow;
     trainBackend.hangingReads.add("training_goals");
-    renderRoute();
-
-    await userEvent.click(await setYourGoal());
-
-    expect(router.push).toHaveBeenCalledExactlyOnceWith("/goal?from=train");
-  });
-
-  it("should open the Goal page, told it came from Train, when the goal could not be read", async () => {
-    trainBackend.goal = storedGoalRow;
-    trainBackend.failingReads.add("training_goals");
     const { queryClient } = renderRoute();
-    const button = await setYourGoal();
+
+    // Every other read has settled, so only the goal read is still on its way.
     await waitFor(() => {
-      expect(queryClient.isFetching()).toBe(0);
+      expect(queryClient.isFetching()).toBe(1);
     });
 
-    await userEvent.click(button);
+    expect(screen.getByRole("status", { name: TRAIN_LOADING_NAME })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: TRAIN_FIRST_TIME.goalAction })).toBeNull();
+  });
 
-    expect(router.push).toHaveBeenCalledExactlyOnceWith("/goal?from=train");
+  it("should not offer Set your goal, and show the error state, when the goal could not be read", async () => {
+    trainBackend.goal = storedGoalRow;
+    trainBackend.failingReads.add("training_goals");
+    renderRoute();
+
+    const alert = await screen.findByRole("alert");
+
+    expect(within(alert).getByRole("heading", { name: TRAIN_ERROR.title })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: TRAIN_FIRST_TIME.goalAction })).toBeNull();
+
+    trainBackend.failingReads.clear();
+    await userEvent.click(within(alert).getByRole("button", { name: TRAIN_ERROR.action }));
+
+    // The page leaves the error state. What it draws for a stored goal with no routine is still the first
+    // visit card on the web, until its twin of KEY-1141 (KEY-1147) is built.
+    expect(await screen.findByRole("button", { name: TRAIN_FIRST_TIME.logAction })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
