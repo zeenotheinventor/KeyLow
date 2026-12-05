@@ -112,3 +112,47 @@ export class FavouriteRuleError extends Error {
     this.rule = rule;
   }
 }
+
+/** The step of building a routine from a goal that failed: reading what it needs, saving the week, or making it active. */
+export type RoutineBuildStep = "read" | "save" | "activate";
+
+/** The code a repo error carries as its cause, or null when the failure was not a database answer. */
+function databaseCodeOf(cause: unknown): string | null {
+  if (typeof cause !== "object" || cause === null || !("cause" in cause)) {
+    return null;
+  }
+  const inner = cause.cause;
+  return typeof inner === "object" &&
+    inner !== null &&
+    "code" in inner &&
+    typeof inner.code === "string"
+    ? inner.code
+    : null;
+}
+
+/**
+ * Building a routine from the stored goal failed. `step` says where, and `leftover` is true only when the
+ * routine was saved, was not found active after the activation failed, and could not be archived either,
+ * so it sits inactive under Routines (as an assistant built routine does). An archive the table refused
+ * because the routine is active is not a leftover. When nothing could be read it can be true for a routine
+ * that is in fact active, and the next build or a look at Routines settles it. The message holds the step,
+ * the flag and the database code and nothing else, because a goal's answers and a routine's names are health data. The `cause` is
+ * the repo's own error, which names the action and the code only.
+ */
+export class RoutineBuildError extends Error {
+  readonly step: RoutineBuildStep;
+  readonly leftover: boolean;
+  readonly code: string | null;
+
+  constructor(step: RoutineBuildStep, leftover: boolean, cause: unknown) {
+    const code = databaseCodeOf(cause);
+    super(
+      `Could not build the routine from the goal (${step}${leftover ? ", left behind" : ""}, ${code ?? "no code"})`,
+      { cause },
+    );
+    this.name = "RoutineBuildError";
+    this.step = step;
+    this.leftover = leftover;
+    this.code = code;
+  }
+}

@@ -480,6 +480,8 @@ describe("the Train screen", () => {
         updatedAt: SAVED_AT,
       });
       queryClient.setQueryData(keys.training.activeSession, null, { updatedAt: SAVED_AT });
+      // With no routine the home also waits for the goal read, so the cache holds one (no goal).
+      queryClient.setQueryData(keys.training.goals, null, { updatedAt: SAVED_AT });
     }
 
     async function renderWithCache(props: TrainScreenProps = {}) {

@@ -6,11 +6,13 @@ import {
   withSessionInProgress,
 } from "@keylow/core/training";
 
+import { currentGoalOf } from "./currentGoalOf";
 import { planRoutineOf } from "./planRoutineOf";
 import { useActiveRoutine } from "./useActiveRoutine";
 import { useActiveSession } from "./useActiveSession";
 import { useHasLoggedSession } from "./useHasLoggedSession";
 import { useProfileTimeZone } from "./useProfileTimeZone";
+import { useTrainingGoals } from "./useTrainingGoals";
 import { useWeekSessionRows } from "./useWeekSessionRows";
 import { weekStartOf } from "../weekStartOf";
 
@@ -95,7 +97,11 @@ function pickDayOptionsOf(plan: WeekPlan): readonly PickDayOption[] {
  * What the Train home shows, from the reads it waits on: the profile's time zone, the active routine, the
  * sessions of the week that holds today, the session in progress and, only when there is no routine,
  * whether any session was ever logged (a routine already says it is not a first visit, so the read is not
- * made). Every read waits until `enabled`: the account has accepted the current Terms. The Today card is core's
+ * made) and whether a goal is stored, which tells a person who has answered the questions from one who
+ * has not. With no routine the home waits for the goal read, which counts as no goal while it is paused
+ * offline with nothing cached (`currentGoalOf`), and a goal read that failed with nothing cached is an
+ * error like the others. With a routine the goal is not read for the home, and a failed goal read is never
+ * its error. Every read waits until `enabled`: the account has accepted the current Terms. The Today card is core's
  * `todayCard` over them at the current minute, which the platform moves on once a minute. The minute is
  * never in a query key: the week reads under its Monday, so a tick only works the card out again. It is
  * ready once the reads it needs are there, from the cache too, so it works offline. A read that fails while
@@ -107,7 +113,10 @@ function pickDayOptionsOf(plan: WeekPlan): readonly PickDayOption[] {
 export function useTrainHome({ now, enabled }: TrainHomeSettings): TrainHome {
   const timeZone = useProfileTimeZone({ enabled });
   const routine = useActiveRoutine({ enabled });
-  const everLogged = useHasLoggedSession({ enabled: enabled && routine.data === null });
+  const needsEverLogged = routine.data === null;
+  const everLogged = useHasLoggedSession({ enabled: enabled && needsEverLogged });
+  const goals = useTrainingGoals({ enabled: enabled && needsEverLogged });
+  const goal = currentGoalOf(goals);
 
   // A signed in user always has a profile row, which the database creates. If it is missing the day is UTC.
   const zone = timeZone.data === undefined ? undefined : (timeZone.data ?? "UTC");
@@ -115,10 +124,11 @@ export function useTrainHome({ now, enabled }: TrainHomeSettings): TrainHome {
   const week = useWeekSessionRows({ weekStart, ready: zone !== undefined, enabled });
   const sessionInProgress = useActiveSession({ enabled });
 
-  const needsEverLogged = routine.data === null;
   const reads = needsEverLogged
-    ? [timeZone, routine, week, sessionInProgress, everLogged]
+    ? [timeZone, routine, week, sessionInProgress, everLogged, goals]
     : [timeZone, routine, week, sessionInProgress];
+  // A goal read paused offline with nothing cached has no age, so it does not date the screen.
+  const datedReads = reads.filter((read) => read.data !== undefined);
 
   if (reads.some((read) => read.isError && read.data === undefined)) {
     return {
@@ -137,7 +147,7 @@ export function useTrainHome({ now, enabled }: TrainHomeSettings): TrainHome {
     routine.data === undefined ||
     week.data === undefined ||
     sessionInProgress.data === undefined ||
-    (needsEverLogged && everLogged.data === undefined)
+    (needsEverLogged && (everLogged.data === undefined || goal === undefined))
   ) {
     return { status: "loading" };
   }
@@ -169,10 +179,11 @@ export function useTrainHome({ now, enabled }: TrainHomeSettings): TrainHome {
     hasRoutine: routine.data !== null,
     routineId: routine.data?.id ?? null,
     hasLoggedSession: everLogged.data === true,
+    hasGoal: (goal ?? null) !== null,
     today: todayViewOf(card, routine.data, plan),
     routineDays: pickDayOptionsOf(plan),
     week: weekViewOf(stripPlan, weekStart),
     timeZone: zone,
-    savedAt: new Date(Math.min(...reads.map((read) => read.dataUpdatedAt))),
+    savedAt: new Date(Math.min(...datedReads.map((read) => read.dataUpdatedAt))),
   };
 }
