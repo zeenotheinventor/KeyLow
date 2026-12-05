@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>The built routine</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6a93c1d93d8377bc1be183996c7e0547">
+<link rel="stylesheet" href="/_blob/f962fdbfc4e907d6439a01f7215f829b">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" data-screen="BuiltRoutineScreen" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); background: var(--background); color: var(--text-primary)">
+
+<header data-kilo="SheetHeader sheet, no controls" style="flex-shrink: 0; display: flex; align-items: center; gap: var(--space-2); padding: 56px var(--space-4) var(--space-3)">
+<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0"></span>
+<h1 class="t-h2" style="flex: 1; min-width: 0; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Your routine</h1>
+<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0"></span>
+</header>
+
+<main data-kilo="ScrollView" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-1) var(--space-4) var(--space-4)">
+<sc-if value="{{isBuilt}}" hint-placeholder-val="{{ true }}">
+<section data-kilo="AssistantActionCard (extended: days open, exercises on one line)" aria-label="{{cardName}}" style="flex-shrink: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-large)">
+<div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3)">
+<sc-if value="{{isActive}}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--surface-raised); color: var(--success)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg></span>
+</sc-if>
+<sc-if value="{{otherActive}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--surface-raised); color: var(--text-secondary)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></span>
+</sc-if>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><h2 class="t-bs" style="margin: 0">{{cardName}}</h2><span class="{{subClass}}">{{cardSub}}</span></span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{ true }}">
+<button data-kilo="AssistantActionCard undo" type="button" style="height: var(--control-height-sm); flex-shrink: 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-small); background: transparent; font-family: var(--font-sans); font-size: var(--type-label-small-size); line-height: var(--type-label-small-line); font-weight: var(--type-label-small-weight); color: var(--accent-ink)">Undo</button>
+</sc-if>
+</div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+<div data-kilo="RoutineDayRow (extended: always open)" style="border-top: 1px solid var(--border)">
+<div style="box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: var(--space-1) var(--space-3)"><h3 class="t-bs" style="margin: 0">{{d.name}}</h3><span class="t-cap c-sec tab">{{d.summary}}</span></div>
+<ul style="margin: 0; padding: 0 var(--space-3) var(--space-1); list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{d.exercises}}" as="e" hint-placeholder-count="4">
+<li style="display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3)"><span class="t-body" style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.name}}</span><span class="t-cap c-mut tab" style="flex-shrink: 0">{{e.target}}</span></li>
+</sc-for>
+</ul>
+</div>
+</sc-for>
+<a href="#routine-editor" data-kilo="AssistantLinkRow" style="min-height: var(--touch-target); box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-top: 1px solid var(--border); text-decoration: none; color: var(--accent-ink)"><span class="t-bs" style="flex: 1">Edit routine</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+</section>
+</sc-if>
+<sc-if value="{{undone}}" hint-placeholder-val="{{ false }}">
+<section data-kilo="AssistantActionCard, undone" aria-label="Undone" style="flex-shrink: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-large)">
+<div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3)">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--surface-raised); color: var(--text-muted)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><h2 class="t-bs c-sec" style="margin: 0">Undone</h2><span class="t-cap c-mut">Upper lower and full body is removed. Your goal is kept.</span></span>
+</div>
+</section>
+<p class="t-body c-sec" style="margin: 0; padding: 0 var(--space-1)">You have no routine. Ki-Lo can build it again from your goal, or you can leave it for now.</p>
+</sc-if>
+</main>
+
+<footer style="flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) 34px; background: var(--surface); border-top: 1px solid var(--border)">
+<sc-if value="{{isBuilt}}" hint-placeholder-val="{{ true }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Done</button>
+</sc-if>
+<sc-if value="{{undone}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Build my routine</button>
+<button data-kilo="Button secondary lg" type="button" class="kl-btn kl-secondary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Done</button>
+</sc-if>
+</footer>
+
+<sc-if value="{{undoFailed}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="Toast tone danger, with action" style="position: absolute; left: var(--space-4); right: var(--space-4); top: 59px; z-index: 30; display: flex; align-items: center; min-height: var(--touch-target); box-sizing: border-box; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--surface-sheet); border: 1px solid var(--border); border-radius: var(--radius-medium); box-shadow: var(--elevation-toast); color: var(--text-primary)"><span role="status" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3)"><span aria-hidden="true" style="display: flex; flex-shrink: 0; color: var(--danger)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></span><span style="flex: 1; min-width: 0; font-size: var(--type-label-small-size); line-height: var(--type-label-small-line)">Undo did not go through, your routine is still active</span></span><button type="button" data-kilo="Toast action" style="height: var(--control-height-sm); flex-shrink: 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-small); background: transparent; font-family: var(--font-sans); font-size: var(--type-label-small-size); line-height: var(--type-label-small-line); font-weight: var(--type-label-small-weight); color: var(--accent-ink); white-space: nowrap">Try again</button></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screenState":{"editor":"enum","options":["built","replaced-active","undone","undo-failed","undo-unavailable","undo-other-active"],"default":"built"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Colours, type, spacing and radius come from the Ki-Lo token stylesheet. data-theme picks dark or light.
+    // The built routine (KEY-1141): where the goal flow lands after a first goal is saved, and after "Build a routine from this goal".
+    // The card is the assistant's action card for a built routine: tile, title, Undo, the days, the link to the editor.
+    // The exercises are real names from packages/db/data/exercises/exercises.curated.csv. Core picks the real ones when it is built.
+    // Sets, reps and RIR are exerciseTargetFor(look better, intermediate): compound 3 x 8 to 10 RIR 2, isolation 3 x 12 to 15 RIR 1.
+    // Minutes are estimateSessionMinutes: 4 exercises x 2 + 12 sets x 2.5 = 38, rounded to the nearest 5 = 40.
+    const theme = this.props.theme === 'light' ? 'light' : 'dark';
+    const st = this.props.screenState ?? 'built';
+    const compound = '3 × 8 to 10 · RIR 2';
+    const isolation = '3 × 12 to 15 · RIR 1';
+    const summary = '4 exercises · 12 sets · about 40 min';
+    const day = (name, exercises) => ({ name, summary, exercises: exercises.map((e) => ({ name: e[0], target: e[1] })) });
+    const days = [
+      day('Monday · Upper', [['Dumbbell Bench Press', compound], ['Seated Cable Rows', compound], ['Dumbbell Shoulder Press', compound], ['Wide-Grip Lat Pulldown', compound]]),
+      day('Wednesday · Lower', [['Barbell Squat', compound], ['Barbell Hip Thrust', compound], ['Romanian Deadlift', compound], ['Seated Leg Curl', isolation]]),
+      day('Friday · Full body', [['Incline Dumbbell Press', compound], ['One-Arm Dumbbell Row', compound], ['Hack Squat', compound], ['Side Lateral Raise', isolation]])
+    ];
+    const replaced = st === 'replaced-active';
+    const undone = st === 'undone';
+    const unavailable = st === 'undo-unavailable';
+    const otherActive = st === 'undo-other-active';
+    // The routine name is the short one settled on 5 December 2026 for the balanced 3 day week. The day names are KEY-1144's.
+    // undo-other-active: another routine was made active since the build, so the title cannot say this one is active.
+    return {
+      theme, days, undone, otherActive,
+      isBuilt: !undone,
+      isActive: !otherActive,
+      canUndo: !unavailable && !otherActive,
+      undoFailed: st === 'undo-failed',
+      cardName: otherActive ? 'Upper lower and full body was built from your goal' : 'Upper lower and full body is your active routine',
+      subClass: unavailable || otherActive ? 't-cap c-sec' : 't-cap c-mut',
+      cardSub: otherActive ? 'Another routine is active now, so Undo is no longer offered.' : unavailable ? 'It has changed since it was built, so Undo is no longer offered.' : replaced ? 'Was Home dumbbells, which is kept under Routines' : 'Your week plans from it today'
+    };
+  }
+}
+</script>
+</body>
+</html>

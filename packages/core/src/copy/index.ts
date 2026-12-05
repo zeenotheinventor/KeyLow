@@ -89,3 +89,4 @@ export * from "./achievementCelebrations";
 export * from "./accountPassword";
 export * from "./deleteAccount";
 export * from "./goalRoutine";
+export * from "./goalRoutineScreens";

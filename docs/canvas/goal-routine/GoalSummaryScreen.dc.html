@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Your priorities, the end of the goal flow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/6a93c1d93d8377bc1be183996c7e0547">
+<link rel="stylesheet" href="/_blob/f962fdbfc4e907d6439a01f7215f829b">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" data-screen="GoalSummaryScreen" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); background: var(--background); color: var(--text-primary)">
+
+<header data-kilo="SheetHeader sheet" style="flex-shrink: 0; display: flex; align-items: center; gap: var(--space-2); padding: 56px var(--space-4) var(--space-3)">
+<sc-if value="{{canGoBack}}" hint-placeholder-val="{{ true }}">
+<button data-kilo="IconButton secondary" class="kl-ib" type="button" aria-label="Back to the questions"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+</sc-if>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="IconButton secondary, disabled" class="kl-ib kl-disabled" type="button" disabled="true" aria-disabled="true" aria-label="Back to the questions"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+</sc-if>
+<h1 class="t-h2" style="flex: 1; min-width: 0; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Your priorities</h1>
+<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0"></span>
+</header>
+
+<main data-kilo="ScrollView" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-1) var(--space-4) var(--space-4)">
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="Banner offline" role="status" style="flex-shrink: 0; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-medium)">
+<span aria-hidden="true" style="display: flex; padding-top: 2px; color: var(--text-secondary)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path><path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path><path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path><path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path><path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path><path d="m2 2 20 20"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span class="t-bs">You're offline</span>
+<span class="t-body c-sec">Your answers are kept on this phone. Saving your goal and building your routine need a connection.</span>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{buildFailed}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="Banner error" role="alert" style="flex-shrink: 0; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--danger-muted); border: 1px solid var(--danger); border-radius: var(--radius-medium)">
+<span aria-hidden="true" style="display: flex; padding-top: 2px; color: var(--danger)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span class="t-bs">Your routine was not set up</span>
+<span class="t-cap c-sec">Your goal is saved. You can try again now, or build your routine from Train later.</span>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{cannotBuild}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="Banner review, announce" role="alert" style="flex-shrink: 0; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--warning-muted); border: 1px solid var(--warning); border-radius: var(--radius-medium)">
+<span aria-hidden="true" style="display: flex; padding-top: 2px; color: var(--warning)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span class="t-bs" style="color: var(--warning-ink)">Ki-Lo cannot make a week from these answers</span>
+<span class="t-cap c-sec">There are too few exercises for the equipment you picked. Your goal is saved.</span>
+</span>
+</div>
+</sc-if>
+<p class="t-body c-sec" style="flex-shrink: 0; margin: 0">{{answersLine}}</p>
+<section data-kilo="Card" aria-label="Priorities" class="kl-card" style="flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4)">
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="4">
+<div data-kilo="PriorityRow" style="display: flex; gap: var(--space-3)"><span aria-hidden="true" style="width: 10px; height: 10px; flex-shrink: 0; box-sizing: border-box; margin-top: 6px; border-radius: 3px; background: {{p.c}}; border: {{p.b}}"></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="t-bs">{{p.t}}</span><sc-if value="{{p.d}}" hint-placeholder-val="{{ true }}"><span class="t-cap c-sec">{{p.d}}</span></sc-if></span></div>
+</sc-for>
+</section>
+<div style="flex-shrink: 0; display: flex; gap: var(--space-2)"><dc-import name="BodyFigure" side="front" scale="volume" values="{{prioVals}}" label="Your priorities on the body map, front" w="70" hint-size="70px,154px"></dc-import><dc-import name="BodyFigure" side="back" scale="volume" values="{{prioVals}}" label="Your priorities on the body map, back" w="70" hint-size="70px,154px"></dc-import><p class="t-cap c-mut" style="flex: 1; margin: 0; align-self: center">Gold muscles come first, blue ones are kept up. Grey ones are not targeted.</p></div>
+</main>
+
+<footer style="flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) 34px; background: var(--surface); border-top: 1px solid var(--border)">
+<sc-if value="{{hasFootLine}}" hint-placeholder-val="{{ false }}">
+<p class="t-cap c-sec" style="margin: 0 0 var(--space-1)">Ki-Lo sets up a week from these answers and makes it your routine. You can change it afterwards.</p>
+</sc-if>
+<sc-if value="{{isFirstGoal}}" hint-placeholder-val="{{ true }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Save goal and build my routine</button>
+</sc-if>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg, loading" type="button" aria-busy="true" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5); position: relative"><span style="visibility: hidden">Save goal and build my routine</span><span data-kilo="ButtonSpinner" role="progressbar" aria-label="Saving your goal and building your routine" style="position: absolute; width: 18px; height: 18px; box-sizing: border-box; border-radius: var(--radius-pill); border: 2px solid currentColor; border-right-color: transparent"></span></button>
+</sc-if>
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg, disabled" type="button" disabled="true" aria-disabled="true" class="kl-btn kl-primary kl-disabled" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Save goal and build my routine</button>
+</sc-if>
+<sc-if value="{{buildFailed}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Try again</button>
+<button data-kilo="Button secondary lg" type="button" class="kl-btn kl-secondary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Not now</button>
+</sc-if>
+<sc-if value="{{cannotBuild}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Change my answers</button>
+<button data-kilo="Button secondary lg" type="button" class="kl-btn kl-secondary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Create my own routine</button>
+</sc-if>
+<sc-if value="{{storedNoRoutine}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Build my routine</button>
+</sc-if>
+<sc-if value="{{storedWithRoutine}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Done</button>
+<button data-kilo="Button secondary lg" type="button" class="kl-btn kl-secondary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Build a routine from this goal</button>
+</sc-if>
+<sc-if value="{{changed}}" hint-placeholder-val="{{ false }}">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Save goal</button>
+</sc-if>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screenState":{"editor":"enum","options":["first-goal","saving","offline","build-failed","cannot-build","stored-no-routine","stored-with-routine","changed-no-routine","changed-with-routine"],"default":"first-goal"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Colours, type, spacing and radius come from the Ki-Lo token stylesheet. data-theme picks dark or light.
+    // "Your priorities", the last screen of the goal questionnaire (GoalSummaryScreen on main), with the footer KEY-1141 asks for.
+    // The example person is invented: look better, V-taper and glutes, 3 days a week, 45 minutes, full gym, intermediate.
+    // An upper focus with a lower focus gives the balanced 3 day week of KEY-1144 (upper, lower, full body).
+    // The rows and the answers line are worded as describePriorities and describeGoalAnswersSentence word them.
+    // first-goal, saving, offline, build-failed and cannot-build are the end of a first goal with no active routine.
+    // stored-no-routine and stored-with-routine are the screen opened again for a stored goal.
+    // changed-no-routine is the answers changed with no active routine: drawn like the first goal (KEY-1142, choice 8).
+    // changed-with-routine is the screen as it ships today: answers changed, an active routine, Save goal.
+    const theme = this.props.theme === 'light' ? 'light' : 'dark';
+    const st = this.props.screenState ?? 'first-goal';
+    const cannotBuild = st === 'cannot-build';
+    const changed = st === 'changed-with-routine';
+    const changedNoRoutine = st === 'changed-no-routine';
+    const days = changed || changedNoRoutine ? '4 days a week' : '3 days a week';
+    const kit = cannotBuild ? 'band' : 'full gym';
+    const row = (c, t, d, b) => ({ c, t, d: d ?? '', b: b ?? '0' });
+    const rows = [
+      row('var(--volume-productive)', 'Side delts, lats, upper chest, glutes and side glutes come first', 'Suggestions fill them before anything else.'),
+      row('var(--volume-maintaining)', 'Everything else in your routine is kept up', 'Exercises Ki-Lo adds get 3 sets each, from your experience.'),
+      row('var(--volume-not-trained)', 'Upper traps, abs, obliques, adductors, shins and neck get no direct work', '', '1px solid var(--border-strong)'),
+      row('var(--text-muted)', days + ', about 45 minutes, ' + kit, 'Suggestions fit inside these and keep your routine as it is.')
+    ];
+    const busy = st === 'saving';
+    const offline = st === 'offline';
+    return {
+      theme, rows,
+      answersLine: 'From your answers: look better, V-taper and glutes, ' + days + ', 45 minutes, ' + kit + ', intermediate.',
+      prioVals: 'chest_upper:p delt_side:p lats:p chest_lower:m delt_front:m delt_rear:m traps_mid:m lower_back:m biceps:m triceps:m forearms:m glute_max:p glute_med:p quads:m hamstrings:m calves:m',
+      canGoBack: !busy, busy, offline,
+      isFirstGoal: st === 'first-goal' || changedNoRoutine,
+      buildFailed: st === 'build-failed', cannotBuild,
+      storedNoRoutine: st === 'stored-no-routine',
+      storedWithRoutine: st === 'stored-with-routine',
+      changed,
+      hasFootLine: ['first-goal', 'saving', 'offline', 'stored-no-routine', 'changed-no-routine'].includes(st)
+    };
+  }
+}
+</script>
+</body>
+</html>

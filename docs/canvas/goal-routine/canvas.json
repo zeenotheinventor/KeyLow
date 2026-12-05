@@ -1,0 +1,390 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-05T02:00:00Z"
+  },
+  "title": "Ki-Lo goal to routine",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · first-goal"
+    },
+    "goals.summary.saving.dc.html": {
+      "x": 900,
+      "y": 0,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · saving"
+    },
+    "goals.summary.offline.dc.html": {
+      "x": 1800,
+      "y": 0,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · offline"
+    },
+    "goals.summary.build-failed.dc.html": {
+      "x": 2700,
+      "y": 0,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · build-failed"
+    },
+    "goals.summary.cannot-build.dc.html": {
+      "x": 3600,
+      "y": 0,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · cannot-build"
+    },
+    "goals.routine-built.dc.html": {
+      "x": 0,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built"
+    },
+    "goals.routine-built.replaced-active.dc.html": {
+      "x": 900,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built · replaced-active"
+    },
+    "goals.routine-built.undone.dc.html": {
+      "x": 1800,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built · undone"
+    },
+    "goals.routine-built.undo-failed.dc.html": {
+      "x": 2700,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built · undo-failed"
+    },
+    "goals.routine-built.undo-unavailable.dc.html": {
+      "x": 3600,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built · undo-unavailable"
+    },
+    "goals.routine-built.undo-other-active.dc.html": {
+      "x": 4500,
+      "y": 1292,
+      "w": 820,
+      "h": 872,
+      "title": "goals.routine-built · undo-other-active"
+    },
+    "goals.summary.stored-no-routine.dc.html": {
+      "x": 0,
+      "y": 2584,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · stored-no-routine"
+    },
+    "goals.summary.stored-with-routine.dc.html": {
+      "x": 900,
+      "y": 2584,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · stored-with-routine"
+    },
+    "goals.summary.changed-no-routine.dc.html": {
+      "x": 1800,
+      "y": 2584,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · changed-no-routine"
+    },
+    "goals.summary.changed-with-routine.dc.html": {
+      "x": 2700,
+      "y": 2584,
+      "w": 820,
+      "h": 872,
+      "title": "goals.summary · changed-with-routine"
+    },
+    "goals.saved.build-offer.dc.html": {
+      "x": 3600,
+      "y": 2584,
+      "w": 820,
+      "h": 872,
+      "title": "goals.saved · build-offer"
+    },
+    "train.goal-no-routine.dc.html": {
+      "x": 0,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.goal-no-routine"
+    },
+    "train.goal-no-routine.building.dc.html": {
+      "x": 900,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.goal-no-routine · building"
+    },
+    "train.goal-no-routine.offline.dc.html": {
+      "x": 1800,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.goal-no-routine · offline"
+    },
+    "train.goal-no-routine.failed.dc.html": {
+      "x": 2700,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.goal-no-routine · failed"
+    },
+    "train.goal-no-routine.cannot-build.dc.html": {
+      "x": 3600,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.goal-no-routine · cannot-build"
+    },
+    "train.no-routine.goal-set.dc.html": {
+      "x": 4500,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.no-routine · goal-set"
+    },
+    "train.routine-built.dc.html": {
+      "x": 5400,
+      "y": 3876,
+      "w": 820,
+      "h": 872,
+      "title": "train.routine-built"
+    },
+    "GoalSummaryScreen.dc.html": {
+      "x": 0,
+      "y": 5168,
+      "w": 390,
+      "h": 844,
+      "title": "component · GoalSummaryScreen"
+    },
+    "BuiltRoutineScreen.dc.html": {
+      "x": 470,
+      "y": 5168,
+      "w": 390,
+      "h": 844,
+      "title": "component · BuiltRoutineScreen"
+    },
+    "GoalSavedScreen.dc.html": {
+      "x": 940,
+      "y": 5168,
+      "w": 390,
+      "h": 844,
+      "title": "component · GoalSavedScreen"
+    },
+    "TrainScreen.dc.html": {
+      "x": 1410,
+      "y": 5168,
+      "w": 390,
+      "h": 844,
+      "title": "component · TrainScreen"
+    },
+    "BodyFigure.dc.html": {
+      "x": 1880,
+      "y": 5168,
+      "w": 140,
+      "h": 308,
+      "title": "component · BodyFigure"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "goals.summary.saving.dc.html",
+    "goals.summary.offline.dc.html",
+    "goals.summary.build-failed.dc.html",
+    "goals.summary.cannot-build.dc.html",
+    "goals.routine-built.dc.html",
+    "goals.routine-built.replaced-active.dc.html",
+    "goals.routine-built.undone.dc.html",
+    "goals.routine-built.undo-failed.dc.html",
+    "goals.routine-built.undo-unavailable.dc.html",
+    "goals.routine-built.undo-other-active.dc.html",
+    "goals.summary.stored-no-routine.dc.html",
+    "goals.summary.stored-with-routine.dc.html",
+    "goals.summary.changed-no-routine.dc.html",
+    "goals.summary.changed-with-routine.dc.html",
+    "goals.saved.build-offer.dc.html",
+    "train.goal-no-routine.dc.html",
+    "train.goal-no-routine.building.dc.html",
+    "train.goal-no-routine.offline.dc.html",
+    "train.goal-no-routine.failed.dc.html",
+    "train.goal-no-routine.cannot-build.dc.html",
+    "train.no-routine.goal-set.dc.html",
+    "train.routine-built.dc.html",
+    "GoalSummaryScreen.dc.html",
+    "BuiltRoutineScreen.dc.html",
+    "GoalSavedScreen.dc.html",
+    "TrainScreen.dc.html",
+    "BodyFigure.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "kind": "title1",
+      "maxW": 7000,
+      "text": "1 · The end of the goal flow · goals.summary · first-goal, saving, offline, build-failed, cannot-build"
+    },
+    "t2": {
+      "x": 0,
+      "y": 992,
+      "kind": "title1",
+      "maxW": 9000,
+      "text": "2 · The built routine · goals.routine-built, replaced-active, undone, undo-failed, undo-unavailable, undo-other-active"
+    },
+    "t3": {
+      "x": 0,
+      "y": 2284,
+      "kind": "title1",
+      "maxW": 6200,
+      "text": "3 · Your priorities for a stored goal · goals.summary · stored-no-routine, stored-with-routine, changed-no-routine, changed-with-routine, goals.saved · build-offer"
+    },
+    "t4": {
+      "x": 0,
+      "y": 3576,
+      "kind": "title1",
+      "maxW": 8180,
+      "text": "4 · Train · train.goal-no-routine, building, offline, failed, cannot-build, train.no-routine · goal-set, train.routine-built"
+    },
+    "tc": {
+      "x": 0,
+      "y": 4868,
+      "kind": "title1",
+      "maxW": 3520,
+      "text": "Components · the screens the boards import, with their state and theme tweaks"
+    },
+    "about": {
+      "x": -720,
+      "y": 0,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Ki-Lo goal to routine: saving a training goal gives you a weekly routine, and Train stops asking for a goal you already set (KEY-1141, design brief KEY-1142). Mobile only, 23 boards. Each board shows one phone at 390 x 844 twice, dark on the left and light on the right. The open choices were settled on 5 December 2026 by the orchestrator's recommendation, as Zee asked, and Zee can change any of them.\n\nRulings drawn (Zee, 5 December 2026):\n• Set at once. Saving a first goal with no active routine builds the routine, makes it active and shows it, with Undo and Edit routine. No preview step.\n• A person with an active routine who changes their goal keeps the routine, and Build a routine from this goal is offered as a choice.\n• The days are spread evenly across the week and can be edited afterwards.\n• A person with a goal and no routine gets Build my routine on Train, so nobody answers the questions again.\n\nThe flow. A first goal: the six questions, Your priorities, Save goal and build my routine, then the built routine screen, then Done leads to Train with today's card. A stored goal with no routine: Build my routine on Train or on Your priorities. A build from a Train card stays on Train, with a notice that stays until the person leaves the tab, presses Undo or presses Edit routine. A stored goal with an active routine: Save goal as today, then Goal saved offers Build a routine from this goal beside Done. Changed answers with no active routine: the same footer as a first goal.\n\nSet your goal is on no board here. train.first-time stays as drawn on the training canvas and shows only to a person with no stored goal.\n\nSample data (invented). The person: look better, V-taper and glutes, 3 days a week, 45 minutes, full gym, intermediate. An upper focus with a lower focus gives the balanced 3 day week of KEY-1144, so the built routine is Upper lower and full body, with the days Upper, Lower and Full body on Monday, Wednesday and Friday. The earlier routine on the boards that have one is Home dumbbells. The cannot build board changes the equipment answer to band. The two changed boards change the days answer to 4."
+    },
+    "kit": {
+      "x": -720,
+      "y": 1292,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Kit: reuse, extend or new\n\nReuse as shipped\n• SheetHeader (sheet variant) on Your priorities, the built routine and Goal saved. With no control it keeps its two empty 44 point slots.\n• ScreenHeader with the three IconButtons (Assistant, History, Routines) on Train.\n• Card, Button (primary, secondary, ghost quiet, at md and lg, with loading and disabled), IconButton.\n• Banner: offline (quiet), error, review with announce, success.\n• Toast with tone danger and one action, at the top of the screen under the status bar.\n• PriorityRow, BodyFigure, WeeklyStreakCard, TodayCard (planned and rest), TrainBodyMapCard, the tab bar, TrainIconTile.\n• AssistantLinkRow for Edit routine.\n• AssistantActionCard with no days, as the notice on train.routine-built: its tile, title, subtitle, Undo and link are all shipped props. Only its use on Train, outside the assistant thread, is new. Banner takes one action, and Toast takes one action and closes itself, so neither carries Undo and Edit routine.\n\nExtend\n• AssistantActionCard and its RoutineDayRow: a form with every day open and each exercise on one line (name, then the target at the end of the line). Today one day opens at a time and the target sits under the name.\n• TrainNoRoutine: a third button, Build my routine, above its two, with the three one to a line.\n• GoalSummaryScreen's footer: a caption line above the button, and a second button under it.\n\nNew\n• TrainGoalNoRoutine: the Train card for a goal with no routine. It is a Card with a TrainIconTile, built like TrainNoRoutine. Its cannot build state has a warning tile, its own title and three other buttons.\n• The built routine screen and the Goal saved screen. Both are made of the parts above."
+    },
+    "new-strings": {
+      "x": -720,
+      "y": 2584,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "New strings (proposals), with their exact wording\n\nYour priorities\n• Ki-Lo sets up a week from these answers and makes it your routine. You can change it afterwards.\n• Save goal and build my routine\n• Saving your goal and building your routine (the spinner's name)\n• Your answers are kept on this phone. Saving your goal and building your routine need a connection.\n• Your routine was not set up\n• Your goal is saved. You can try again now, or build your routine from Train later.\n• Not now\n• Ki-Lo cannot make a week from these answers\n• There are too few exercises for the equipment you picked. Your goal is saved.\n• Change my answers\n• Create my own routine\n• Build my routine\n• Done\n• Build a routine from this goal\n\nThe built routine\n• Your routine (the header)\n• Was Home dumbbells, which is kept under Routines (the earlier routine's name is filled in)\n• Upper lower and full body is removed. Your goal is kept. (the routine's name is filled in)\n• Upper lower and full body was built from your goal (the routine's name is filled in)\n• Another routine is active now, so Undo is no longer offered.\n• You have no routine. Ki-Lo can build it again from your goal, or you can leave it for now.\n• Undo did not go through, your routine is still active\n• It has changed since it was built, so Undo is no longer offered.\n• Edit routine is shipped as the editor's title. Here it is new as a link.\n\nGoal saved\n• Goal saved (the header)\n• Your goal is saved\n• Home dumbbells is still your active routine. Nothing in it changed. (the routine's name is filled in)\n• A routine for this goal\n• Ki-Lo can build a week from your new answers and make it your routine. Home dumbbells is kept under Routines.\n\nTrain\n• Your goal is set\n• Ki-Lo can build your week from your answers: 3 days, about 45 minutes each. You can change it afterwards. (the days and minutes are filled in)\n• Building your routine (the spinner's name)\n• Building your routine needs a connection.\n• Your routine was not built, nothing changed\n• Ki-Lo cannot make a week from your answers\n• There are too few exercises for the equipment you picked. Your goal is saved. (the same sentence as on Your priorities)\n• Your routine is set (the title of the notice that stays)\n\nRoutine names (choice 3): Full body for 1 or 2 days. Upper lower and full body for 3 days. Upper lower for 3 days leaning upper and for 4 days. Lower upper for 3 days leaning lower. Upper lower and push pull legs for 5 days. Push pull legs for 6 days. Push pull legs and full body for 7 days. Day names: Upper, Lower, Full body, Push, Pull and Legs, with A and B for a repeat."
+    },
+    "n-row1-copy": {
+      "x": 4500,
+      "y": 0,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 1 · every string and accessible name\n\nOn all five boards (shipped, unchanged)\n• Header title: Your priorities. Back button name: Back to the questions.\n• Answers line: From your answers: look better, V-taper and glutes, 3 days a week, 45 minutes, full gym, intermediate.\n• Card, named Priorities, with four rows: Side delts, lats, upper chest, glutes and side glutes come first / Suggestions fill them before anything else. Then Everything else in your routine is kept up / Exercises Ki-Lo adds get 3 sets each, from your experience. Then Upper traps, abs, obliques, adductors, shins and neck get no direct work. Then 3 days a week, about 45 minutes, full gym / Suggestions fit inside these and keep your routine as it is.\n• Figures: Your priorities on the body map, front, and the same for back. Legend: Gold muscles come first, blue ones are kept up. Grey ones are not targeted.\n\ngoals.summary · first-goal\n• New line above the button: Ki-Lo sets up a week from these answers and makes it your routine. You can change it afterwards.\n• New button: Save goal and build my routine. It is named by its words.\n\ngoals.summary · saving\n• The same button, busy. Its spinner is named Saving your goal and building your routine (new). The back button is dimmed and says it is disabled.\n\ngoals.summary · offline\n• Offline banner (a status): You're offline (shipped), then Your answers are kept on this phone. Saving your goal and building your routine need a connection. (new)\n• The button is dimmed and says it is disabled.\n\ngoals.summary · build-failed\n• Error banner (an alert): Your routine was not set up, then Your goal is saved. You can try again now, or build your routine from Train later. (both new). It does not say that nothing else changed.\n• Buttons: Try again (shipped word), Not now (new here).\n\ngoals.summary · cannot-build\n• The answers line and the last row read band in place of full gym.\n• Warning banner, raised as an alert: Ki-Lo cannot make a week from these answers, then There are too few exercises for the equipment you picked. Your goal is saved. (both new)\n• Buttons: Change my answers, Create my own routine (both new)."
+    },
+    "n-row1-behaviour": {
+      "x": 5400,
+      "y": 0,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 1 · behaviour\n\n• These five are Your priorities at the end of a first goal, for a person with no active routine. The screen above the footer is the shipped one.\n• Save goal and build my routine saves the answers, builds the week in core from them, saves it as a routine and makes it active. Then it opens the built routine (row 2). The model is not involved.\n• While that runs the button shows its spinner and takes no second press. The back button, the swipe back and the Android back button do nothing, so the screen cannot be left half way.\n• Offline: the quiet banner sits above the answers line and the button is dimmed at 40 per cent. The answers are kept on the phone, so closing Ki-Lo does not lose them. Back still works. When the connection returns the banner goes and the button works, with no reload. Keeping the answers on the phone is new behaviour: today they live only while the flow is open.\n• Build failed: the goal saved and the routine was not set up. The routine could not be built or could not be saved, and the words are the same for both. Try again builds and saves the routine again, without saving the goal a second time. Not now leaves the flow for Train, which shows train.goal-no-routine with Build my routine. Back returns to the questions, with the goal stored.\n• Cannot build: the goal saved, and core refused the week (KEY-1144, Table 6): no exercise for the equipment picked, a day left with no exercise, or a goal saved with no equipment, which the questions cannot save and the assistant can. The board stands for all three and its sentence is true of each. With no equipment the answers line and the last row read no equipment in place of band. Change my answers goes back to the questions at What can you use? with every answer filled. Create my own routine opens the routine editor on a new routine.\n• The row Suggestions fit inside these and keep your routine as it is, and the row Everything else in your routine is kept up, are shipped words. They read oddly for a person with no routine yet. They are left as they are here and raised in the report.\n• The content scrolls under the fixed footer when it is taller than the screen, as it does today. On these boards the figures sit partly under the footer for that reason."
+    },
+    "choices": {
+      "x": 6300,
+      "y": 0,
+      "w": 720,
+      "fill": "orange",
+      "maxH": 872,
+      "text": "Choices for Zee\nSettled on 5 December 2026 by the orchestrator's recommendation, as Zee asked. Zee can change any of them.\n\n1. Where the built routine is shown. Decided: its own screen at the end of the goal flow (goals.routine-built), with Done leading to Train. A build from a Train card stays on Train and shows a notice there (train.routine-built).\n\n2. The words on the first goal button. Decided: Save goal and build my routine, with one line above it that says what Ki-Lo sets up and that it can be changed.\n\n3. The routine's name and the day names. Decided: short routine names with no comma and no days a week. Full body (1 or 2 days). Upper lower and full body (3 days). Upper lower (3 days leaning upper, and 4 days). Lower upper (3 days leaning lower). Upper lower and push pull legs (5 days). Push pull legs (6 days). Push pull legs and full body (7 days). The day names stay Upper, Lower, Full body, Push, Pull and Legs, with A and B for a repeat. The example week is Upper lower and full body.\n\n4. Building over an active routine. Decided: no confirm step. The earlier routine is kept under Routines and Undo makes it active again.\n\n5. How long Undo stays. Decided: on the built routine screen Undo stays until the person leaves the screen. On Train the notice stays until the person leaves the Train tab, presses Undo or presses Edit routine. It is not the 5 second toast.\n\n6. What offline does at the end of the flow. Decided: the build waits for a connection. The offline banner shows, the main button is dimmed and the answers are kept on the phone.\n\n7. The words. Decided: the strings are as drawn. The new strings note lists each one with its exact wording.\n\n8. Changed answers with no active routine. Decided: as the first goal. Saving also builds the week (goals.summary · changed-no-routine).\n\n9. Train for a goal with no routine. Decided: the Routines button stays in the header, and the body map card is not shown until there is a routine or a logged session."
+    },
+    "n-row2-copy": {
+      "x": 5400,
+      "y": 1292,
+      "w": 920,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 2 · every string and accessible name\n\ngoals.routine-built\n• Header title: Your routine (new). No back button.\n• Card title: Upper lower and full body is your active routine (shipped wording, the assistant card's, around the routine's name). Under it: Your week plans from it today (shipped). The card is named by its title.\n• Undo (shipped), at the end of the title line.\n• Day headings (shipped wording, around the day names core gives): Monday · Upper, Wednesday · Lower, Friday · Full body. Under each: 4 exercises · 12 sets · about 40 min.\n• Monday: Dumbbell Bench Press, Seated Cable Rows, Dumbbell Shoulder Press, Wide-Grip Lat Pulldown, each 3 × 8 to 10 · RIR 2.\n• Wednesday: Barbell Squat, Barbell Hip Thrust, Romanian Deadlift, each 3 × 8 to 10 · RIR 2. Seated Leg Curl, 3 × 12 to 15 · RIR 1.\n• Friday: Incline Dumbbell Press, One-Arm Dumbbell Row, Hack Squat, each 3 × 8 to 10 · RIR 2. Side Lateral Raise, 3 × 12 to 15 · RIR 1.\n• Link: Edit routine. Button: Done.\n\ngoals.routine-built · replaced-active\n• Under the title: Was Home dumbbells, which is kept under Routines (new). Everything else as above.\n\ngoals.routine-built · undone\n• Card title: Undone (shipped). Under it: Upper lower and full body is removed. Your goal is kept. (new)\n• Line: You have no routine. Ki-Lo can build it again from your goal, or you can leave it for now. (new)\n• Buttons: Build my routine, Done.\n• Reached from replaced-active, the line under Undone is Home dumbbells is your active routine again (shipped), the line under the card is left out, and Done is the only button.\n\ngoals.routine-built · undo-failed\n• Danger toast (a status): Undo did not go through, your routine is still active (new), with the action Try again. The card under it is unchanged, with its own Undo. The toast sits at the top of the screen, over the header, as every toast in the app does.\n\ngoals.routine-built · undo-unavailable\n• No Undo. Under the title, in place of Your week plans from it today: It has changed since it was built, so Undo is no longer offered. (new)\n• The days, Edit routine and Done stay. There is no Try again.\n\ngoals.routine-built · undo-other-active\n• The tile is a calendar in the secondary colour, not the tick. Title: Upper lower and full body was built from your goal (new). Under it: Another routine is active now, so Undo is no longer offered. (new)\n• No Undo. The days, Edit routine and Done stay."
+    },
+    "n-row2-behaviour": {
+      "x": 6400,
+      "y": 1292,
+      "w": 860,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 2 · behaviour\n\n• This is where the goal flow lands after the save. The routine is already saved and active when the screen opens. Nothing on it asks for a confirmation.\n• Done leaves the flow for Train, which shows today's card or the rest day card from the new routine. The Android back button does what Done does.\n• Undo stays for as long as the screen is open. It removes the built routine. If the routine took over from another, Undo makes that one active again. The goal is kept either way.\n• Edit routine opens the routine editor on the built routine, as it is today. Back from the editor returns here.\n• Replaced active: reached from Build a routine from this goal by a person who had an active routine. There is no confirm step, because nothing is lost: Home dumbbells is kept under Routines, and Undo makes it active again.\n• Undone: the card stays, muted, so the screen reads true. Build my routine builds the same routine again and returns to goals.routine-built. Done leaves for Train, which shows train.goal-no-routine.\n• Undo failed: the routine is still active and nothing changed. Try again on the toast repeats the Undo. The toast closes after 5 seconds, and the card's Undo is still there after it.\n• The day rows do not open or close on this screen. A routine with more exercises scrolls under the fixed footer.\n• While Undo runs, its label is busy and takes no second press, as on the assistant's card.\n• Undo unavailable: Undo can no longer be offered because the routine was edited, a workout was started, or the earlier routine was archived. The screen reaches it when the person comes back from the editor, or when a press on Undo is refused for one of these reasons. It is not an error, so there is no toast and no Try again. The days show the routine as it is now.\n• Undo other active: another routine was made active since the build, for example on another device. The title cannot say is your active routine, so it says the routine was built from your goal. Edit routine still opens this routine, and Done leaves for Train, which shows the routine that is active now."
+    },
+    "n-row2-routine": {
+      "x": 7340,
+      "y": 1292,
+      "w": 860,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 2 · the example routine and where its numbers come from\n\n• The layout is what is being approved. The exact exercises come from core when the function that builds the week exists. The ones drawn are real names from the global library (packages/db/data/exercises/exercises.curated.csv), picked by hand for a full gym.\n• Sets, reps and RIR are the real presets, exerciseTargetFor in packages/core/src/training/goalPresets.ts, for look better and intermediate: 3 sets for each exercise, a compound at 8 to 10 reps and RIR 2, an isolation at 12 to 15 reps and RIR 1.\n• Minutes are estimateSessionMinutes in packages/core/src/training/sessionTime.ts: 4 exercises × 2 minutes + 12 sets × 2.5 minutes = 38, rounded to the nearest 5, so about 40 min. A fifth exercise would read about 50 min, which is over the 45 the person answered, so a day holds four.\n• Three days are spread as Monday, Wednesday and Friday. Two days would be Monday and Thursday.\n• The split, the weekdays and the day names are KEY-1144's: a 3 day week with no lean is upper, lower, full body, on Monday, Wednesday and Friday. The example person picked V-taper and glutes, an upper focus and a lower one, which gives no lean. The routine's name is the short one of choice 3.\n• The words around the numbers are shipped ones: Monday · Upper is describeBuiltDayName, 4 exercises · 12 sets · about 40 min is describeBuiltDaySummary, and 3 × 8 to 10 · RIR 2 is describePlannedExerciseTarget.\n• The exercise names are drawn as the library stores them."
+    },
+    "more-choices": {
+      "x": 8280,
+      "y": 1292,
+      "w": 720,
+      "fill": "orange",
+      "maxH": 872,
+      "text": "Further choices\nSettled on 5 December 2026 by the orchestrator's recommendation, as Zee asked. Zee can change any of them.\n\nA. Decided: the built routine is drawn as the assistant's routine card. A tick tile, the line that says it is active, Undo at the end of that line, the days, and Edit routine as the card's last row.\n\nB. Decided: every day on the built routine screen is open, with one line for each exercise (the name, then sets, reps and RIR).\n\nC. Decided: the built routine screen has no back button. Done is the way out, and the Android back button does what Done does.\n\nD. Decided: a failed Undo and a failed build from a Train card are the danger toast with Try again. A failed build at the end of the goal flow is an error banner that stays, with Try again and Not now.\n\nE. Decided: on train.no-routine · goal-set, Build my routine is the main button. Create routine and Log a session anyway sit under it, one to a line.\n\nF. Decided: the cannot build card on Train keeps Log a session as its quiet third button. The card shows only after Build my routine is pressed.\n\nG. Decided: after Undo the card stays, muted, with Undone as its title, and the line under it says the routine is removed. Build my routine builds the same routine again.\n\nH. Decided: when Undo can no longer be offered, the Undo button goes and one line takes the place of the line under the title. When the reason is that another routine was made active, the title says the routine was built from your goal (goals.routine-built · undo-other-active).\n\nI. Decided: the example person has two focuses, V-taper and glutes, so the example week is the balanced one and shows all three day names."
+    },
+    "n-row3-copy": {
+      "x": 4500,
+      "y": 2584,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 3 · every string and accessible name\n\nThe header, the answers line, the card, the figures and the legend are the shipped ones, as in row 1.\n\ngoals.summary · stored-no-routine\n• Line above the button: Ki-Lo sets up a week from these answers and makes it your routine. You can change it afterwards. (new, the same line as on first-goal)\n• Button: Build my routine (new).\n\ngoals.summary · stored-with-routine\n• Buttons: Done, then Build a routine from this goal (both new on this screen). Each is named by its words.\n\ngoals.summary · changed-no-routine\n• The answers line and the last row read 4 days a week.\n• The line and the button of goals.summary · first-goal: Ki-Lo sets up a week from these answers and makes it your routine. You can change it afterwards. Then Save goal and build my routine.\n\ngoals.summary · changed-with-routine\n• The answers line and the last row read 4 days a week.\n• Button: Save goal (shipped). This is the screen as it ships today.\n\ngoals.saved · build-offer\n• Header title: Goal saved (new). No back button.\n• Success banner (a status): Your goal is saved, then Home dumbbells is still your active routine. Nothing in it changed. (both new)\n• Card, named by its title: A routine for this goal, then Ki-Lo can build a week from your new answers and make it your routine. Home dumbbells is kept under Routines. (both new)\n• Buttons: Done, Build a routine from this goal."
+    },
+    "n-row3-behaviour": {
+      "x": 5400,
+      "y": 2584,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 3 · behaviour\n\n• Today Your priorities for a stored goal has no button at all, and the back arrow is the only way out. These boards give it a way forward in every case.\n• Stored, no routine: Build my routine builds the week from the stored answers, makes it active and opens goals.routine-built. Nothing is saved to the goal. While it runs the button is busy, as on goals.summary · saving. Offline it is dimmed under the offline banner, as on goals.summary · offline. A failure and a week that cannot be built show as on row 1.\n• Stored, with a routine: Done closes the screen and returns to where it was opened from (the Goal screen, or Train). Build a routine from this goal builds at once, makes the new routine active, keeps the earlier one under Routines and opens goals.routine-built · replaced-active.\n• Changed, no routine: drawn like the first goal (choice 8). Save goal and build my routine saves the new answers, builds the week and opens goals.routine-built. Its busy, offline, build failed and cannot build states are the ones on row 1.\n• Changed, with a routine: Save goal saves the new answers as it does today and leaves the routine alone. It then opens goals.saved · build-offer. A first goal from a person who already made a routine by hand is this board too: there is an active routine to protect, so the button is Save goal and the build is offered afterwards.\n• Goal saved: the routine is as it was. Done ends the flow where it ends today: back on the Goal screen when the flow was opened from it, and otherwise where the flow was opened. Build a routine from this goal does what it does on stored-with-routine. The Android back button does what Done does.\n• The two buttons are stacked, the main one first, because Build a routine from this goal is too long to sit beside Done on a phone."
+    },
+    "n-row4-copy": {
+      "x": 6300,
+      "y": 3876,
+      "w": 900,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 4 · every string and accessible name\n\nOn all seven boards (shipped)\n• Title: Train. Header buttons, named Assistant, History and Routines.\n• Streak card: Start a training streak this week, the bars named W1 to W7 and Now, then 0 of 3 sessions this week. 3 more by Sunday to keep it.\n• Body map card, on train.no-routine · goal-set and train.routine-built only: Actual, the line under it, Show projected, Open body map, Peak, Rested, and Projected needs a routine while there is none. The five train.goal-no-routine boards do not show the card.\n• Tab bar, named Main: Dashboard, Diary, Find food, Train, More.\n\ntrain.goal-no-routine\n• Card, named by its title: Your goal is set, then Ki-Lo can build your week from your answers: 3 days, about 45 minutes each. You can change it afterwards. (both new)\n• Buttons: Build my routine (new), Log a session (shipped), Create my own routine (new, the quiet one).\n\ntrain.goal-no-routine · building\n• Build my routine is busy. Its spinner is named Building your routine (new). The other two are dimmed.\n\ntrain.goal-no-routine · offline\n• Offline banner (shipped): You're offline, then Showing your training as saved at 08:14. Starting a session or logging a set needs a connection.\n• Build my routine is dimmed, with Building your routine needs a connection. under it (new). Log a session is dimmed, as it is offline today.\n\ntrain.goal-no-routine · failed\n• Danger toast: Your routine was not built, nothing changed (new), with the action Try again.\n\ntrain.goal-no-routine · cannot-build\n• The card changes. Title: Ki-Lo cannot make a week from your answers (new). Under it, raised as an alert: There are too few exercises for the equipment you picked. Your goal is saved. The card is named by its title.\n• Buttons: Change my answers, Create my own routine, Log a session (the quiet one). No Try again.\n\ntrain.no-routine · goal-set\n• Streak card: 2-week training streak, Best 2, then 1 of 3 sessions this week. 2 more by Sunday to keep it.\n• Card (shipped words): No routine yet, then Plan your training days and Ki-Lo shows where your week is heading. You can still log any session.\n• Buttons, one to a line: Build my routine (new), Create routine and Log a session anyway (shipped).\n\ntrain.routine-built\n• Notice in the scroll content, above the Today card (the assistant's action card with no days, named by its title): Your routine is set (new), then Upper lower and full body is your active routine (shipped). Undo sits at the end of that line, and Edit routine is the card's link row.\n• Today card (shipped words, shipped layout): Today · Monday 7 December, Upper, with Upper lower and full body · day 1 of 3 beside it, then 4 exercises · 12 sets · about 40 min, Start Upper, Pick day. The longest routine name, Upper lower and push pull legs, also fits beside the day name at 390 wide.\n• The body map card has no Projected needs a routine line, and Show projected works."
+    },
+    "n-row4-behaviour": {
+      "x": 7280,
+      "y": 3876,
+      "w": 900,
+      "fill": "gray",
+      "maxH": 872,
+      "text": "Row 4 · behaviour\n\n• train.goal-no-routine replaces the first visit card for a person with a stored goal, no routine and no logged session. Set your goal is not on it. The first visit card now shows only to a person with no stored goal. The header keeps the Routines button. The body map card is not shown until there is a routine or a logged session (choice 9).\n• Build my routine builds the week from the stored answers and makes it active. Nobody answers the questions again. Train then shows train.routine-built.\n• Log a session starts a free session, as it does today. Create my own routine opens the routine editor on a new routine.\n• Building: the button is busy and takes no second press. Log a session and Create my own routine are dimmed until it ends.\n• Offline: the build needs the server, so Build my routine is dimmed and a line under it says why. With the banner the card is taller than the screen and scrolls under the tab bar. Create my own routine stays, as Create routine does today. When the connection returns the banner and the line go and the buttons work, with no reload.\n• Failed: nothing changed. The card is as before, so Build my routine is the second way to try again once the toast has closed after 5 seconds. The toast sits at the top of the screen, over the header, as every toast in the app does.\n• Cannot build: the answers cannot make a week, so trying again would not help and there is no Try again. The card says so in place of Your goal is set, and only after Build my routine is pressed and the build is refused. Change my answers opens the questions at What can you use? with every answer filled. Create my own routine opens the routine editor on a new routine. Log a session starts a free session. The board also stands for a goal saved with no equipment.\n• train.no-routine · goal-set is the shipped no routine card (sessions logged, no routine) when a goal is stored. Build my routine joins as the main button. With no stored goal the card is as it ships. It keeps one board. Its busy, failed and cannot build states are the ones drawn for train.goal-no-routine: the busy button with the others dimmed, the danger toast with Try again, and the cannot build words with Change my answers and Create my own routine. A build from it lands on train.routine-built. This card keeps the body map card, because the person has logged sessions.\n• train.routine-built: the notice sits in the scroll content, between the streak card and the Today card, not over the header. It stays until the person leaves the Train tab, presses Undo or presses Edit routine. It is not the 5 second toast. Undo removes the routine and Train goes back to the card it came from. A failed Undo is the danger toast with Try again, and the notice stays. Edit routine opens the editor on the new routine. Once the notice has gone, the Routines button in the header is the way to the routine.\n• The board draws a training day. On a rest day the card is the shipped rest day card (Rest day, Next: Lower on Wednesday., Log a session, Pick day). The TrainScreen component has that state as routine-built-rest.\n• The week strip (This week) sits under the body map card and is below the fold on the boards that have one. The suggestion card is left off."
+    }
+  },
+  "designSystems": []
+}
