@@ -856,7 +856,37 @@ These are not Zee's rulings:
 - The fresh pick of an empty day, which restarts from a state of 0 sets so that a late day is never left empty because the earlier days already took its muscles to 10 sets.
 - That the same exercise may repeat across days of the week.
 
+### Saving, activating and Undo
+
+Recorded on 2026-12-05 under KEY-1145, part of KEY-1141. These are interpretations, which Zee confirms by approving the pull request that carries them. They are in `packages/api-client/src/repos/goalRoutine.ts` and `packages/api-client/src/hooks/useBuildRoutineFromGoal.ts`.
+
+#### Saving and activating
+
+1. The week is built from the stored goal, the active routine (whose id is kept as the earlier routine) and the library for the goal's equipment. No goal, or a week core refuses, writes nothing.
+2. The draft is saved with `save_routine` and then made active with `set_active_routine`. Each call is one transaction. The only half done state is a routine that is saved and not active, which changes nothing the person sees.
+3. When the activation fails after the save landed, the client archives the saved routine, so the person is left as they were: the goal kept, the earlier routine still active or none. The failure is then thrown. If that archive fails too, the inactive routine stays under Routines, exactly as a routine the assistant built stays, and the error says so with a flag. Nothing retries inside the function.
+4. Success gives the routine as `set_active_routine` leaves it (with `activated_at`), the earlier routine's id, and the fingerprint of the stored routine, worked out as the assistant's `create_routine` works it out, so one definition of "as it was built" serves both.
+5. A failure is a `RoutineBuildError` with the step (`read`, `save` or `activate`), the flag and the database code, and the repo's own error as its cause. It never holds a goal answer, a routine name, an exercise name or a database message.
+6. Retry is calling the build again. Because the failed save was cleaned up in rule 3, a retry starts from the goal and does not reuse a half saved routine. The database allows one active routine, so a retry cannot make two.
+
+#### Undo
+
+Undo takes back the last routine this screen built, and only that. It is never stored.
+
+1. While a workout is in progress there is no Undo (ADR 0006, "Undo for training"). The reason is `workout_in_progress`.
+2. When the built routine is no longer the active one, because another routine was made active or none is, the reason is `other_active`.
+3. When the built routine, read again, has a different fingerprint from the one the build gave, because it was edited, the reason is `edited`.
+4. Otherwise `set_active_routine` makes the earlier routine active again, or clears the active routine when there was none, in the one transaction that clears the built one. `activated_at` is stamped again by its trigger, so the earlier routine plans from the Undo, as the `set_active_routine` row of ADR 0006 says. An earlier routine that was archived or deleted meanwhile fails with 22023 or P0002 and nothing changed, so the reason is `previous_unavailable`.
+5. The built routine is then archived, never deleted. If only that last call fails, the earlier routine is already back, so the answer is `undone` with `archived` false and the built routine sits inactive under Routines.
+6. A read only check runs rules 1 to 3 and writes nothing. It answers available, or the reason of the first rule that stops it. It cannot see `previous_unavailable`. Undo and the check use the same three checks, written once, so they cannot disagree. The check exists because the screen must say that Undo is gone when the person comes back from the editor, before any press.
+
+The reasons are `workout_in_progress`, `other_active`, `edited` and `previous_unavailable`. There is no `changed` reason, so a screen can tell "another routine is active" from the others.
+
+#### No migration
+
+Saving and activating stay two calls, because the half done state of rule 3 leaves nothing active changed and the client cleans it up. A single database call would add a function, a pgTAP test and a types change to avoid one rare inactive row that the assistant's `create_routine` already leaves in the same shape. A case the client cannot cover is a reason to stop and report, not to add a migration here.
+
 ### Implemented by
 
 - KEY-1144, this amendment and the core function, params and names.
-- The api-client ticket filed beside it, which adds its own subsection on saving, activating and Undo to this amendment in its pull request.
+- KEY-1145, the subsection "Saving, activating and Undo", the build and Undo in the api-client, and the hook that offers them.
