@@ -36,15 +36,15 @@ describe("describeGoalDayName", () => {
 
 describe("describeGoalRoutineName", () => {
   it.each([
-    [1, "balanced", "Full body, 1 day a week"],
-    [2, "balanced", "Full body, 2 days a week"],
-    [3, "balanced", "Upper, lower and full body, 3 days a week"],
-    [3, "upper", "Upper and lower, 3 days a week"],
-    [3, "lower", "Lower and upper, 3 days a week"],
-    [4, "balanced", "Upper and lower, 4 days a week"],
-    [5, "balanced", "Upper, lower, push, pull and legs, 5 days a week"],
-    [6, "balanced", "Push, pull and legs, 6 days a week"],
-    [7, "balanced", "Push, pull, legs and full body, 7 days a week"],
+    [1, "balanced", "Full body"],
+    [2, "balanced", "Full body"],
+    [3, "balanced", "Upper lower and full body"],
+    [3, "upper", "Upper lower"],
+    [3, "lower", "Lower upper"],
+    [4, "balanced", "Upper lower"],
+    [5, "balanced", "Upper lower and push pull legs"],
+    [6, "balanced", "Push pull legs"],
+    [7, "balanced", "Push pull legs and full body"],
   ] as const)("should name %i days with a %s lean", (days, lean, name) => {
     expect(describeGoalRoutineName({ days, lean })).toBe(name);
   });

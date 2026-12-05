@@ -29,26 +29,28 @@ export const describeGoalDayName = (
     ? `${GOAL_DAY_NAMES[kind]} ${String.fromCharCode("A".charCodeAt(0) + occurrence)}`
     : GOAL_DAY_NAMES[kind];
 
-const BALANCED_TOPICS: Readonly<Record<DaysPerWeek, string>> = {
+const BALANCED_NAMES: Readonly<Record<DaysPerWeek, string>> = {
   1: "Full body",
   2: "Full body",
-  3: "Upper, lower and full body",
-  4: "Upper and lower",
-  5: "Upper, lower, push, pull and legs",
-  6: "Push, pull and legs",
-  7: "Push, pull, legs and full body",
+  3: "Upper lower and full body",
+  4: "Upper lower",
+  5: "Upper lower and push pull legs",
+  6: "Push pull legs",
+  7: "Push pull legs and full body",
 };
 
-/** What each split is made of, in words. Only 3 days differ by lean. */
-const ROUTINE_TOPICS: Readonly<Record<SplitLean, Readonly<Record<DaysPerWeek, string>>>> = {
-  balanced: BALANCED_TOPICS,
-  upper: { ...BALANCED_TOPICS, 3: "Upper and lower" },
-  lower: { ...BALANCED_TOPICS, 3: "Lower and upper" },
+/**
+ * What each split is called, short enough to sit in a line of a screen: no comma and no day count. Only 3
+ * days differ by lean. Two splits may share a name, because no rule makes a routine name unique.
+ */
+const ROUTINE_NAMES: Readonly<Record<SplitLean, Readonly<Record<DaysPerWeek, string>>>> = {
+  balanced: BALANCED_NAMES,
+  upper: { ...BALANCED_NAMES, 3: "Upper lower" },
+  lower: { ...BALANCED_NAMES, 3: "Lower upper" },
 };
 
-/** The name of the routine: what the split is made of, and the days a week. */
+/** The name of the routine: what the split is made of. */
 export const describeGoalRoutineName = ({
   days,
   lean,
-}: Readonly<{ days: DaysPerWeek; lean: SplitLean }>): string =>
-  `${ROUTINE_TOPICS[lean][days]}, ${days} ${days === 1 ? "day" : "days"} a week`;
+}: Readonly<{ days: DaysPerWeek; lean: SplitLean }>): string => ROUTINE_NAMES[lean][days];

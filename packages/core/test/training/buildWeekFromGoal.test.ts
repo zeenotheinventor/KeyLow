@@ -88,7 +88,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["full_body"],
         dayNames: ["Full body"],
         weekdays: [0],
-        routineName: "Full body, 1 day a week",
+        routineName: "Full body",
       },
       {
         label: "row 2 of the split table",
@@ -97,7 +97,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["full_body", "full_body"],
         dayNames: ["Full body A", "Full body B"],
         weekdays: [0, 3],
-        routineName: "Full body, 2 days a week",
+        routineName: "Full body",
       },
       {
         label: "row 3 of the split table",
@@ -106,7 +106,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["upper", "lower", "full_body"],
         dayNames: ["Upper", "Lower", "Full body"],
         weekdays: [0, 2, 4],
-        routineName: "Upper, lower and full body, 3 days a week",
+        routineName: "Upper lower and full body",
       },
       {
         label: "row 4 of the split table",
@@ -115,7 +115,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["upper", "lower", "upper"],
         dayNames: ["Upper A", "Lower", "Upper B"],
         weekdays: [0, 2, 4],
-        routineName: "Upper and lower, 3 days a week",
+        routineName: "Upper lower",
       },
       {
         label: "row 5 of the split table",
@@ -124,7 +124,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["lower", "upper", "lower"],
         dayNames: ["Lower A", "Upper", "Lower B"],
         weekdays: [0, 2, 4],
-        routineName: "Lower and upper, 3 days a week",
+        routineName: "Lower upper",
       },
       {
         label: "row 6 of the split table",
@@ -133,7 +133,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["upper", "lower", "upper", "lower"],
         dayNames: ["Upper A", "Lower A", "Upper B", "Lower B"],
         weekdays: [0, 1, 3, 5],
-        routineName: "Upper and lower, 4 days a week",
+        routineName: "Upper lower",
       },
       {
         label: "row 7 of the split table",
@@ -142,7 +142,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["upper", "lower", "push", "pull", "legs"],
         dayNames: ["Upper", "Lower", "Push", "Pull", "Legs"],
         weekdays: [0, 1, 2, 4, 5],
-        routineName: "Upper, lower, push, pull and legs, 5 days a week",
+        routineName: "Upper lower and push pull legs",
       },
       {
         label: "row 8 of the split table",
@@ -151,7 +151,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["push", "pull", "legs", "push", "pull", "legs"],
         dayNames: ["Push A", "Pull A", "Legs A", "Push B", "Pull B", "Legs B"],
         weekdays: [0, 1, 2, 3, 4, 5],
-        routineName: "Push, pull and legs, 6 days a week",
+        routineName: "Push pull legs",
       },
       {
         label: "row 9 of the split table",
@@ -160,7 +160,7 @@ describe("buildWeekFromGoal", () => {
         kinds: ["push", "pull", "legs", "push", "pull", "legs", "full_body"],
         dayNames: ["Push A", "Pull A", "Legs A", "Push B", "Pull B", "Legs B", "Full body"],
         weekdays: [0, 1, 2, 3, 4, 5, 6],
-        routineName: "Push, pull, legs and full body, 7 days a week",
+        routineName: "Push pull legs and full body",
       },
     ];
 

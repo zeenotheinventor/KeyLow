@@ -810,7 +810,7 @@ Checked in this order. A refusal carries a code and positions, never an exercise
 
 #### Table 7: the names
 
-The names are screen copy, in `packages/core/src/copy/goalRoutine.ts`, in British English. They are proposals that Zee may change on the canvas of KEY-1142, whose boards show them. A kind that appears once has its plain name. A kind that appears more than once gets " A", " B" in order of appearance.
+The names are screen copy, in `packages/core/src/copy/goalRoutine.ts`, in British English. They were settled on 2026-12-05 by the orchestrator's recommendation, as Zee asked for open choices (recorded on KEY-1142 as choice 3), and remain his to change on the canvas of KEY-1142, whose boards show them. A kind that appears once has its plain name. A kind that appears more than once gets " A", " B" in order of appearance.
 
 | Kind        | Day name  |
 | ----------- | --------- |
@@ -823,17 +823,19 @@ The names are screen copy, in `packages/core/src/copy/goalRoutine.ts`, in Britis
 
 So 4 days gives Upper A, Lower A, Upper B, Lower B, and 7 days gives Push A, Pull A, Legs A, Push B, Pull B, Legs B, Full body.
 
-| Days and lean | Routine name                                     |
-| ------------- | ------------------------------------------------ |
-| 1             | Full body, 1 day a week                          |
-| 2             | Full body, 2 days a week                         |
-| 3 balanced    | Upper, lower and full body, 3 days a week        |
-| 3 upper       | Upper and lower, 3 days a week                   |
-| 3 lower       | Lower and upper, 3 days a week                   |
-| 4             | Upper and lower, 4 days a week                   |
-| 5             | Upper, lower, push, pull and legs, 5 days a week |
-| 6             | Push, pull and legs, 6 days a week               |
-| 7             | Push, pull, legs and full body, 7 days a week    |
+| Days and lean | Routine name                   |
+| ------------- | ------------------------------ |
+| 1             | Full body                      |
+| 2             | Full body                      |
+| 3 balanced    | Upper lower and full body      |
+| 3 upper       | Upper lower                    |
+| 3 lower       | Lower upper                    |
+| 4             | Upper lower                    |
+| 5             | Upper lower and push pull legs |
+| 6             | Push pull legs                 |
+| 7             | Push pull legs and full body   |
+
+The first names ended in ", N days a week" and held commas. They wrapped to three lines inside the screen's "is your active routine" sentence and did not fit the Today card's routine line, so the names above are short and hold no comma and no day count. Two rows may share a name (1 and 2 days, and 3 days with an upper lean and 4 days). That is fine, because no rule makes a routine name unique.
 
 ### Versions
 
