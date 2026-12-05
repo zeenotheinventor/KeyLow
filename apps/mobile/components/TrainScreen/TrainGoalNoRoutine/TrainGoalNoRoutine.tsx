@@ -36,9 +36,13 @@ export function TrainGoalNoRoutine({
   const title = isCannotBuild
     ? TRAIN_GOAL_NO_ROUTINE.cannotBuildTitle
     : TRAIN_GOAL_NO_ROUTINE.title;
+  // Every button below has its own key. Without one, React reuses the button in the same
+  // position when the card changes state, and Android keeps the busy state a Build my routine
+  // button was given in the native view, so a screen reader reads "busy" in place of the label.
   const logButton =
     onLogSession === undefined ? null : (
       <Button
+        key={isCannotBuild ? "cannot-build-log" : "log"}
         disabled={isLogDisabled || isBuilding}
         fullWidth
         loading={isStarting}
@@ -73,12 +77,17 @@ export function TrainGoalNoRoutine({
           {isCannotBuild ? (
             <>
               {onChangeAnswers === undefined ? null : (
-                <Button fullWidth onPress={onChangeAnswers}>
+                <Button key="change-answers" fullWidth onPress={onChangeAnswers}>
                   {GOAL_ROUTINE_ACTIONS.changeMyAnswers}
                 </Button>
               )}
               {onCreateRoutine === undefined ? null : (
-                <Button fullWidth variant="secondary" onPress={onCreateRoutine}>
+                <Button
+                  key="cannot-build-create"
+                  fullWidth
+                  variant="secondary"
+                  onPress={onCreateRoutine}
+                >
                   {GOAL_ROUTINE_ACTIONS.createMyOwnRoutine}
                 </Button>
               )}
@@ -88,6 +97,7 @@ export function TrainGoalNoRoutine({
             <>
               {onBuild === undefined ? null : (
                 <Button
+                  key="build"
                   accessibilityLabel={
                     isBuilding
                       ? TRAIN_GOAL_NO_ROUTINE.buildingName
@@ -109,6 +119,7 @@ export function TrainGoalNoRoutine({
               {logButton}
               {onCreateRoutine === undefined ? null : (
                 <Button
+                  key="create"
                   disabled={isBuilding}
                   fullWidth
                   quiet

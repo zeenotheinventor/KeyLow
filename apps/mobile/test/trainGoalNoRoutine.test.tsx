@@ -429,6 +429,24 @@ describe("the Train home for a goal with no routine", () => {
       expect(await screen.findByRole("heading", { name: "Your goal is set" })).toBeOnTheScreen();
     });
 
+    it("should draw Change my answers as a new button, not the busy Build my routine button reused", async () => {
+      diaryBackend.trainingGoals = [boardGoalRow];
+      const building = holdAnswer<BuildOutcome>();
+      buildFake.build.mockReturnValue(building.promise);
+      await renderTrain();
+      await screen.findByRole("heading", { name: "Your goal is set" });
+      await userEvent.setup().press(button("Build my routine"));
+      const busyButton = await screen.findByRole("button", { name: "Building your routine" });
+
+      await act(() => {
+        building.settle(refused);
+      });
+      const changeButton = await screen.findByRole("button", { name: "Change my answers" });
+
+      // A reused native view keeps the busy state it was given, which Android reads out in place of the label.
+      expect(changeButton).not.toBe(busyButton);
+    });
+
     it("should draw the same card in place of No routine yet", async () => {
       trainBackend.sessions = [loggedSession];
       diaryBackend.trainingGoals = [boardGoalRow];
