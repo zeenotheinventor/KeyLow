@@ -13,6 +13,8 @@ export type GoalRoutineBuildContextValue = Readonly<{
   isUndoing: boolean;
   /** The routine the flow built last, which the built routine screen draws, or null before any build landed. */
   builtRoutine: RoutineDetail | null;
+  /** The routine that was active before the last build and is kept under Routines, or null when there was none or no build landed. */
+  replacedRoutineId: string | null;
 }>;
 
 export const GoalRoutineBuildContext = createContext<GoalRoutineBuildContextValue | undefined>(

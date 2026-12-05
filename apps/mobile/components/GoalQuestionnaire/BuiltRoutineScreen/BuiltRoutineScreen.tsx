@@ -4,8 +4,10 @@ import {
   BUILT_ROUTINE_SCREEN,
   describeBuiltFromGoal,
   describeBuiltRoutineRemoved,
+  describeReplacedRoutine,
   describeRoutineActiveSub,
   describeRoutineActiveTitle,
+  describeRoutineActiveUndone,
   GOAL_ROUTINE_ACTIONS,
   RETRY_LABEL,
   TRAIN_GOAL_NO_ROUTINE,
@@ -35,6 +37,9 @@ import type { BuiltRoutineScreenProps, BuiltRoutineView } from "./types";
  * is gone, its place is taken by a line, and when another routine was made active the title says this one was
  * built from the goal. Coming back from the editor asks again, before any press. A failed Undo is the danger
  * toast with Try again. There is no back button: Done leaves the flow, and so does the Android back button.
+ * Built over an active routine, the line under the title says which routine it took over from and that it is
+ * kept under Routines. Undo then makes that routine active again: the card says so under Undone, nothing says
+ * the person has no routine, and Done is the only button, since there is no week to build again.
  * Nothing a routine holds reaches a log or a report from here.
  */
 export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreenProps) {
@@ -42,10 +47,15 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
   const router = useRouter();
   const toast = useToast();
   const leaveForTrain = useLeaveGoalFlowForTrain();
-  const { build, undo, checkUndo, isUndoing } = useGoalRoutineBuild();
+  const { build, undo, checkUndo, isUndoing, replacedRoutineId } = useGoalRoutineBuild();
   // The routine as it is stored now, so an edit shows. Until it is read, the routine the build made.
   const storedRoutine = useRoutine(builtRoutine.id);
   const routine = storedRoutine.data ?? builtRoutine;
+  // The routine this one took over from, when there was one: its name is read from the stored routine, and
+  // until it is read the screen says nothing about it, so no wrong name is drawn.
+  const earlierRoutine = useRoutine(replacedRoutineId ?? undefined);
+  const isReplacing = replacedRoutineId !== null;
+  const earlierName = isReplacing ? (earlierRoutine.data?.name ?? null) : null;
   const [view, setView] = useState<BuiltRoutineView>("built");
   const [isRebuilding, setIsRebuilding] = useState(false);
   // Set by the first press, so a second press in the same moment does not undo or build twice.
@@ -58,7 +68,16 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
   }, [view]);
 
   const activeTitle = describeRoutineActiveTitle(routine.name);
-  const undoneLine = `${ASSISTANT_CARD_WORDS.undoneTitle}. ${BUILT_ROUTINE_SCREEN.undoneBody}`;
+  // After Undo over an earlier routine, that routine is active again, so the card says so and no line under
+  // it says the person has none.
+  const undoneLine = isReplacing
+    ? [
+        ASSISTANT_CARD_WORDS.undoneTitle,
+        earlierName === null ? null : describeRoutineActiveUndone(earlierName),
+      ]
+        .filter((part) => part !== null)
+        .join(". ")
+    : `${ASSISTANT_CARD_WORDS.undoneTitle}. ${BUILT_ROUTINE_SCREEN.undoneBody}`;
   const spoken: Record<BuiltRoutineView, string> = {
     built: activeTitle,
     undone: undoneLine,
@@ -206,7 +225,9 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
               }}
               subtitle={
                 view === "built"
-                  ? describeRoutineActiveSub(null)
+                  ? earlierName === null
+                    ? describeRoutineActiveSub(null)
+                    : describeReplacedRoutine(earlierName)
                   : view === "unavailable"
                     ? BUILT_ROUTINE_SCREEN.undoUnavailable
                     : BUILT_ROUTINE_SCREEN.otherActive
@@ -229,20 +250,26 @@ export function BuiltRoutineScreen({ routine: builtRoutine }: BuiltRoutineScreen
             <AssistantActionCard
               icon="RotateCcw"
               iconTone="muted"
-              subtitle={describeBuiltRoutineRemoved(routine.name)}
+              subtitle={
+                isReplacing
+                  ? earlierName === null
+                    ? undefined
+                    : describeRoutineActiveUndone(earlierName)
+                  : describeBuiltRoutineRemoved(routine.name)
+              }
               title={cardTitle}
               undo={{ state: "done", label: ASSISTANT_CARD_WORDS.undoLabel }}
             />
           )}
         </View>
-        {view === "undone" ? (
+        {view === "undone" && !isReplacing ? (
           <Text className="px-1" tone="secondary">
             {BUILT_ROUTINE_SCREEN.undoneBody}
           </Text>
         ) : null}
       </ScrollView>
       <GoalScreenFooter>
-        {view === "undone" ? (
+        {view === "undone" && !isReplacing ? (
           <>
             <Button
               key="build-again"

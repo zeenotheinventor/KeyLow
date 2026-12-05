@@ -3,6 +3,7 @@ import {
   GOAL_SUMMARY,
   GOAL_SUMMARY_BUILD,
   RETRY_LABEL,
+  TRAIN_GOAL_NO_ROUTINE,
 } from "@keylow/core/copy";
 
 import { Button, Text } from "../../../ui";
@@ -25,12 +26,44 @@ export function GoalSummaryFooter({
   isSavingGoal,
   onSaveAndBuild,
   onBuild,
+  onDone,
   onSave,
   onTryAgain,
   onNotNow,
   onChangeAnswers,
   onCreateOwnRoutine,
 }: GoalSummaryFooterProps) {
+  if (stage === "saved") {
+    // The goal is saved and Goal saved is opening over this screen, so Save goal stays busy until it is in front.
+    return (
+      <GoalScreenFooter>
+        <Button key="save" fullWidth loading size="lg">
+          {GOAL_SUMMARY.saveAction}
+        </Button>
+      </GoalScreenFooter>
+    );
+  }
+
+  if (stage !== "idle" && offer === "keep_or_build") {
+    return (
+      <GoalScreenFooter>
+        <Button key="done" disabled fullWidth size="lg">
+          {GOAL_ROUTINE_ACTIONS.done}
+        </Button>
+        <Button
+          key="building"
+          fullWidth
+          loading
+          accessibilityLabel={TRAIN_GOAL_NO_ROUTINE.buildingName}
+          size="lg"
+          variant="secondary"
+        >
+          {GOAL_ROUTINE_ACTIONS.buildFromGoal}
+        </Button>
+      </GoalScreenFooter>
+    );
+  }
+
   if (stage !== "idle") {
     return (
       <GoalScreenFooter>
@@ -67,15 +100,21 @@ export function GoalSummaryFooter({
         <Button key="change-answers" fullWidth size="lg" onPress={onChangeAnswers}>
           {GOAL_ROUTINE_ACTIONS.changeMyAnswers}
         </Button>
-        <Button
-          key="create-own-routine"
-          fullWidth
-          size="lg"
-          variant="secondary"
-          onPress={onCreateOwnRoutine}
-        >
-          {GOAL_ROUTINE_ACTIONS.createMyOwnRoutine}
-        </Button>
+        {offer === "keep_or_build" ? (
+          <Button key="done-after-refusal" fullWidth size="lg" variant="secondary" onPress={onDone}>
+            {GOAL_ROUTINE_ACTIONS.done}
+          </Button>
+        ) : (
+          <Button
+            key="create-own-routine"
+            fullWidth
+            size="lg"
+            variant="secondary"
+            onPress={onCreateOwnRoutine}
+          >
+            {GOAL_ROUTINE_ACTIONS.createMyOwnRoutine}
+          </Button>
+        )}
       </GoalScreenFooter>
     );
   }
@@ -111,6 +150,27 @@ export function GoalSummaryFooter({
           onPress={onBuild}
         >
           {GOAL_ROUTINE_ACTIONS.buildMyRoutine}
+        </Button>
+      </GoalScreenFooter>
+    );
+  }
+
+  if (offer === "keep_or_build") {
+    return (
+      <GoalScreenFooter>
+        <Button key="done" fullWidth size="lg" onPress={onDone}>
+          {GOAL_ROUTINE_ACTIONS.done}
+        </Button>
+        <Button
+          key="build-from-goal"
+          fullWidth
+          disabled={isOffline}
+          haptic="confirm"
+          size="lg"
+          variant="secondary"
+          onPress={onBuild}
+        >
+          {GOAL_ROUTINE_ACTIONS.buildFromGoal}
         </Button>
       </GoalScreenFooter>
     );
