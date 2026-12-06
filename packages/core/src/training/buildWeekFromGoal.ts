@@ -95,15 +95,15 @@ const stateOf = (weekSets: ReadonlyMap<MuscleId, number>): SuggestState =>
     MUSCLE_IDS.map((muscle) => [muscle, { heat: 0, weeklySets: weekSets.get(muscle) ?? 0 }]),
   ) as SuggestState;
 
-/** Compounds first, then isolations, each group in the order picked. */
-const compoundsFirst = <Item extends { mechanic: string }>(items: readonly Item[]): Item[] => [
-  ...items.filter((item) => item.mechanic === "compound"),
-  ...items.filter((item) => item.mechanic !== "compound"),
-];
-
 const UNRANKED_TIER = 3;
 // More than the whole spread of the tiers, so a used exercise comes after every unused one.
 const USED_PENALTY = UNRANKED_TIER;
+
+type StapleOrder = NonNullable<WeekBuildParams["exerciseOrder"]>;
+
+/** 1 or 2 for a staple, and 3 for an exercise that is not listed or has no `source_ref`. */
+const tierOf = (order: StapleOrder, { source_ref }: SuggestExercise): number =>
+  (source_ref === undefined ? undefined : order.stapleTiers[source_ref]) ?? UNRANKED_TIER;
 
 /**
  * Lower is wanted first: an exercise no earlier day used comes before every used one, and within each
@@ -115,9 +115,26 @@ const preferenceOf = (
 ): ExercisePreference | undefined =>
   order === undefined
     ? undefined
-    : ({ id, source_ref }) =>
-        (usedIds.has(id) ? USED_PENALTY : 0) +
-        ((source_ref === undefined ? undefined : order.stapleTiers[source_ref]) ?? UNRANKED_TIER);
+    : (exercise) => (usedIds.has(exercise.id) ? USED_PENALTY : 0) + tierOf(order, exercise);
+
+/**
+ * The order of a day: compounds first, then isolations. Under `exerciseOrder` each group runs tier 1, then
+ * tier 2, then unranked, and inside a tier in the order picked. Without it each group stays in the order
+ * picked.
+ */
+const orderedForDay = (
+  items: readonly SuggestExercise[],
+  order: WeekBuildParams["exerciseOrder"],
+): SuggestExercise[] => {
+  const rankOf = (exercise: SuggestExercise): number =>
+    order === undefined ? 0 : tierOf(order, exercise);
+  const inGroup = (isCompound: boolean) =>
+    items
+      .filter((item) => (item.mechanic === "compound") === isCompound)
+      // Array.prototype.sort is stable, so the order picked holds inside a tier.
+      .sort((first, second) => rankOf(first) - rankOf(second));
+  return [...inGroup(true), ...inGroup(false)];
+};
 
 type PickedExercise = Readonly<{ exercise: SuggestExercise; sets: number }>;
 
@@ -226,7 +243,10 @@ export const buildWeekFromGoal = (
       // A weekday row shorter than the split row gives NaN, which the draft refuses as weekday_invalid,
       // so no day is ever left without a weekday.
       weekday: weekdays[dayIndex] ?? Number.NaN,
-      exerciseIds: compoundsFirst(picked.map(({ exercise }) => exercise)).map(({ id }) => id),
+      exerciseIds: orderedForDay(
+        picked.map(({ exercise }) => exercise),
+        params.exerciseOrder,
+      ).map(({ id }) => id),
     });
   }
 

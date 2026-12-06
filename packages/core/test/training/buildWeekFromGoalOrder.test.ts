@@ -182,6 +182,48 @@ describe("buildWeekFromGoal order of a lead's exercises", () => {
   });
 });
 
+describe("buildWeekFromGoal order of the exercises within a day", () => {
+  const library = [
+    exercise("A_Biceps_Isolation_Unranked", "isolation", ["biceps"]),
+    exercise("B_Triceps_Compound_Unranked", "compound", ["triceps"]),
+    exercise("C_Calves_Compound_Tier2", "compound", ["calves"]),
+    exercise("D_Forearms_Isolation_Tier1", "isolation", ["forearms"]),
+    exercise("E_Lats_Compound_Tier1", "compound", ["lats"]),
+    exercise("F_Quads_Compound_Unranked", "compound", ["quads"]),
+  ];
+  const tiers = {
+    C_Calves_Compound_Tier2: 2,
+    D_Forearms_Isolation_Tier1: 1,
+    E_Lats_Compound_Tier1: 1,
+  } as const;
+
+  it("should put compounds first, and in each group tier 1, then tier 2, then unranked", () => {
+    const [day] = idsOfDays(builtWeek(goalOf(1), library, withTiers(tiers)));
+
+    expect(day).toStrictEqual([
+      "E_Lats_Compound_Tier1",
+      "C_Calves_Compound_Tier2",
+      "B_Triceps_Compound_Unranked",
+      "F_Quads_Compound_Unranked",
+      "D_Forearms_Isolation_Tier1",
+      "A_Biceps_Isolation_Unranked",
+    ]);
+  });
+
+  it("should leave WEEK_BUILD_PARAMS_V2 with compounds first in the order picked", () => {
+    const [day] = idsOfDays(builtWeek(goalOf(1), library, WEEK_BUILD_PARAMS_V2));
+
+    expect(day).toStrictEqual([
+      "E_Lats_Compound_Tier1",
+      "B_Triceps_Compound_Unranked",
+      "F_Quads_Compound_Unranked",
+      "C_Calves_Compound_Tier2",
+      "A_Biceps_Isolation_Unranked",
+      "D_Forearms_Isolation_Tier1",
+    ]);
+  });
+});
+
 describe("a suggestion with and without the staple data", () => {
   const pickedIds = (library: readonly SuggestExercise[]): string[] => {
     const suggestion = suggestSession(evenState(0, 0), goalOf(1), library, {}, SUGGEST_PARAMS_V2);
@@ -228,10 +270,10 @@ describe("buildWeekFromGoal on the curated library", () => {
         "Barbell Incline Bench Press - Medium Grip",
         "Bent Over Barbell Row",
         "Barbell Bench Press - Medium Grip",
-        "Lateral Raise - With Bands",
+        "Side Lateral Raise",
       ],
       ["Barbell Deadlift", "Barbell Squat", "One-Arm Kettlebell Swings", "Thigh Abductor"],
-      ["Monster Walk", "Face Pull", "Side Lateral Raise", "Barbell Curl"],
+      ["Face Pull", "Monster Walk", "Barbell Curl", "Cable Seated Lateral Raise"],
     ]);
   });
 
@@ -243,11 +285,11 @@ describe("buildWeekFromGoal on the curated library", () => {
         "Barbell Incline Bench Press - Medium Grip",
         "Bent Over Barbell Row",
         "Barbell Bench Press - Medium Grip",
-        "Lateral Raise - With Bands",
+        "Side Lateral Raise",
       ],
       ["Barbell Deadlift", "Barbell Squat", "One-Arm Kettlebell Swings", "Thigh Abductor"],
-      ["Face Pull", "Inverted Row", "Side Lateral Raise", "Barbell Curl"],
-      ["Monster Walk", "Barbell Hip Thrust", "Bodyweight Squat", "Calf Raises - With Bands"],
+      ["Face Pull", "Inverted Row", "Barbell Curl", "Cable Seated Lateral Raise"],
+      ["Barbell Hip Thrust", "Bodyweight Squat", "Monster Walk", "Calf Raises - With Bands"],
     ]);
   });
 
@@ -255,12 +297,12 @@ describe("buildWeekFromGoal on the curated library", () => {
     const week = builtWeek(vTaperAndGlutes(3, ["dumbbell", "bodyweight", "band"]), CURATED_LIBRARY);
 
     expect(namesOfDays(week)).toStrictEqual([
-      ["Incline Dumbbell Press", "Inverted Row", "Lateral Raise - With Bands", "Band Pull Apart"],
-      ["Glute Kickback", "Monster Walk", "Bodyweight Squat", "Stiff-Legged Dumbbell Deadlift"],
+      ["Incline Dumbbell Press", "Inverted Row", "Side Lateral Raise", "Band Pull Apart"],
+      ["Bodyweight Squat", "Stiff-Legged Dumbbell Deadlift", "Glute Kickback", "Monster Walk"],
       [
-        "Push-Ups With Feet Elevated",
         "One-Arm Dumbbell Row",
-        "Side Lateral Raise",
+        "Push-Ups With Feet Elevated",
+        "Lateral Raise - With Bands",
         "Side Leg Raises",
       ],
     ]);

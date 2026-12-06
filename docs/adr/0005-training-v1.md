@@ -911,11 +911,15 @@ When the week builder picks the best of a lead muscle's eligible exercises, the 
 
 Both rules come before the score, so an exercise of a lower score can be chosen over one of a higher score. That is the point of them: with no history most scores tie anyway, and where they do not, a common lift should beat an obscure one that happens to work two muscles.
 
-The lead muscle choice, the scores, the one lead per muscle rule, the minutes check, the cap, the credit to the week, the fresh pick of an empty day and compounds first within a day all stay as Table 5 of Amendment 7 has them. The fresh pick of an empty day reads the same used exercises as any other pick of the week.
+The lead muscle choice, the scores, the one lead per muscle rule, the minutes check, the cap, the credit to the week and the fresh pick of an empty day all stay as Table 5 of Amendment 7 has them. The fresh pick of an empty day reads the same used exercises as any other pick of the week.
+
+### The order in a day
+
+Table 5's "Order in the day" row said compounds first, then isolations, each group in the order picked. Under the default params each group now runs tier 1, then tier 2, then unranked, and keeps the order picked inside a tier. So a compound with no tier no longer opens a day ahead of a ranked one, and a day reads as the lifts a coach would put first. `WEEK_BUILD_PARAMS_V2` keeps its exact order.
 
 ### The staple tiers
 
-- **Where they live.** `STAPLE_TIERS_V1` in `packages/core/src/training/stapleExercises.ts`, a frozen table from the `source_ref` of an exercise to 1 or 2. Tier 1 is the main lift of a movement pattern for a piece of equipment. Tier 2 is a common accessory. An exercise that is not listed is unranked.
+- **Where they live.** `STAPLE_TIERS_V1` in `packages/core/src/training/stapleExercises.ts`, a frozen table from the `source_ref` of an exercise to 1 or 2. Tier 1 is the main lift of a movement pattern for a piece of equipment. Tier 2 is a common accessory, and also the band version of a lift that has a free weight twin in the table (bench press, shoulder press, lateral raise and squat with bands), so a band version wins only when no free weight, cable or machine staple fits. An exercise that is not listed is unranked.
 - **Why `source_ref`.** It is the import key of `exercises.curated.csv`, so it is identical on every environment, unlike the uuid `id`. A user's own exercise has no `source_ref` and is unranked.
 - **Guard.** A test reads the curated CSV and fails the build when a key of the table is not in it, so a typo or a renamed import cannot leave a tier that matches nothing.
 - **Change.** A tier is Zee's to change. Editing the table is a new object (`STAPLE_TIERS_V2`) and a new week params object, never an edit in place.
@@ -937,13 +941,14 @@ The lead muscle choice, the scores, the one lead per muscle rule, the minutes ch
 
 ### What it overrides
 
-Table 5 of Amendment 7, in two places. The "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used.
+Table 5 of Amendment 7, in three places. The "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used. The "Order in the day" row is replaced by "The order in a day" above.
 
 ### Interpretations most worth a second look
 
 These are not Zee's rulings:
 
-- The whole staple table, which is a draft for him to read.
+- The whole staple table, which is a draft for him to read, and the four band versions placed in tier 2.
+- That the order in a day follows the tier, so the day reads by tier within compounds and within isolations.
 - That "not used this week" outranks the tier, so a tier 1 lift used on Monday gives way to an unused tier 2 or unranked one on Thursday.
 - That both rules outrank the score of an exercise.
 - That a lead with a single eligible exercise repeats it, as the ticket allows ("unless the equipment leaves no other choice").
