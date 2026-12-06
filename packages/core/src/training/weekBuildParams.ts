@@ -1,8 +1,10 @@
 import { MUSCLE_IDS } from "./muscles";
 import { TRAINING_PARAMS_VERSION_V2 } from "./params";
+import { STAPLE_TIERS_V1 } from "./stapleExercises";
 import { SUGGEST_PARAMS_V2 } from "./suggest/suggestParams";
 
 import type { MuscleId } from "./muscles";
+import type { StapleTier } from "./stapleExercises";
 import type { SuggestParams } from "./suggest/suggestParams";
 
 /*
@@ -36,6 +38,12 @@ export type WeekBuildParams = Readonly<{
   splits: Readonly<Record<SplitLean, Readonly<Record<DaysPerWeek, readonly DayKind[]>>>>;
   /** The weekdays of the days, 0 Monday to 6 Sunday, by days a week, spread evenly. */
   weekdays: Readonly<Record<DaysPerWeek, readonly number[]>>;
+  /**
+   * How the best of a lead muscle's exercises is chosen (Amendment 8): one no earlier day of the week
+   * used, then the staple tier of its `source_ref`, then the order of a suggestion. Left out, only the
+   * order of a suggestion applies, as in `WEEK_BUILD_PARAMS_V2`.
+   */
+  exerciseOrder?: Readonly<{ stapleTiers: Readonly<Record<string, StapleTier>> }>;
 }>;
 
 // Every preset gives these 0 priority, so they never lead a pick. Listing them on every day keeps an
@@ -103,4 +111,10 @@ export const WEEK_BUILD_PARAMS_V2: WeekBuildParams = {
     6: [0, 1, 2, 3, 4, 5],
     7: [0, 1, 2, 3, 4, 5, 6],
   },
+};
+
+/** Version 2 with the order of Amendment 8: an exercise not yet used in the week, then the staple tiers. */
+export const WEEK_BUILD_PARAMS_V3: WeekBuildParams = {
+  ...WEEK_BUILD_PARAMS_V2,
+  exerciseOrder: { stapleTiers: STAPLE_TIERS_V1 },
 };

@@ -890,3 +890,64 @@ Saving and activating stay two calls, because the half done state of rule 3 leav
 
 - KEY-1144, this amendment and the core function, params and names.
 - KEY-1145, the subsection "Saving, activating and Undo", the build and Undo in the api-client, and the hook that offers them.
+
+## Amendment 8 (the week prefers staples and does not repeat, 2026-12-06)
+
+### Status
+
+Recorded on 2026-12-06 under KEY-1159, part of KEY-1141. It changes how `buildWeekFromGoal` chooses among the exercises of a lead muscle, and nothing else. It overrides the lines named in "What it overrides" and no others.
+
+The reason is the finding of the close-out review of KEY-1141 (KEY-1146), seen again on the device during KEY-1150 and KEY-1152. With no history, most exercises of a lead muscle tie on score, and the tie-break of a suggestion (score, compound first, name by code unit, id) then decides by the alphabet. On the curated library the example person's week came out as Barbell Guillotine Bench Press, Alternating Renegade Row, Back Flyes With Bands, Monster Walk and Alternating Hang Clean, and a four day week gave Upper A and Upper B three of four exercises in common. Nothing was wrong with the sets, reps or minutes, only with which exercise was chosen.
+
+This is a proposal for Zee, not a ruling. The staple tiers below are a draft that is his to change.
+
+### What changes
+
+When the week builder picks the best of a lead muscle's eligible exercises, the order is now:
+
+1. **Not used earlier in this week.** An exercise no earlier day of the week picked comes before every one a day already picked, whenever at least one unused option exists for that lead. A used exercise is picked only when every eligible option for that lead was used before. Within one day an exercise still appears at most once, as before.
+2. **Staple tier.** Tier 1, then tier 2, then unranked.
+3. Then the order of a suggestion, unchanged: score, compound first, name by code unit, id.
+
+Both rules come before the score, so an exercise of a lower score can be chosen over one of a higher score. That is the point of them: with no history most scores tie anyway, and where they do not, a common lift should beat an obscure one that happens to work two muscles.
+
+The lead muscle choice, the scores, the one lead per muscle rule, the minutes check, the cap, the credit to the week, the fresh pick of an empty day and compounds first within a day all stay as Table 5 of Amendment 7 has them. The fresh pick of an empty day reads the same used exercises as any other pick of the week.
+
+### The staple tiers
+
+- **Where they live.** `STAPLE_TIERS_V1` in `packages/core/src/training/stapleExercises.ts`, a frozen table from the `source_ref` of an exercise to 1 or 2. Tier 1 is the main lift of a movement pattern for a piece of equipment. Tier 2 is a common accessory. An exercise that is not listed is unranked.
+- **Why `source_ref`.** It is the import key of `exercises.curated.csv`, so it is identical on every environment, unlike the uuid `id`. A user's own exercise has no `source_ref` and is unranked.
+- **Guard.** A test reads the curated CSV and fails the build when a key of the table is not in it, so a typo or a renamed import cannot leave a tier that matches nothing.
+- **Change.** A tier is Zee's to change. Editing the table is a new object (`STAPLE_TIERS_V2`) and a new week params object, never an edit in place.
+
+### The data
+
+`SuggestExercise` gains an optional `source_ref`. `listSuggestionLibrary` in `packages/api-client/src/repos/suggestionLibrary.ts` selects the column and leaves it out for an exercise that has none. No migration and no new column, because `exercises.source_ref` exists. Only the week builder reads the field. A suggestion never does.
+
+### Versions
+
+`WEEK_BUILD_PARAMS_V3` is `WEEK_BUILD_PARAMS_V2` with `exerciseOrder: { stapleTiers: STAPLE_TIERS_V1 }`, and it is the default of `buildWeekFromGoal`. The new field is optional, and a week built with `WEEK_BUILD_PARAMS_V2` has none, so it is picked and repeats exactly as Amendment 7 says. `createSuggestContext` takes an optional preference as its last argument, read before the tie-break order. Left out, which every suggestion does, the order is the one it always was.
+
+### What does not change
+
+- Every shipped suggestion: `suggestSession`, `suggestPlannedDay`, `nextSessionSuggestion` and anything else that calls `createSuggestContext` or `pickExercises` without a preference. A test proves a suggestion picks the same exercises with and without a `source_ref` on the library.
+- No existing params object changes value: `SUGGEST_PARAMS_V2`, `TRAINING_PARAMS_V2`, `GOAL_PRESETS_V1`, `SESSION_TIME_PARAMS_V1` and `WEEK_BUILD_PARAMS_V2`.
+- A routine already built keeps its exercises. No row records which week params built it.
+- The sets, reps, target RIR, minutes, split, weekdays and names.
+
+### What it overrides
+
+Table 5 of Amendment 7, in two places. The "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used.
+
+### Interpretations most worth a second look
+
+These are not Zee's rulings:
+
+- The whole staple table, which is a draft for him to read.
+- That "not used this week" outranks the tier, so a tier 1 lift used on Monday gives way to an unused tier 2 or unranked one on Thursday.
+- That both rules outrank the score of an exercise.
+- That a lead with a single eligible exercise repeats it, as the ticket allows ("unless the equipment leaves no other choice").
+
+### Implemented by
+
+- KEY-1159, this amendment, the staple table, the order in `buildWeekFromGoal` and the `source_ref` field.
