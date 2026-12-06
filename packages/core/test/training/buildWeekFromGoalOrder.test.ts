@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CURATED_LIBRARY } from "./curatedLibrary";
 import { evenState } from "./suggestGolden";
+import { SHARED_MUSCLE_LIBRARY } from "./weekLibrary";
 import {
   buildWeekFromGoal,
   deriveMusclePriority,
@@ -116,6 +117,13 @@ describe("buildWeekFromGoal order of a lead's exercises", () => {
       expect(idsOfDays(builtWeek(goalOf(1), library, params))).toStrictEqual([["B_Curl"]]);
     });
 
+    it("should rank a source_ref that is a property of every object as unranked", () => {
+      const library = [exercise("constructor"), exercise("B_Curl")];
+      const params = withTiers({ B_Curl: 2 });
+
+      expect(idsOfDays(builtWeek(goalOf(1), library, params))).toStrictEqual([["B_Curl"]]);
+    });
+
     it("should rank a tier before the score of the exercise", () => {
       const library = [
         exercise("A_Biceps_And_Forearms", "isolation", ["biceps", "forearms"]),
@@ -146,6 +154,26 @@ describe("buildWeekFromGoal order of a lead's exercises", () => {
         ["C_Curl"],
         ["C_Curl"],
       ]);
+    });
+  });
+
+  describe("a day that is filled fresh", () => {
+    it("should still pick the exercises no earlier day used", () => {
+      const twins = SHARED_MUSCLE_LIBRARY.map((each) => ({
+        ...each,
+        id: `${each.id}-twin`,
+        name: `${each.name} B`,
+      }));
+      const goal: WeekGoal = {
+        ...goalOf(2),
+        experience: "advanced",
+        muscle_priority: { biceps: 2, triceps: 2, calves: 2 },
+      };
+
+      const week = builtWeek(goal, [...SHARED_MUSCLE_LIBRARY, ...twins]);
+
+      expect(week.days.map(({ filledFresh }) => filledFresh)).toStrictEqual([false, true]);
+      expect(idsOfDays(week)[1]).toStrictEqual(twins.map(({ id }) => id));
     });
   });
 

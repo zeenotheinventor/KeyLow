@@ -27,8 +27,9 @@ import type { TrainingGoalsRow } from "../schemas/training";
  * order, give the same week on every device. Each day is picked by `pickExercises`, the pick behind a
  * suggestion, from a state with no heat and the sets the earlier days of the week already gave each
  * muscle, so the week balances itself. Under `WEEK_BUILD_PARAMS_V3` (Amendment 8) the best of a lead's
- * exercises is one no earlier day used, then the staple tier, then the order of a suggestion. A refusal carries a code and positions and never an exercise
- * name, a number of the goal or a muscle, because a goal and a routine are health data.
+ * exercises is one no earlier day used, then the staple tier, then the order of a suggestion. A refusal
+ * carries a code and positions and never an exercise name, a number of the goal or a muscle, because a
+ * goal and a routine are health data.
  */
 
 /** The stored goal row, which carries the `muscle_priority` every pick reads. It is never derived again. */
@@ -103,7 +104,10 @@ type StapleOrder = NonNullable<WeekBuildParams["exerciseOrder"]>;
 
 /** 1 or 2 for a staple, and 3 for an exercise that is not listed or has no `source_ref`. */
 const tierOf = (order: StapleOrder, { source_ref }: SuggestExercise): number =>
-  (source_ref === undefined ? undefined : order.stapleTiers[source_ref]) ?? UNRANKED_TIER;
+  // Own properties only, so a source_ref like "constructor" is not read off the prototype.
+  source_ref !== undefined && Object.hasOwn(order.stapleTiers, source_ref)
+    ? (order.stapleTiers[source_ref] ?? UNRANKED_TIER)
+    : UNRANKED_TIER;
 
 /**
  * Lower is wanted first: an exercise no earlier day used comes before every used one, and within each

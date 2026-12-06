@@ -941,7 +941,7 @@ Table 5's "Order in the day" row said compounds first, then isolations, each gro
 
 ### What it overrides
 
-Table 5 of Amendment 7, in three places. The "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used. The "Order in the day" row is replaced by "The order in a day" above.
+Amendment 7, in four places. Its default parameter `params = WEEK_BUILD_PARAMS_V2` is now `WEEK_BUILD_PARAMS_V3`. In Table 5, the "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used. The "Order in the day" row is replaced by "The order in a day" above.
 
 ### Interpretations most worth a second look
 
