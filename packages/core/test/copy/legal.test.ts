@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -43,7 +46,16 @@ function allTextOf(document: LegalDocument): string {
 describe("the legal copy", () => {
   describe("the terms version", () => {
     it("should be the date the current terms took effect, and not move with a copy change", () => {
-      expect(TERMS_VERSION).toBe("2026-11-07");
+      expect(TERMS_VERSION).toBe("2026-12-07");
+    });
+
+    it("should ask someone who accepted the terms of 7 November 2026 to accept again", () => {
+      expect(
+        needsTermsAcceptance(
+          { terms_accepted_at: "2026-11-08T09:30:00+00:00", terms_version: "2026-11-07" },
+          TERMS_VERSION,
+        ),
+      ).toBe(true);
     });
 
     it("should ask someone who accepted the terms of 26 October 2026 to accept again", () => {
@@ -76,7 +88,7 @@ describe("the legal copy", () => {
     it("should not ask someone who accepted the current terms again", () => {
       expect(
         needsTermsAcceptance(
-          { terms_accepted_at: "2026-11-07T09:30:00+00:00", terms_version: TERMS_VERSION },
+          { terms_accepted_at: "2026-12-07T09:30:00+00:00", terms_version: TERMS_VERSION },
           TERMS_VERSION,
         ),
       ).toBe(false);
@@ -93,17 +105,21 @@ describe("the legal copy", () => {
     });
 
     it("should come from its own date, the day the words last changed", () => {
-      expect(LEGAL_TEXT_UPDATED).toBe("2026-11-26");
+      expect(LEGAL_TEXT_UPDATED).toBe("2026-12-07");
+    });
+
+    // The two dates can be equal, so only the source shows whether one is derived from the other.
+    it("should be a date of its own in the source and not follow the terms version", () => {
+      const source = readFileSync(
+        path.join(import.meta.dirname, "..", "..", "src", "copy", "legal.ts"),
+        "utf8",
+      );
+      expect(source).toMatch(/export const LEGAL_TEXT_UPDATED = "\d{4}-\d{2}-\d{2}";/);
     });
 
     it("should be what both documents show for the date the words last changed", () => {
       expect(PRIVACY_POLICY.lastUpdated).toBe(describeLastUpdated(LEGAL_TEXT_UPDATED));
       expect(TERMS.lastUpdated).toBe(describeLastUpdated(LEGAL_TEXT_UPDATED));
-    });
-
-    it("should not follow the terms version that people accept", () => {
-      expect(describeLastUpdated(TERMS_VERSION)).not.toBe(PRIVACY_POLICY.lastUpdated);
-      expect(describeLastUpdated(TERMS_VERSION)).not.toBe(TERMS.lastUpdated);
     });
   });
 
@@ -163,7 +179,7 @@ describe("the legal copy", () => {
 
   describe.each(documents)("the %s", (_name, document) => {
     it("should carry the date it was last updated", () => {
-      expect(document.lastUpdated).toBe("Last updated 26 November 2026");
+      expect(document.lastUpdated).toBe("Last updated 7 December 2026");
     });
 
     it("should have sections that each have a heading and at least one paragraph", () => {
@@ -257,7 +273,7 @@ describe("the legal copy", () => {
         "Your workouts: sessions, sets, loads and the exercises you create.",
         "Your routines and training goals.",
         "Your goals, your targets and your expenditure estimates.",
-        "If you turn the assistant on, your conversations with it, the list of changes it has made for you, and counts of how much you use it. The counts hold none of what you wrote.",
+        "If you turn the assistant on, your conversations with it, the list of changes it has made for you, and counts of how much you use it. The counts hold none of what you wrote. If you use photo logging, the photo you take of a meal is sent to the assistant and Ki-Lo does not keep it.",
       ]);
     });
 
@@ -315,7 +331,7 @@ describe("the legal copy", () => {
     it("should rest sending health data to Anthropic on a separate explicit consent, given by turning the assistant on", () => {
       const basis = PRIVACY_POLICY.sections.find((section) => section.heading === "Lawful basis");
       expect(basis?.paragraphs).toContain(
-        "The assistant sends your messages and the health data it reads to Anthropic. For that, the basis is your explicit consent, which you give when you turn the assistant on. It is off until you do.",
+        "The assistant sends your messages, the health data it reads and any meal photo you take for photo logging to Anthropic. For that, the basis is your explicit consent, which you give when you turn the assistant on. It is off until you do.",
       );
     });
 
@@ -344,7 +360,7 @@ describe("the legal copy", () => {
         "Vercel: hosts the web app.",
         "Expo: builds the mobile app and delivers app updates. When the app checks for updates, Expo sees the device's IP address and the app version. It never sees your diary or health data.",
         "Sentry: finds and fixes crashes and errors. When something goes wrong, it receives an error report: the app version, details of the device and app (such as the model, operating system, browser, language and time zone), the page or screen it happened on, the error's stack and your account ID. It never sees your diary, weigh-ins, body composition, body stats, workouts or training goals, and it does not keep your IP address. Sentry stores the reports in the EU, for 30 days.",
-        "Anthropic: runs the AI model behind the assistant, and only if you turn the assistant on. It receives your messages and the Ki-Lo data the assistant reads to answer you or make a change. It deletes them within 30 days, unless it must keep them longer to enforce its usage policy or the law requires it, and it does not use them to train its models. Anthropic is based in the United States, so this data is processed outside the UK. Ki-Lo's agreement with Anthropic includes the UK's approved safeguard for that, the International Data Transfer Addendum.",
+        "Anthropic: runs the AI model behind the assistant, and only if you turn the assistant on. It receives your messages, the Ki-Lo data the assistant reads to answer you or make a change, and any meal photo you take for photo logging. It deletes them within 30 days, unless it must keep them longer to enforce its usage policy or the law requires it, and it does not use them to train its models. Anthropic is based in the United States, so this data is processed outside the UK. Ki-Lo's agreement with Anthropic includes the UK's approved safeguard for that, the International Data Transfer Addendum.",
         "Google: only if you choose to sign in with Google. Google shares your account name, email address and a link to your profile picture with Ki-Lo.",
       ]);
     });
@@ -367,7 +383,7 @@ describe("the legal copy", () => {
 
     it("should say Anthropic never sees health data unless the assistant is on, and then only what the assistant reads", () => {
       expect(text).toContain(
-        "Anthropic receives your health data only while the assistant is on, and only what you tell it and what it reads to answer you or make a change.",
+        "Anthropic receives your health data only while the assistant is on, and only what you tell it, the meal photos you take, and what it reads to answer you or make a change.",
       );
     });
 
@@ -414,7 +430,7 @@ describe("the legal copy", () => {
 
       it("should say Anthropic receives the messages and the Ki-Lo data the assistant reads", () => {
         expect(anthropicLine).toContain(
-          "receives your messages and the Ki-Lo data the assistant reads",
+          "It receives your messages, the Ki-Lo data the assistant reads to answer you or make a change, and any meal photo you take for photo logging.",
         );
       });
 
@@ -432,6 +448,35 @@ describe("the legal copy", () => {
       it("should say the data is processed in the United States, outside the UK, under the International Data Transfer Addendum", () => {
         expect(anthropicLine).toContain(
           "Anthropic is based in the United States, so this data is processed outside the UK. Ki-Lo's agreement with Anthropic includes the UK's approved safeguard for that, the International Data Transfer Addendum.",
+        );
+      });
+    });
+
+    describe("on photo logging", () => {
+      const sectionNamed = (heading: string) =>
+        PRIVACY_POLICY.sections.find((section) => section.heading === heading);
+
+      it("should say Ki-Lo does not keep the photo among what it stores", () => {
+        expect(sectionNamed("What Ki-Lo stores")?.bullets).toContain(
+          "If you turn the assistant on, your conversations with it, the list of changes it has made for you, and counts of how much you use it. The counts hold none of what you wrote. If you use photo logging, the photo you take of a meal is sent to the assistant and Ki-Lo does not keep it.",
+        );
+      });
+
+      it("should say why the assistant uses a meal photo, and that the person checks before anything is logged", () => {
+        expect(sectionNamed("Why Ki-Lo uses it")?.paragraphs).toContain(
+          "If you use photo logging, the assistant uses your photo of a meal to name the foods on it and suggest an amount for each. You check them before anything is logged.",
+        );
+      });
+
+      it("should say the photo should show the meal and nothing else", () => {
+        expect(sectionNamed("Why Ki-Lo uses it")?.paragraphs).toContain(
+          "A photo can show more than food, such as a face or a document on the table. Take the photo of your meal and nothing else.",
+        );
+      });
+
+      it("should say how long it is kept: not at all by Ki-Lo, and up to 30 days by Anthropic", () => {
+        expect(sectionNamed("How long it is kept")?.paragraphs).toContain(
+          "Ki-Lo does not keep meal photos. They are not stored in your account, your diary, Ki-Lo's database, its file storage, its logs, its analytics or its error reports. Anthropic keeps what the assistant sent it, photos included, for up to 30 days, with the same exceptions as under Who else handles your information.",
         );
       });
     });
