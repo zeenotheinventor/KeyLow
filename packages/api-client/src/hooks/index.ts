@@ -162,6 +162,8 @@ export { useRoutines } from "./useRoutines";
 export type { UseRoutinesOptions } from "./useRoutines";
 export { useSaveRoutine } from "./useSaveRoutine";
 export { useSetActiveRoutine } from "./useSetActiveRoutine";
+export { useBuildRoutineFromGoal } from "./useBuildRoutineFromGoal";
+export type { BuildOutcome, UndoCheck, UndoOutcome } from "./useBuildRoutineFromGoal";
 export { useMakeRoutineActive } from "./useMakeRoutineActive";
 export { useArchiveRoutineWithUndo } from "./useArchiveRoutineWithUndo";
 export { useRestoreRoutine } from "./useRestoreRoutine";

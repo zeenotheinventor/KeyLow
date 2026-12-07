@@ -86,6 +86,7 @@ describe("the device storage map", () => {
     ["recoveryRequestStorageKey", "removedOnDeletion"],
     ["notifiedBadgesStorageKey", "removedOnDeletion"],
     ["anchorKey", "removedOnDeletion"],
+    ["goalDraftStorageKey", "removedOnDeletion"],
     ["bodyAnchorKey", "removedOnDeletion"],
     ["lastImportKey", "removedOnDeletion"],
     ["authStorageKey", "removedOnSignOut"],

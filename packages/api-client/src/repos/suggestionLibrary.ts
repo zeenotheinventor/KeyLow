@@ -13,8 +13,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // details can quote the row that failed. A row that does not parse is reported by its id and the paths of
 // the fields that failed.
 
-/** The columns `suggestSession` reads of an exercise, with the muscle map embedded. */
-const LIBRARY_COLUMNS = "id,name,equipment,mechanic,exercise_muscles(muscle_id,role,weight)";
+/** The columns a suggestion and the week builder read of an exercise, with the muscle map embedded. */
+const LIBRARY_COLUMNS =
+  "id,name,source_ref,equipment,mechanic,exercise_muscles(muscle_id,role,weight)";
 
 /** The most rows PostgREST returns for one request (`max_rows` in `packages/db/supabase/config.toml`). */
 const PAGE_SIZE = 1000;
@@ -25,12 +26,15 @@ const libraryRowSchema = z
   .object({
     id: exerciseShape.id,
     name: exerciseShape.name,
+    source_ref: exerciseShape.source_ref,
     equipment: exerciseShape.equipment,
     mechanic: exerciseShape.mechanic,
     exercise_muscles: z.array(exerciseMuscleEntrySchema),
   })
-  .transform(({ exercise_muscles, ...exercise }): SuggestExercise => ({
+  .transform(({ exercise_muscles, source_ref, ...exercise }): SuggestExercise => ({
     ...exercise,
+    // A user's own exercise has no import key, and the week builder ranks it with the unranked.
+    ...(source_ref === null ? {} : { source_ref }),
     muscles: exercise_muscles,
   }));
 

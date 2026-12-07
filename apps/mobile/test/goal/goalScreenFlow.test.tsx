@@ -1,4 +1,4 @@
-import { GOAL_SCREEN, GOAL_SUMMARY } from "@keylow/core/copy";
+import { GOAL_SAVED_SCREEN, GOAL_SCREEN, GOAL_SUMMARY } from "@keylow/core/copy";
 import { cleanup, render, screen, userEvent } from "@testing-library/react-native";
 import { ExpoRoot, router, Slot } from "expo-router";
 import { getMockContext } from "expo-router/testing-library";
@@ -7,6 +7,7 @@ import { Text } from "react-native";
 import GoalIndex from "../../app/goal";
 import GoalStepRoute from "../../app/goal/[step]";
 import GoalLayout from "../../app/goal/_layout";
+import GoalSavedRoute from "../../app/goal/saved";
 import GoalSummaryRoute from "../../app/goal/summary";
 import { ToastProvider } from "../../components/ui";
 import { resetBodyFigureForTests } from "../../lib/bodyFigure/testing";
@@ -34,6 +35,8 @@ jest.mock(
   () =>
     jest.requireActual<{ default: unknown }>("react-native-safe-area-context/jest/mock").default,
 );
+// No one is signed in, so the layout finds no kept answers and the tests of the flow run as they did.
+jest.mock("../../lib/supabase", () => ({ readStoredUserId: () => Promise.resolve(null) }));
 jest.mock("../../lib/useReadsEnabled", () => ({
   useReadsEnabled: jest.requireActual<{ useReadsEnabledMock: unknown }>(
     "../support/trainingGoalsRead",
@@ -45,6 +48,9 @@ let mockTimeZonePending = false;
 // A save replaces the stored goal at once, as the real hook's `setQueryData` does.
 const mockSave = jest.fn<Promise<unknown>, [GoalAnswers]>();
 jest.mock("@keylow/api-client", () => ({
+  useBuildRoutineFromGoal: jest.requireActual<{ useBuildRoutineFromGoalMock: unknown }>(
+    "../support/buildRoutineFromGoalFake",
+  ).useBuildRoutineFromGoalMock,
   useTrainingGoals: jest.requireActual<{ useTrainingGoalsMock: unknown }>(
     "../support/trainingGoalsRead",
   ).useTrainingGoalsMock,
@@ -52,7 +58,13 @@ jest.mock("@keylow/api-client", () => ({
     mockTimeZonePending
       ? { data: undefined, isPending: true }
       : { data: "Europe/London", isPending: false },
-  useActiveRoutine: () => ({ data: null, isPending: false, isError: false }),
+  // A person with a routine, so the footer keeps the Save goal these flows are about. The build footer for a
+  // person with none is covered in goalSummaryBuild.
+  useActiveRoutine: () => ({
+    data: { id: "routine", name: "Routine", activatedAt: null, days: [] },
+    isPending: false,
+    isError: false,
+  }),
   useSaveTrainingGoals: () => ({
     isPending: false,
     mutateAsync: (answers: GoalAnswers) => mockSave(answers),
@@ -105,6 +117,7 @@ async function openTheGoal() {
         "goal/index": GoalIndex,
         "goal/[step]": GoalStepRoute,
         "goal/summary": GoalSummaryRoute,
+        "goal/saved": GoalSavedRoute,
       })}
       location="/"
     />,
@@ -115,6 +128,12 @@ async function openTheGoal() {
 }
 
 type User = ReturnType<typeof userEvent.setup>;
+
+// Done on Goal saved, which a person who keeps a routine lands on after Save goal.
+async function pressDoneOnGoalSaved(user: User) {
+  await screen.findByRole("heading", { name: GOAL_SAVED_SCREEN.title });
+  await user.press(screen.getByRole("button", { name: "Done" }));
+}
 
 // From the days question to the last, with Next and the answers as they are.
 async function walkOnToTheLastQuestion(user: User) {
@@ -201,7 +220,7 @@ describe("the Goal screen under the router", () => {
       expect(screen.getByRole("radio", { name: "60 min" })).toBeChecked();
     });
 
-    it("should save days changed to 5 as a new goal and land back on the Goal screen showing 5", async () => {
+    it("should save days changed to 5 as a new goal, open Goal saved, and land back on the Goal screen showing 5 on Done", async () => {
       const user = userEvent.setup();
       await openTheGoal();
 
@@ -213,6 +232,7 @@ describe("the Goal screen under the router", () => {
 
       expect(mockSave).toHaveBeenCalledTimes(1);
       expect(mockSave).toHaveBeenCalledWith({ ...goldenAnswers, days_per_week: 5 });
+      await pressDoneOnGoalSaved(user);
       expect(
         await screen.findByRole("button", { name: "Days a week: 5. Change" }),
       ).toBeOnTheScreen();
@@ -230,6 +250,7 @@ describe("the Goal screen under the router", () => {
       await walkOnToTheLastQuestion(user);
       await user.press(screen.getByRole("button", { name: GOAL_SCREEN.prioritiesAction }));
       await user.press(await screen.findByRole("button", { name: GOAL_SUMMARY.saveAction }));
+      await pressDoneOnGoalSaved(user);
       await screen.findByRole("button", { name: "Days a week: 5. Change" });
 
       await user.press(screen.getByRole("button", { name: GOAL_SCREEN.prioritiesAction }));
@@ -286,7 +307,7 @@ describe("the Goal screen under the router", () => {
     expect(screen.queryByRole("heading", { name: GOAL_SCREEN.title })).not.toBeOnTheScreen();
   });
 
-  it("should leave the flow where it does today after the first goal is saved from the questions", async () => {
+  it("should leave the flow where it does today when Done is pressed on Goal saved, after the first goal is saved from the questions", async () => {
     const user = userEvent.setup();
     await openTheGoal();
     await user.press(await screen.findByRole("radio", { name: /^Look better/ }));
@@ -305,7 +326,9 @@ describe("the Goal screen under the router", () => {
     await user.press(await screen.findByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
     expect(mockSave).toHaveBeenCalledTimes(1);
+    await pressDoneOnGoalSaved(user);
     expect(await screen.findByRole("heading", { name: "Behind the flow" })).toBeOnTheScreen();
+    expect(screen.queryByRole("heading", { name: GOAL_SAVED_SCREEN.title })).not.toBeOnTheScreen();
   });
 
   describe("while the goal cannot be read", () => {

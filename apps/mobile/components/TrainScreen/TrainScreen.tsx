@@ -1,4 +1,4 @@
-import { useTrainHome } from "@keylow/api-client";
+import { useTrainHome, useTrainingGoals } from "@keylow/api-client";
 import {
   ASSISTANT_SHEET,
   TRAIN_ERROR,
@@ -6,6 +6,8 @@ import {
   TRAIN_LOADING_NAME,
   TRAIN_OFFLINE_NOTHING_SAVED,
   TRAIN_OFFLINE_TITLE,
+  ASSISTANT_CARD_WORDS,
+  GOAL_ROUTINE_ACTIONS,
   describeOfflineBanner,
 } from "@keylow/core/copy";
 import { formatClockTime } from "@keylow/core/dates";
@@ -20,14 +22,19 @@ import { PlanWeekStrip } from "../PlanWeekStrip";
 import { ScreenHeader } from "../ScreenHeader";
 import { SuggestionCard, SuggestionDetailSheet } from "../SuggestionCard";
 import { TodayCard } from "../TodayCard";
-import { Banner, ErrorState, IconButton, Skeleton } from "../ui";
+import { AssistantActionCard, Banner, ErrorState, IconButton, Skeleton } from "../ui";
 import { TrainBodyMap } from "./TrainBodyMap";
 import { TrainFirstTime } from "./TrainFirstTime";
+import { TrainGoalNoRoutine } from "./TrainGoalNoRoutine";
 import { TrainNoRoutine } from "./TrainNoRoutine";
 import { TrainStreakCard } from "./TrainStreakCard";
+import { useTrainRoutineBuild } from "./useTrainRoutineBuild";
 import { useTrainSuggestion } from "./useTrainSuggestion";
 
 import type { TrainScreenProps, TrainSessionStart } from "./types";
+import type { SuggestionCardState } from "@keylow/api-client";
+
+const HIDDEN_SUGGESTION: SuggestionCardState = { status: "hidden" };
 
 /** The handler a button calls, with what the start needs. No handler means no button, so none is drawn. */
 function bindStart(
@@ -67,6 +74,10 @@ export function TrainScreen({
   isStarting = false,
   onLogSession,
   onCreateRoutine,
+  isFocused = true,
+  routineNotices,
+  onChangeAnswers,
+  onEditRoutine,
   onOpenRoutines,
   onSetGoal,
   onStart,
@@ -81,6 +92,14 @@ export function TrainScreen({
   const enabled = useReadsEnabled();
   const home = useTrainHome({ now, enabled });
   const isOnline = useIsOnline();
+  // The stored goal's days and minutes, for the Your goal is set card. The home reads it when there is no routine,
+  // so this only looks at what that read holds, and never asks for it, which a person with a routine never pays.
+  const storedGoal = useTrainingGoals({ enabled: false }).data;
+  const routineBuild = useTrainRoutineBuild({
+    isFocused,
+    notices: routineNotices,
+    onEditRoutine,
+  });
   const [isPickDayOpen, setIsPickDayOpen] = useState(false);
   const [pickedDayId, setPickedDayId] = useState<string | null>(null);
   const suggestion = useTrainSuggestion({
@@ -133,11 +152,45 @@ export function TrainScreen({
   }
 
   // The board draws the Routines link on every Train home but the first visit's, and not while it loads or fails.
-  const isFirstTime =
-    home.status === "ready" && home.today === null && !home.hasRoutine && !home.hasLoggedSession;
+  // A stored goal is never a first visit: it gets the card that builds its week, and no body map until
+  // there is a routine or a logged session (choice 9).
+  const hasNoRoutineCard = home.status === "ready" && home.today === null && !home.hasRoutine;
+  const hasGoal = home.status === "ready" && home.hasGoal;
+  const isFirstTime = hasNoRoutineCard && !home.hasLoggedSession && !hasGoal;
+  const isGoalNoRoutine = hasNoRoutineCard && !home.hasLoggedSession && hasGoal;
+  // Not offered with no stored goal, since the build reads it.
+  const onBuild = hasGoal && routineNotices !== undefined ? routineBuild.build : undefined;
+  // The card stays busy while the notice is up, since the home has not yet read the routine that was built and a
+  // ready card under "Your routine is set" would say the opposite. It goes with the notice, or with the card.
+  const buildState =
+    routineBuild.isBuilding || routineBuild.notice !== null
+      ? "building"
+      : isOnline
+        ? "ready"
+        : "offline";
   const hasAssistantButton = onOpenAssistant !== undefined;
   const hasHistoryLink = onOpenHistory !== undefined;
   const hasRoutinesLink = home.status === "ready" && !isFirstTime && onOpenRoutines !== undefined;
+
+  // The card for a stored goal with no routine, which also says so when the build was refused, over either
+  // no routine card, since the answers cannot make a week whoever asks.
+  const goalCard =
+    home.status === "ready" && storedGoal !== undefined && storedGoal !== null ? (
+      <TrainGoalNoRoutine
+        days={storedGoal.days_per_week}
+        isLogDisabled={!isOnline}
+        isStarting={isStarting}
+        minutes={storedGoal.session_minutes}
+        state={routineBuild.isCannotBuild ? "cannot_build" : buildState}
+        onBuild={onBuild}
+        onChangeAnswers={onChangeAnswers}
+        onCreateRoutine={onCreateRoutine}
+        onLogSession={bindStart(onLogSession, { routineDayId: null, timeZone: home.timeZone })}
+      />
+    ) : null;
+  // A stored goal never gets the card that asks for one, so the suggestion card does not either.
+  const suggestionState =
+    hasGoal && suggestion.state.status === "no_goal" ? HIDDEN_SUGGESTION : suggestion.state;
 
   return (
     <View className="flex-1 bg-background">
@@ -182,6 +235,32 @@ export function TrainScreen({
             variant="offline"
           />
         )}
+        {routineBuild.notice === null ? null : (
+          // Named by its title as the cards are. It is not `accessible`, so Undo and Edit routine stay reachable one by one.
+          <View aria-label={routineBuild.notice.title} role="region">
+            <AssistantActionCard
+              icon={routineBuild.notice.isOtherActive ? "Calendar" : "CircleCheck"}
+              iconTone={routineBuild.notice.isOtherActive ? "secondary" : "success"}
+              link={
+                routineBuild.notice.edit === undefined
+                  ? undefined
+                  : { label: GOAL_ROUTINE_ACTIONS.editRoutine, onPress: routineBuild.notice.edit }
+              }
+              subtitle={routineBuild.notice.subtitle}
+              subtitleTone={routineBuild.notice.undo === undefined ? "secondary" : "muted"}
+              title={routineBuild.notice.title}
+              undo={
+                routineBuild.notice.undo === undefined
+                  ? undefined
+                  : {
+                      state: routineBuild.notice.undo.state,
+                      label: ASSISTANT_CARD_WORDS.undoLabel,
+                      onPress: routineBuild.notice.undo.onPress,
+                    }
+              }
+            />
+          </View>
+        )}
         {home.status === "loading" ? (
           <View accessible aria-label={TRAIN_LOADING_NAME} role="status">
             <Skeleton variant="trainHome" />
@@ -218,32 +297,38 @@ export function TrainScreen({
             }
           />
         ) : null}
-        {home.status === "ready" && home.today === null && !home.hasRoutine ? (
-          home.hasLoggedSession ? (
+        {hasNoRoutineCard && home.hasLoggedSession ? (
+          routineBuild.isCannotBuild ? (
+            goalCard
+          ) : (
             <TrainNoRoutine
+              buildState={buildState}
               isLogDisabled={!isOnline}
               isStarting={isStarting}
+              onBuild={onBuild}
               onCreateRoutine={onCreateRoutine}
               onLogSession={bindStart(onLogSession, {
                 routineDayId: null,
                 timeZone: home.timeZone,
               })}
             />
-          ) : (
-            <TrainFirstTime
-              isLogDisabled={!isOnline}
-              isStarting={isStarting}
-              onLogSession={bindStart(onLogSession, {
-                routineDayId: null,
-                timeZone: home.timeZone,
-              })}
-              onSetGoal={onSetGoal}
-            />
           )
+        ) : null}
+        {isGoalNoRoutine ? goalCard : null}
+        {isFirstTime ? (
+          <TrainFirstTime
+            isLogDisabled={!isOnline}
+            isStarting={isStarting}
+            onLogSession={bindStart(onLogSession, {
+              routineDayId: null,
+              timeZone: home.timeZone,
+            })}
+            onSetGoal={onSetGoal}
+          />
         ) : null}
         <SuggestionCard
           isStarting={isStarting}
-          state={suggestion.state}
+          state={suggestionState}
           onDismiss={suggestion.dismiss}
           onOpenDetail={
             suggestionOffer === undefined
@@ -252,9 +337,9 @@ export function TrainScreen({
                   setSuggestionDetailDay(suggestionOffer.day);
                 }
           }
-          onSetGoal={onSetGoal}
+          onSetGoal={hasGoal ? undefined : onSetGoal}
         />
-        {home.status === "ready" && !isFirstTime ? (
+        {home.status === "ready" && !isFirstTime && !isGoalNoRoutine ? (
           <TrainBodyMap
             savedAt={home.savedAt}
             timeZone={home.timeZone}

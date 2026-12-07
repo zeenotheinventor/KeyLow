@@ -1,4 +1,12 @@
-import { goalPath, goalQuestionPath, goalSummaryPath, readGoalStep } from "../lib/goalRoutes";
+import {
+  goalPath,
+  goalQuestionPath,
+  goalQuestionPathOf,
+  goalRoutinePath,
+  goalSavedPath,
+  goalSummaryPath,
+  readGoalStep,
+} from "../lib/goalRoutes";
 
 describe("where the goal questionnaire leads", () => {
   it("should open the flow at /goal", () => {
@@ -10,8 +18,27 @@ describe("where the goal questionnaire leads", () => {
     expect(goalQuestionPath(6)).toBe("/goal/6");
   });
 
+  it.each([
+    ["goal", "/goal/1"],
+    ["focus", "/goal/2"],
+    ["days", "/goal/3"],
+    ["minutes", "/goal/4"],
+    ["equipment", "/goal/5"],
+    ["experience", "/goal/6"],
+  ] as const)("should address the %s question by its name as %s", (step, path) => {
+    expect(goalQuestionPathOf(step)).toBe(path);
+  });
+
   it("should address the priorities summary under the flow", () => {
     expect(goalSummaryPath()).toBe("/goal/summary");
+  });
+
+  it("should address the built routine screen under the flow", () => {
+    expect(goalRoutinePath()).toBe("/goal/routine");
+  });
+
+  it("should address Goal saved under the flow", () => {
+    expect(goalSavedPath()).toBe("/goal/saved");
   });
 });
 

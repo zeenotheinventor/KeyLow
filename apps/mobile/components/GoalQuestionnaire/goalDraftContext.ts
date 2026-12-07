@@ -7,6 +7,8 @@ export type GoalDraftContextValue = Readonly<{
   draft: GoalDraft;
   /** Whether the answers differ from those the flow opened with, which is what closing would lose. */
   hasChanges: boolean;
+  /** Whether the flow opened with answers kept on the phone, which is where the person left it. */
+  openedWithKeptAnswers: boolean;
   /** Gives answers, each replacing any earlier answer to the same question. */
   answer: (answers: GoalDraftAnswers) => void;
   /**

@@ -40,6 +40,12 @@ export type TrainHome =
       /** Whether the user has ever logged a session, which tells the first visit from no routine. */
       hasLoggedSession: boolean;
       /**
+       * Whether a training goal is stored. It is read only when there is no routine, so the first visit and no
+       * routine cards are the only ones that may read it: with a routine it is whatever the cache already
+       * holds, and false when nothing is cached.
+       */
+      hasGoal: boolean;
+      /**
        * The Today card, or null when today has none: with no routine and nothing logged today the first-time
        * or no routine card stands in its place.
        */

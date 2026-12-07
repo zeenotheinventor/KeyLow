@@ -16,6 +16,7 @@ export const libraryRow = (overrides: Record<string, unknown> = {}) => {
   return {
     id: `77777777-7777-4777-8777-${rowCounter.toString(16).padStart(12, "0")}`,
     name: `Exercise ${rowCounter}`,
+    source_ref: `Exercise_${rowCounter}`,
     equipment: "dumbbell",
     mechanic: "isolation",
     exercise_muscles: [{ muscle_id: "delt_side", role: "primary", weight: 1 }],

@@ -72,6 +72,7 @@ const readyHome = (today: "rest" | "planned"): ReadyHome => ({
   hasRoutine: true,
   routineId: "88888888-8888-4888-8888-888888888888",
   hasLoggedSession: true,
+  hasGoal: true,
   today:
     today === "rest"
       ? {

@@ -8,6 +8,7 @@ import { bodyMapViewStorageKey } from "../bodyMapView/bodyMapViewStore";
 import { checkinSeenStorageKey } from "../checkinSeen/checkinSeenStore";
 import { dashboardBodyChartStorageKey } from "../dashboardBodyChart/dashboardBodyChartStorage";
 import { formMediaPreferenceStorageKey } from "../formMediaPreference/formMediaPreferenceStorage";
+import { removeKeptGoalAnswers } from "../goalDraftKept";
 import { clearHealthImportState } from "../health/healthAnchorStore";
 import { clearRecoveryRequest } from "../recoveryRequest/recoveryRequestStorage";
 import { reminderSettingsStorageKey } from "../reminderSettings/reminderSettings";
@@ -56,6 +57,11 @@ export const deviceStorage: Record<string, DeviceStorageEntry> = {
   anchorKey: {
     class: "removedOnDeletion",
     remove: clearHealthImportState,
+    isKeyedByAccount: true,
+  },
+  goalDraftStorageKey: {
+    class: "removedOnDeletion",
+    remove: removeKeptGoalAnswers,
     isKeyedByAccount: true,
   },
   bodyAnchorKey: { class: "removedOnDeletion", coveredBy: "anchorKey" },

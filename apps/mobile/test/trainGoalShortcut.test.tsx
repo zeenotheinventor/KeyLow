@@ -1,11 +1,11 @@
-import { KeyLowProvider, keys } from "@keylow/api-client";
+import { KeyLowProvider } from "@keylow/api-client";
 import { TRAIN_FIRST_TIME } from "@keylow/core/copy";
-import { cleanup, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { cleanup, render, screen, userEvent } from "@testing-library/react-native";
 import { setUpTests } from "react-native-reanimated";
 
 import TrainRoute from "../app/(tabs)/train/index";
 import { ToastProvider } from "../components/ui";
-import { goalPath, goalQuestionPath } from "../lib/goalRoutes";
+import { goalQuestionPath } from "../lib/goalRoutes";
 import { ThemeProvider } from "../lib/theme";
 import { createDiaryQueryClient, diaryBackend } from "./support/diaryBackend";
 import { resetRouterMock, routerMock } from "./support/expoRouterMock";
@@ -91,17 +91,24 @@ describe("the Set your goal button on the Train first-time card", () => {
     expect(routerMock.push).toHaveBeenCalledWith(goalQuestionPath(1));
   });
 
-  it("should open the Goal screen when a goal exists", async () => {
+  it("should draw no Set your goal at all when a goal exists, and offer to build its routine instead", async () => {
     diaryBackend.trainingGoals = [storedGoalRow];
-    const button = await openFirstTimeCard();
-    await waitFor(() => {
-      expect(queryClient.getQueryData(keys.training.goals)).toEqual(storedGoalRow);
-    });
+    queryClient = createDiaryQueryClient();
+    await render(
+      <ThemeProvider fixedPreference="dark">
+        <KeyLowProvider client={trainClient} queryClient={queryClient}>
+          <ToastProvider>
+            <TrainRoute />
+          </ToastProvider>
+        </KeyLowProvider>
+      </ThemeProvider>,
+    );
 
-    await userEvent.setup().press(button);
-
-    expect(routerMock.push).toHaveBeenCalledTimes(1);
-    expect(routerMock.push).toHaveBeenCalledWith(goalPath());
+    expect(await screen.findByRole("heading", { name: "Your goal is set" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: TRAIN_FIRST_TIME.goalAction })).toBeNull();
+    expect(screen.queryByText(TRAIN_FIRST_TIME.goalAction)).toBeNull();
+    expect(screen.getByRole("button", { name: "Build my routine" })).toBeOnTheScreen();
+    expect(routerMock.push).not.toHaveBeenCalled();
   });
 
   it("should open only once when it is pressed twice", async () => {
