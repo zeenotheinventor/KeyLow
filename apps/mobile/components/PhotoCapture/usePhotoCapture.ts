@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { deleteTakenPicture, emptyCameraCache } from "./photoFiles";
+import { makePhotoUpright } from "./photoUpright";
 
 import type { PhotoCaptureProps } from "./types";
 import type { PhotoClientOutcome, PhotoResultScreen } from "@keylow/core";
@@ -103,7 +104,17 @@ export function usePhotoCapture({
     }
 
     setPhase({ kind: "reading", base64 });
-    const outcome = await readWithoutRejecting(read, base64, controller.signal);
+    // The reading board is already up while the photo is turned upright. A photo that cannot be is never sent as it is.
+    const uprightBase64 = await makeUprightWithoutRejecting(base64, controller.signal);
+    if (wasAborted()) {
+      return;
+    }
+    if (uprightBase64 === undefined) {
+      controllerRef.current = null;
+      setPhase({ kind: "result", screen: "failed" });
+      return;
+    }
+    const outcome = await readWithoutRejecting(read, uprightBase64, controller.signal);
     if (wasAborted()) {
       return;
     }
@@ -149,6 +160,18 @@ async function takePictureAndDeleteFile(camera: CameraView): Promise<string | un
   } catch {
     // The camera can throw after it wrote the file, and there is then no uri to delete. Its folder is swept now, not at unmount.
     emptyCameraCache();
+    return undefined;
+  }
+}
+
+/** `makePhotoUpright` never rejects, but a screen that holds a person's photo does not depend on that. A throw is a failure. */
+async function makeUprightWithoutRejecting(
+  base64: string,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  try {
+    return await makePhotoUpright(base64, signal);
+  } catch {
     return undefined;
   }
 }
