@@ -27,7 +27,7 @@ import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { isScriptedReplyList } from "./anthropicMock";
-import { defaultReply, messageStreamOf } from "./anthropicStream";
+import { defaultReply, messageOf, messageStreamOf } from "./anthropicStream";
 
 import type { ModelRequestBody, ScriptedReply } from "./anthropicMock";
 import type {
@@ -290,8 +290,9 @@ export function startOffMock(port: number): Promise<OffMockServer> {
   const modelScripts = new Map<string, ScriptedReply[]>();
   const modelRequests = new Map<string, ModelRequestBody[]>();
 
-  // Streams the reply the request's marker scripts, or the default reply when no registered marker is in
-  // the body. The function only ever sends streamed requests with an API key.
+  // Answers with the reply the request's marker scripts, or the default reply when no registered marker is in
+  // the body: streamed for the turn loop, and as one JSON message for the calls that do not ask for a stream
+  // (the recipe parse, the food pick and the generation calls, which includes the photo). Both need an API key.
   async function answerMessages(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (apiKeyOf(request) === "") {
       sendModelError(response, 401, "authentication_error", "invalid x-api-key");
@@ -299,13 +300,8 @@ export function startOffMock(port: number): Promise<OffMockServer> {
     }
     const bodyText = await text(request);
     const body: unknown = JSON.parse(bodyText);
-    if (!isRecord(body) || body["stream"] !== true) {
-      sendModelError(
-        response,
-        400,
-        "invalid_request_error",
-        "the mock only answers streamed requests",
-      );
+    if (!isRecord(body)) {
+      sendModelError(response, 400, "invalid_request_error", "the body is not an object");
       return;
     }
     const marker = [...modelScripts.keys()].find((registered) => bodyText.includes(registered));
@@ -322,6 +318,17 @@ export function startOffMock(port: number): Promise<OffMockServer> {
         return;
       }
       reply = scripted;
+    }
+    if (reply.delayMilliseconds !== undefined) {
+      await delay(reply.delayMilliseconds);
+    }
+    if (body["stream"] !== true) {
+      send(
+        response,
+        200,
+        messageOf(reply, index, typeof body["model"] === "string" ? body["model"] : "unknown"),
+      );
+      return;
     }
     response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
     response.end(messageStreamOf(reply, index));

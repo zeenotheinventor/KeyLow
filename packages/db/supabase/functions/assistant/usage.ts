@@ -15,9 +15,15 @@ export type TokenCounts = {
 // writes a conversation's note, and `recipe_parse` the two calls of a recipe import: the one that reads its lines and the
 // one that chooses each line's food from its search hits. `recipe_generate` and `plan_generate` are the one
 // Opus call inside a kitchen tool (ADR 0006, Amendment 6). Every route but the first has no tools and no
-// transport (the table's own check lists all five).
+// transport (the table's own check lists all six). `photo_read` is the two calls of a photo: the image call and
+// the call that chooses each food (ADR 0006, Amendment 9).
 export type UsageRoute =
-  "describe_or_ask" | "compact" | "recipe_parse" | "recipe_generate" | "plan_generate";
+  | "describe_or_ask"
+  | "compact"
+  | "recipe_parse"
+  | "recipe_generate"
+  | "plan_generate"
+  | "photo_read";
 
 export type UsageToRecord = TokenCounts & {
   userId: string;

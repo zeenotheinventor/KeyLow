@@ -561,3 +561,86 @@ Deno.test("the answer is read from the text after the last fallback block only",
     });
   });
 });
+
+// What every existing caller sends today. A generalised request builder must leave this exactly as it is.
+Deno.test("a recipe generation sends the same request body as before the photo call", async () => {
+  await withServices([{ body: message(JSON.stringify(suggestion)) }], async ({ services, api }) => {
+    await services.generate(suggestionRequest);
+
+    const { output_config: outputConfig, ...rest } = api.bodies[0] ?? {};
+    assertEquals(rest, {
+      model: "claude-opus-5-5",
+      max_tokens: 3_000,
+      fallbacks: "default",
+      system: "You propose a recipe.",
+      messages: [{ role: "user", content: suggestionRequest.userContent }],
+    });
+    assertEquals(Object.keys(outputConfig as Record<string, unknown>), ["effort", "format"]);
+    assertEquals((outputConfig as Record<string, unknown>)["effort"], "low");
+  });
+});
+
+const photoRequest = {
+  ...suggestionRequest,
+  route: "photo_read" as const,
+  userContent: "Read this plate.",
+  images: ["QUJD", "REVG"],
+};
+
+Deno.test("images go before the text, as base64 JPEG blocks", async () => {
+  await withServices([{ body: message(JSON.stringify(suggestion)) }], async ({ services, api }) => {
+    await services.generate(photoRequest);
+
+    assertEquals(api.bodies[0]?.["messages"], [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "QUJD" } },
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "REVG" } },
+          { type: "text", text: "Read this plate." },
+        ],
+      },
+    ]);
+  });
+});
+
+Deno.test(
+  "a photo call writes its own route, and uses the model and effort it was given",
+  async () => {
+    await withServices(
+      [{ body: message(JSON.stringify(suggestion), { model: "claude-opus-5-5" }) }],
+      async ({ services, api, usage }) => {
+        await services.generate({ ...photoRequest, effort: "medium" });
+
+        assertEquals(usage[0]?.route, "photo_read");
+        const outputConfig = api.bodies[0]?.["output_config"] as Record<string, unknown>;
+        assertEquals(outputConfig["effort"], "medium");
+      },
+    );
+  },
+);
+
+Deno.test("Haiku 5.5 gets no fallbacks key and no fallback beta header", async () => {
+  await withServices(
+    [{ body: message(JSON.stringify(suggestion), { model: "claude-haiku-5-5" }) }],
+    async ({ services, api }) => {
+      await services.generate({ ...photoRequest, model: "claude-haiku-5-5" });
+
+      assertEquals(api.bodies[0]?.["model"], "claude-haiku-5-5");
+      assertFalse("fallbacks" in (api.bodies[0] ?? {}));
+      assertFalse((api.headers[0]?.get("anthropic-beta") ?? "").includes("server-side-fallback"));
+    },
+  );
+});
+
+Deno.test("Opus 5.5 gets the fallbacks and the beta header on a photo call", async () => {
+  await withServices([{ body: message(JSON.stringify(suggestion)) }], async ({ services, api }) => {
+    await services.generate({ ...photoRequest, model: "claude-opus-5-5" });
+
+    assertEquals(api.bodies[0]?.["fallbacks"], "default");
+    assertStringIncludes(
+      api.headers[0]?.get("anthropic-beta") ?? "",
+      "server-side-fallback-2026-07-01",
+    );
+  });
+});

@@ -270,10 +270,13 @@ export type RecipeParseFailure = "not_configured" | "refused" | "cut_off" | "unr
 export type RecipeParseOutcome =
   { ok: true; recipe: ParsedRecipe } | { ok: false; code: RecipeParseFailure };
 
+/** The routes whose calls the food pick records: the recipe import, and a photo (ADR 0006, Amendment 9). */
+export type FoodPickRoute = "recipe_parse" | "photo_read";
+
 export type RecipeParseUsage = {
   userId: string;
   turnId: string;
-  route: "recipe_parse";
+  route: FoodPickRoute;
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -363,20 +366,25 @@ function readPicks(lines: readonly FoodPickLine[], message: Anthropic.Message): 
     : { ok: false, code: "unreadable" };
 }
 
-export function createRecipeImportServices(
-  dependencies: RecipeImportDependencies,
-): RecipeImportServices {
-  // One call, once, with no retry. A call that was made is a call that was paid for, whether or not it answered,
-  // so its usage row is written either way.
-  async function callOnce(
+export type FoodPickDependencies = {
+  route: FoodPickRoute;
+  readEnv(name: string): string | undefined;
+  recordUsage(call: RecipeParseUsage): Promise<void>;
+  report: ReportError;
+};
+
+// One call, once, with no retry. A call that was made is a call that was paid for, whether or not it answered,
+// so its usage row is written either way, under the route the caller names.
+function createCaller({ route, readEnv, recordUsage, report }: FoodPickDependencies) {
+  return async function callOnce(
     request: Anthropic.MessageCreateParamsNonStreaming,
     { userId, turnId, timeoutMilliseconds }: CallOptions,
   ): Promise<{ ok: true; message: Anthropic.Message } | { ok: false; code: RecipeParseFailure }> {
-    const apiKey = dependencies.readEnv("ANTHROPIC_API_KEY");
+    const apiKey = readEnv("ANTHROPIC_API_KEY");
     if (apiKey === undefined || apiKey.trim() === "") {
       return { ok: false, code: "not_configured" };
     }
-    const baseURL = dependencies.readEnv("ANTHROPIC_BASE_URL");
+    const baseURL = readEnv("ANTHROPIC_BASE_URL");
     const client = new Anthropic({
       apiKey,
       ...(baseURL === undefined || baseURL === "" ? {} : { baseURL }),
@@ -396,38 +404,49 @@ export function createRecipeImportServices(
     } catch (caught) {
       failure = caught;
     }
-    await dependencies
-      .recordUsage({
-        userId,
-        turnId,
-        route: "recipe_parse",
-        model: RECIPE_PARSE_MODEL,
-        inputTokens: message?.usage.input_tokens ?? 0,
-        outputTokens: message?.usage.output_tokens ?? 0,
-        cacheReadInputTokens: message?.usage.cache_read_input_tokens ?? 0,
-        cacheCreationInputTokens: message?.usage.cache_creation_input_tokens ?? 0,
-        latencyMilliseconds: Math.round(performance.now() - startedAt),
-        stopReason: message?.stop_reason ?? null,
-      })
-      .catch((recordFailure: unknown) =>
-        dependencies.report("mcp", "internal_error", recordFailure),
-      );
+    await recordUsage({
+      userId,
+      turnId,
+      route,
+      model: RECIPE_PARSE_MODEL,
+      inputTokens: message?.usage.input_tokens ?? 0,
+      outputTokens: message?.usage.output_tokens ?? 0,
+      cacheReadInputTokens: message?.usage.cache_read_input_tokens ?? 0,
+      cacheCreationInputTokens: message?.usage.cache_creation_input_tokens ?? 0,
+      latencyMilliseconds: Math.round(performance.now() - startedAt),
+      stopReason: message?.stop_reason ?? null,
+    }).catch((recordFailure: unknown) => report("mcp", "internal_error", recordFailure));
     if (message === null) {
-      dependencies.report("mcp", "upstream_error", failure);
+      report("mcp", "upstream_error", failure);
       return { ok: false, code: "failed" };
     }
     return { ok: true, message };
-  }
+  };
+}
 
+/** The food choice shared by the recipe import and a photo: same prompt, same model, same position answer. */
+export function createFoodPickService(
+  dependencies: FoodPickDependencies,
+): Pick<RecipeImportServices, "pickFoods"> {
+  const callOnce = createCaller(dependencies);
+  return {
+    async pickFoods(lines, options) {
+      const called = await callOnce(pickRequestOf(lines, options.userId), options);
+      return called.ok ? readPicks(lines, called.message) : called;
+    },
+  };
+}
+
+export function createRecipeImportServices(
+  dependencies: RecipeImportDependencies,
+): RecipeImportServices {
+  const callOnce = createCaller({ ...dependencies, route: "recipe_parse" });
   return {
     fetchPage: dependencies.fetchPage,
     async parse(input, options) {
       const called = await callOnce(parseRequestOf(input), options);
       return called.ok ? readReply(input, called.message) : called;
     },
-    async pickFoods(lines, options) {
-      const called = await callOnce(pickRequestOf(lines, options.userId), options);
-      return called.ok ? readPicks(lines, called.message) : called;
-    },
+    ...createFoodPickService({ ...dependencies, route: "recipe_parse" }),
   };
 }
