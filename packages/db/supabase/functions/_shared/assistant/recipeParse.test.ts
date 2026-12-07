@@ -1,6 +1,11 @@
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
 
-import { createRecipeImportServices, parseRequestOf, pickRequestOf } from "./recipeParse.ts";
+import {
+  createFoodPickService,
+  createRecipeImportServices,
+  parseRequestOf,
+  pickRequestOf,
+} from "./recipeParse.ts";
 
 import type { ParsedRecipe, RecipeParseUsage } from "./recipeParse.ts";
 
@@ -708,3 +713,37 @@ Deno.test("no line, candidate or reply of a pick is reported", async () => {
     assertFalse(JSON.stringify(reported.map(String)).includes("Potato"));
   });
 });
+
+Deno.test(
+  "a food pick service made for the photo route chooses the same way and records route photo_read",
+  async () => {
+    const api = await startMessagesApi([{ body: pickReply(picksOf(1, null)) }]);
+    const usage: RecipeParseUsage[] = [];
+    try {
+      const service = createFoodPickService({
+        route: "photo_read",
+        readEnv: (name) =>
+          ({ ANTHROPIC_API_KEY: "key-sentinel-1", ANTHROPIC_BASE_URL: api.baseUrl })[name],
+        recordUsage: (call) => {
+          usage.push(call);
+          return Promise.resolve();
+        },
+        report: () => {},
+      });
+
+      const outcome = await service.pickFoods(pickLines, {
+        userId,
+        turnId,
+        timeoutMilliseconds: 5000,
+      });
+
+      assertEquals(outcome, { ok: true, picks: picksOf(1, null) });
+      assertEquals(api.bodies[0]?.["model"], "claude-haiku-5-5");
+      assertEquals(api.bodies[0]?.["system"], pickRequestOf(pickLines).system);
+      assertEquals(usage.length, 1);
+      assertEquals(usage[0]?.route, "photo_read");
+    } finally {
+      await api.shutdown();
+    }
+  },
+);

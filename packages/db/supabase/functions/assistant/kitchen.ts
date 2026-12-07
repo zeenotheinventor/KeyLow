@@ -60,13 +60,6 @@ export function isKitchenRequest(text: string, entry: KitchenEntry | null | unde
   return kitchenPhrases.some((phrase) => phrase.test(plain));
 }
 
-// The function secret `ASSISTANT_KITCHEN`. Unset, empty or anything but 1 or true is off, so a typo never
-// surfaces tools whose cards have not reached phones.
-export function isKitchenSwitchOn(value: string | undefined): boolean {
-  const word = value?.trim().toLowerCase();
-  return word === "1" || word === "true";
-}
-
 // The short chat rules that arrive with the tools. They are stored with the message, so a change here
 // reaches new conversations only and never edits one that has the old text.
 export const KITCHEN_RULES = [
