@@ -1,4 +1,8 @@
-import { PHOTO_MAX_BYTES, photoFeaturesSchema, photoReadResultSchema } from "@keylow/core";
+import {
+  PHOTO_MAX_BASE64_CHARACTERS,
+  photoFeaturesSchema,
+  photoReadResultSchema,
+} from "@keylow/core";
 import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
 import type { Database } from "../database.types";
@@ -14,18 +18,6 @@ export type PhotoReadOutcome = PhotoReadResult | { kind: "cancelled" } | { kind:
 
 const FAILED: PhotoReadOutcome = { kind: "failed" };
 const CANCELLED: PhotoReadOutcome = { kind: "cancelled" };
-
-const BASE64_BYTES_PER_FOUR_CHARACTERS = 3;
-const BASE64_CHARACTERS_PER_GROUP = 4;
-
-/** The bytes a base64 string decodes to, worked out from its length and padding without decoding it. */
-function decodedByteLength(base64: string): number {
-  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
-  return (
-    Math.floor((base64.length * BASE64_BYTES_PER_FOUR_CHARACTERS) / BASE64_CHARACTERS_PER_GROUP) -
-    padding
-  );
-}
 
 /** What this file reads of the response of a refused call. React Native's `Response` is not `instanceof Response`, so it is recognised by what it can do. */
 type RefusalResponse = { status: number; json: () => Promise<unknown> };
@@ -96,7 +88,7 @@ export async function readPhoto(
   base64: string,
   signal?: AbortSignal,
 ): Promise<PhotoReadOutcome> {
-  if (decodedByteLength(base64) > PHOTO_MAX_BYTES) {
+  if (base64.length > PHOTO_MAX_BASE64_CHARACTERS) {
     return { kind: "too_large" };
   }
   if (signal?.aborted) {

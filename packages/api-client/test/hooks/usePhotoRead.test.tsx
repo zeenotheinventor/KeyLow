@@ -1,4 +1,5 @@
 import { PHOTO_MAX_BYTES } from "@keylow/core";
+import { createClient } from "@supabase/supabase-js";
 import { dehydrate, onlineManager } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
@@ -20,6 +21,7 @@ import {
 import { AUTH_USER_URL, SIGNED_IN_USER_ID, signInAs } from "../support/postgrest";
 import { createWrapper } from "../support/wrapper";
 
+import type { Database } from "../../src/database.types";
 import type { PhotoClientOutcome, PhotoReadResult } from "@keylow/core";
 
 const server = setupServer();
@@ -291,6 +293,113 @@ describe("usePhotoRead", () => {
   });
 
   describe("cancelling", () => {
+    it("should keep a retake reading while the cancelled request settles late", async () => {
+      const received = [deferred<null>(), deferred<null>()];
+      const answers = [deferred<Response>(), deferred<Response>()];
+      let requestCount = 0;
+      server.use(
+        http.post(PHOTO_URL, () => {
+          const index = requestCount;
+          requestCount += 1;
+          received[index]?.resolve(null);
+          return answers[index]?.promise ?? HttpResponse.json({ kind: "failed" });
+        }),
+      );
+      const { result } = await renderPhotoRead();
+      const controller = new AbortController();
+
+      let first: Promise<PhotoClientOutcome> | undefined;
+      act(() => {
+        first = result.current.read(TEST_PHOTO, { signal: controller.signal });
+      });
+      await received[0]?.promise;
+      let retake: Promise<PhotoClientOutcome> | undefined;
+      act(() => {
+        controller.abort();
+        retake = result.current.read(OTHER_TEST_PHOTO);
+      });
+      await received[1]?.promise;
+      await expect(first).resolves.toEqual({ kind: "cancelled" });
+
+      await act(async () => {
+        answers[0]?.resolve(HttpResponse.json({ kind: "no_food" }));
+        await new Promise((settle) => setTimeout(settle, 50));
+      });
+
+      expect(result.current.isReading).toBe(true);
+      let joined: Promise<PhotoClientOutcome> | undefined;
+      act(() => {
+        joined = result.current.read(TEST_PHOTO);
+      });
+      expect(joined).toBe(retake);
+      expect(requestCount).toBe(2);
+
+      await act(async () => {
+        answers[1]?.resolve(HttpResponse.json({ kind: "unclear" }));
+        await retake;
+      });
+
+      await expect(retake).resolves.toEqual({ kind: "unclear" });
+      expect(result.current.isReading).toBe(false);
+    });
+
+    it("should resolve cancelled at once when the fetch ignores the signal and never settles", async () => {
+      const lateAnswers = [deferred<Response>()];
+      let fetchCount = 0;
+      const client = createClient<Database>("http://127.0.0.1:54321", "test-anon-key", {
+        auth: { storageKey: `test-${crypto.randomUUID()}` },
+        global: {
+          fetch: () => {
+            fetchCount += 1;
+            return fetchCount === 1
+              ? (lateAnswers[0]?.promise ?? new Promise<Response>(() => undefined))
+              : Promise.resolve(HttpResponse.json({ kind: "no_food" }));
+          },
+        },
+      });
+      const { wrapper } = createWrapper(client, { functionsUrl: FUNCTIONS_URL });
+      const { result } = renderHook(() => usePhotoRead(), { wrapper });
+      const controller = new AbortController();
+
+      let cancelled: Promise<PhotoClientOutcome> | undefined;
+      act(() => {
+        cancelled = result.current.read(TEST_PHOTO, { signal: controller.signal });
+      });
+      expect(result.current.isReading).toBe(true);
+      act(() => {
+        controller.abort();
+      });
+
+      await expect(cancelled).resolves.toEqual({ kind: "cancelled" });
+      expect(result.current.isReading).toBe(false);
+
+      let retake: Promise<PhotoClientOutcome> | undefined;
+      act(() => {
+        retake = result.current.read(OTHER_TEST_PHOTO);
+      });
+      await act(async () => {
+        lateAnswers[0]?.resolve(HttpResponse.json({ kind: "unclear" }));
+        await retake;
+      });
+      await expect(retake).resolves.toEqual({ kind: "no_food" });
+      expect(result.current.isReading).toBe(false);
+    });
+
+    it("should return cancelled for an aborted signal, whatever else is wrong", async () => {
+      answerWith({ kind: "no_food" });
+      const { result } = await renderPhotoRead();
+
+      onlineManager.setOnline(false);
+      await expect(
+        act(() => result.current.read(TEST_PHOTO, { signal: AbortSignal.abort() })),
+      ).resolves.toEqual({ kind: "cancelled" });
+      onlineManager.setOnline(true);
+      await expect(
+        act(() => result.current.read(base64OfSize(1_500_001), { signal: AbortSignal.abort() })),
+      ).resolves.toEqual({ kind: "cancelled" });
+      expect(photoRequests).toHaveLength(0);
+    });
+
     it("should resolve cancelled, abort the request, and send a new request for the next read", async () => {
       const received = deferred<AbortSignal>();
       let requestCount = 0;

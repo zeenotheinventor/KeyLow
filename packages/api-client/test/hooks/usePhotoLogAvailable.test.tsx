@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   PHOTO_FEATURES_STALE_MS,
@@ -134,6 +134,34 @@ describe("usePhotoLogAvailable", () => {
       expect(featureRequests).toHaveLength(1);
     });
     expect(featureRequests[0]?.headers.get("authorization")).toMatch(/^Bearer .+\..+\..+$/);
+  });
+
+  describe("staleness", () => {
+    const MINUTE_MS = 60_000;
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should ask again only once the answer is ten minutes old", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      answerFeatures(() => HttpResponse.json({ photo: true }));
+      const first = await renderAvailable();
+      await waitFor(() => {
+        expect(first.result.current).toBe(true);
+      });
+
+      vi.setSystemTime(Date.now() + 9 * MINUTE_MS);
+      renderHook(() => usePhotoLogAvailable(), { wrapper: first.wrapper });
+      await new Promise((settle) => setTimeout(settle, 50));
+      expect(featureRequests).toHaveLength(1);
+
+      vi.setSystemTime(Date.now() + 2 * MINUTE_MS);
+      renderHook(() => usePhotoLogAvailable(), { wrapper: first.wrapper });
+      await waitFor(() => {
+        expect(featureRequests).toHaveLength(2);
+      });
+    });
   });
 
   it("should not ask again while the answer is under ten minutes old", async () => {

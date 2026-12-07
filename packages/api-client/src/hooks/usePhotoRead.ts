@@ -31,6 +31,19 @@ async function readOutcome(
   }
 }
 
+/** Resolves to `cancelled` when the signal aborts, and never otherwise. */
+function cancelledWhenAborted(signal: AbortSignal): Promise<PhotoClientOutcome> {
+  return new Promise((resolve) => {
+    signal.addEventListener(
+      "abort",
+      () => {
+        resolve(CANCELLED);
+      },
+      { once: true },
+    );
+  });
+}
+
 export type PhotoReadOptions = {
   /** Aborting it stops the request, resolves that `read` to `cancelled` and frees the hook for a retake. */
   signal?: AbortSignal | undefined;
@@ -44,8 +57,10 @@ export type PhotoReadOptions = {
  * that is not a result of the contract) or `cancelled`. The screen chooses the words.
  *
  * One photo is one turn. A `read` while another is pending gets the pending promise and starts no request,
- * whatever photo it is given. Aborting the `signal` of the pending read stops its request, resolves it to
- * `cancelled` and frees the hook at once, so a retake sends a new request and can never be given the
+ * whatever photo it is given, and ignores its own `signal`: a screen uses one hook instance and one
+ * `AbortController` per photo. A signal that is already aborted always gives `cancelled`, before any other
+ * check. Aborting the `signal` of the pending read stops its request, resolves it to
+ * `cancelled` at once (even if the request ignores the signal) and frees the hook, so a retake sends a new request and can never be given the
  * cancelled photo's answer. A `consent_needed` notice marks the assistant status stale, so the consent
  * screen reads the current state.
  *
@@ -64,18 +79,25 @@ export function usePhotoRead() {
       if (pending.current !== null) {
         return pending.current;
       }
+      const { signal } = options;
+      if (signal?.aborted === true) {
+        return Promise.resolve(CANCELLED);
+      }
       if (!onlineManager.isOnline()) {
         return Promise.resolve(OFFLINE);
       }
 
-      const { signal } = options;
       const release = () => {
         if (pending.current === flight) {
           pending.current = null;
           setIsReading(false);
         }
       };
-      const flight: Promise<PhotoClientOutcome> = readOutcome(client, base64, signal)
+      const answer = readOutcome(client, base64, signal);
+      // The abort answers for the read whatever the request does, so a fetch that ignores the signal cannot hold it.
+      const flight: Promise<PhotoClientOutcome> = (
+        signal === undefined ? answer : Promise.race([answer, cancelledWhenAborted(signal)])
+      )
         .then((outcome) => {
           if (outcome.kind === "notice" && outcome.notice.code === "consent_needed") {
             void queryClient.invalidateQueries({ queryKey: keys.assistant.status });

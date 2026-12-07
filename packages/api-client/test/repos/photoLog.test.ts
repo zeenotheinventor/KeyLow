@@ -160,6 +160,16 @@ describe("readPhoto", () => {
       expect(photoRequests).toHaveLength(0);
     });
 
+    it("should return too_large for 1,500,001 bytes written without padding", async () => {
+      answerPhoto(() => HttpResponse.json({ kind: "no_food" }));
+
+      const unpadded = base64OfSize(1_500_001).replace(/=+$/, "");
+      const outcome = await readPhoto(createTestClient(), unpadded);
+
+      expect(outcome).toEqual({ kind: "too_large" });
+      expect(photoRequests).toHaveLength(0);
+    });
+
     it("should count an unpadded string by its length, not by its padding", async () => {
       answerPhoto(() => HttpResponse.json({ kind: "no_food" }));
 
