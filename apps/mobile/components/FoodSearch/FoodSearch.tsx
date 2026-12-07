@@ -14,7 +14,7 @@ import { LogPlateButton } from "./LogPlateButton";
 import { LogPlateStrip } from "./LogPlateStrip";
 import { LogSearchResults } from "./LogSearchResults";
 import { OwnFoodResults } from "./OwnFoodResults";
-import { PlateSheet, PlateSheetChip } from "./PlateSheet";
+import { PlateOpensAfterPhoto, PlateSheet, PlateSheetChip } from "./PlateSheet";
 import { ScrollingResults } from "./ScrollingResults";
 import { SearchResults } from "./SearchResults";
 import { IconButton, SearchField, SheetHeader } from "../ui";
@@ -137,7 +137,15 @@ export function FoodSearch(props: FoodSearchProps) {
         onChangeText={setQuery}
       />
       {logging === undefined ? null : (
-        <PlateSheet context={logging.context} open={isPlateOpen} onClose={closePlate} />
+        <>
+          <PlateOpensAfterPhoto onOpen={openPlate} />
+          <PlateSheet
+            context={logging.context}
+            open={isPlateOpen}
+            onClose={closePlate}
+            onSearch={setQuery}
+          />
+        </>
       )}
     </View>
   );

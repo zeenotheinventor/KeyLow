@@ -8,4 +8,9 @@ export const storyStates = [
   "Failed",
   "TooLarge",
   "Offline",
+  "DayLimit",
+  "Resting",
+  "SwitchedOff",
+  "Plus",
+  "ConsentNeeded",
 ];

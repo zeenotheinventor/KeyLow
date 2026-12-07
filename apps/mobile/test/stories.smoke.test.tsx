@@ -47,6 +47,13 @@ jest.mock("@gorhom/bottom-sheet", () =>
     .mockBottomSheet(),
 );
 
+// A story of a container, such as the plate sheet's, reaches the router, and Jest has no navigator. The router
+// stand-in that the screens' own tests use answers in its place.
+jest.mock(
+  "expo-router",
+  () => jest.requireActual<{ mockExpoRouter: unknown }>("./support/expoRouterMock").mockExpoRouter,
+);
+
 const componentsDirectory = path.join(__dirname, "..", "components");
 const storyFilePattern = /\.stories\.(ts|tsx)$/;
 

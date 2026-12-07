@@ -1,6 +1,8 @@
+import { describePhotoNotice } from "@keylow/core";
 import { View } from "react-native";
 
 import { PhotoCaptureView } from "./PhotoCaptureView";
+import { ConsentNeeded as ConsentNeededView } from "../ConsentNeeded";
 
 import type { Meta, StoryObj } from "@storybook/react-native";
 
@@ -65,3 +67,58 @@ export const TooLarge: Story = { args: { screen: "too_large" } };
 
 // `photo.result · offline`: the two lines.
 export const Offline: Story = { args: { screen: "offline" } };
+
+// The four boards that speak for the assistant use its own words, with a made-up time and a made-up date. July's
+// midnight in UTC is 1 am in London, so the day limit reads "1 am".
+const storyTimeZone = "Europe/London";
+
+// `photo.result · day-limit`: Search instead is the main and only button.
+export const DayLimit: Story = {
+  args: {
+    screen: "day_limit",
+    assistantWords: describePhotoNotice(
+      { screen: "day_limit", resetsAt: "2026-07-09T00:00:00Z" },
+      storyTimeZone,
+    ),
+  },
+};
+
+// `photo.result · resting`
+export const Resting: Story = {
+  args: {
+    screen: "resting",
+    assistantWords: describePhotoNotice(
+      { screen: "resting", resumesOn: "2027-01-01" },
+      storyTimeZone,
+    ),
+  },
+};
+
+// `photo.result · switched-off`
+export const SwitchedOff: Story = {
+  args: {
+    screen: "switched_off",
+    assistantWords: describePhotoNotice({ screen: "switched_off" }, storyTimeZone),
+  },
+};
+
+// Plus has no board of its own: it is drawn like switched off, with the assistant's own words for it.
+export const Plus: Story = {
+  args: {
+    screen: "plus",
+    assistantWords: describePhotoNotice({ screen: "plus" }, storyTimeZone),
+  },
+};
+
+// `photo.result · consent-needed`: the lead line over the assistant's own consent card. The board draws the card
+// only, with nothing saved, so it makes no call. Turn on and Not now do nothing here. The card is drawn by the
+// story and not passed as an arg, because a React element is not something the Storybook panel can edit.
+export const ConsentNeeded: Story = {
+  args: { screen: "consent_needed" },
+  render: (args) => (
+    <PhotoCaptureView
+      {...args}
+      consent={<ConsentNeededView isOnline isTurningOn={false} onNotNow={noop} onTurnOn={noop} />}
+    />
+  ),
+};
