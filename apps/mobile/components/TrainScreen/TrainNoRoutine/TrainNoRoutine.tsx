@@ -1,4 +1,4 @@
-import { TRAIN_NO_ROUTINE } from "@keylow/core/copy";
+import { GOAL_ROUTINE_ACTIONS, TRAIN_GOAL_NO_ROUTINE, TRAIN_NO_ROUTINE } from "@keylow/core/copy";
 import { View } from "react-native";
 
 import { Button, Card, Text } from "../../ui";
@@ -9,15 +9,20 @@ import type { TrainNoRoutineProps } from "./types";
 /**
  * The card for a person who has trained but has no active routine, as the no routine board draws it: a
  * calendar tile beside the title, a sentence, and the two ways forward side by side. A button is drawn only
- * when its handler is given, so none is a dead control.
+ * when its handler is given, so none is a dead control. With a stored goal (`onBuild`) Build my routine joins
+ * as the main button and the three sit one to a line, as `train.no-routine · goal-set` draws them.
  */
 export function TrainNoRoutine({
   onCreateRoutine,
   onLogSession,
   isLogDisabled,
   isStarting = false,
+  onBuild,
+  buildState = "ready",
 }: TrainNoRoutineProps) {
-  const hasActions = onCreateRoutine !== undefined || onLogSession !== undefined;
+  const hasActions =
+    onBuild !== undefined || onCreateRoutine !== undefined || onLogSession !== undefined;
+  const isBuilding = buildState === "building";
 
   return (
     <Card>
@@ -29,7 +34,44 @@ export function TrainNoRoutine({
           </Text>
         </View>
         <Text tone="secondary">{TRAIN_NO_ROUTINE.body}</Text>
-        {hasActions ? (
+        {onBuild !== undefined ? (
+          <View className="mt-2 gap-2">
+            <Button
+              accessibilityLabel={
+                isBuilding
+                  ? TRAIN_GOAL_NO_ROUTINE.buildingName
+                  : GOAL_ROUTINE_ACTIONS.buildMyRoutine
+              }
+              disabled={buildState === "offline"}
+              fullWidth
+              loading={isBuilding}
+              onPress={onBuild}
+            >
+              {GOAL_ROUTINE_ACTIONS.buildMyRoutine}
+            </Button>
+            {buildState === "offline" ? (
+              <Text className="text-center" tone="secondary" variant="caption">
+                {TRAIN_GOAL_NO_ROUTINE.offlineLine}
+              </Text>
+            ) : null}
+            {onCreateRoutine === undefined ? null : (
+              <Button disabled={isBuilding} fullWidth variant="secondary" onPress={onCreateRoutine}>
+                {TRAIN_NO_ROUTINE.createAction}
+              </Button>
+            )}
+            {onLogSession === undefined ? null : (
+              <Button
+                disabled={isLogDisabled || isBuilding}
+                fullWidth
+                loading={isStarting}
+                variant="secondary"
+                onPress={onLogSession}
+              >
+                {TRAIN_NO_ROUTINE.logAction}
+              </Button>
+            )}
+          </View>
+        ) : hasActions ? (
           <View className="mt-2 flex-row gap-2">
             {onCreateRoutine === undefined ? null : (
               <Button className="flex-1" onPress={onCreateRoutine}>

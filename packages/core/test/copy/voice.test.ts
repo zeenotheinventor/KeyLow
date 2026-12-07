@@ -37,6 +37,12 @@ const personsOwnStatements = [
   copy.DELETE_ACCOUNT_COPY.exportRow.title,
   copy.DELETE_ACCOUNT_COPY.buttons.keep,
   copy.DELETE_ACCOUNT_COPY.dialog.cancelLabel,
+  // The four first person buttons of the goal to routine canvas are the person's own words on a button, as
+  // drawn and approved by Zee on 2026-12-05 (KEY-1142, choices 2 and 7, "the strings are as drawn").
+  copy.GOAL_SUMMARY_BUILD.saveAndBuildAction,
+  copy.GOAL_ROUTINE_ACTIONS.buildMyRoutine,
+  copy.GOAL_ROUTINE_ACTIONS.changeMyAnswers,
+  copy.GOAL_ROUTINE_ACTIONS.createMyOwnRoutine,
   // The web's downloaded footer sends the person back to the page by its name.
   copy.ACCOUNT_EXPORT_WEB_COPY.saved.footer,
   // The Privacy Policy names the row by its label.

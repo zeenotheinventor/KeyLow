@@ -1,5 +1,5 @@
 import { themes } from "@keylow/tokens";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { setUpTests } from "react-native-reanimated";
 
 import { AssistantActionCard } from "../../components/ui";
@@ -46,6 +46,15 @@ async function renderCard(
 // with, as the badge's own tests do. The tile icon is 20 points high too, so the pill's radius tells them apart.
 const badgesDrawn = (style: Record<string, unknown> = {}) =>
   viewsDrawn({ height: 20, borderRadius: 999, ...style });
+
+// The listitem at a position, failing loudly when the screen drew fewer lines than the test expects.
+const lineAt = (lines: ReturnType<typeof screen.getAllByRole>, index: number) => {
+  const line = lines[index];
+  if (line === undefined) {
+    throw new Error(`No line at position ${index}`);
+  }
+  return line;
+};
 
 describe("AssistantActionCard", () => {
   let kitStyles: string;
@@ -587,6 +596,168 @@ describe("AssistantActionCard", () => {
 
       expect(pathsDrawn(chevronUpPath)).toHaveLength(1);
       expect(pathsDrawn(chevronDownPath)).toHaveLength(2);
+    });
+  });
+
+  describe("the open day layout", () => {
+    const upperDay = {
+      name: "Monday · Upper",
+      summary: "2 exercises · 6 sets · about 20 min",
+      exercises: [
+        { name: "Dumbbell Bench Press", detail: "3 × 8 to 10 · RIR 2" },
+        { name: "Side Lateral Raise", detail: "3 × 12 to 15 · RIR 1" },
+      ],
+    };
+    const lowerDay = {
+      name: "Wednesday · Lower",
+      summary: "1 exercise · 3 sets · about 10 min",
+      exercises: [{ name: "Barbell Squat", detail: "3 × 8 to 10 · RIR 2" }],
+    };
+    const openDays = [upperDay, lowerDay];
+
+    it("should draw every day's exercises on arrival, with no day to press", async () => {
+      await renderCard({ days: openDays, dayLayout: "open" });
+
+      expect(screen.getByText("Dumbbell Bench Press")).toBeOnTheScreen();
+      expect(screen.getByText("Side Lateral Raise")).toBeOnTheScreen();
+      expect(screen.getByText("Barbell Squat")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: /Monday/ })).not.toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: /Wednesday/ })).not.toBeOnTheScreen();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("should draw each day's name as a heading with its summary under it", async () => {
+      await renderCard({ days: openDays, dayLayout: "open" });
+
+      expect(screen.getByRole("heading", { name: "Monday · Upper" })).toBeOnTheScreen();
+      expect(screen.getByRole("heading", { name: "Wednesday · Lower" })).toBeOnTheScreen();
+      expect(screen.getByText("2 exercises · 6 sets · about 20 min")).toBeOnTheScreen();
+      expect(screen.getByText("1 exercise · 3 sets · about 10 min")).toBeOnTheScreen();
+    });
+
+    it("should draw each exercise on one line, the name then its target at the end", async () => {
+      await renderCard({ days: openDays, dayLayout: "open" });
+
+      const lines = screen.getAllByRole("listitem");
+      expect(lines).toHaveLength(3);
+      expect(lines[0]).toHaveStyle({ flexDirection: "row", justifyContent: "space-between" });
+      expect(within(lineAt(lines, 0)).getByText("Dumbbell Bench Press")).toBeOnTheScreen();
+      expect(within(lineAt(lines, 0)).getByText("3 × 8 to 10 · RIR 2")).toBeOnTheScreen();
+      expect(within(lineAt(lines, 1)).getByText("Side Lateral Raise")).toBeOnTheScreen();
+      expect(within(lineAt(lines, 1)).getByText("3 × 12 to 15 · RIR 1")).toBeOnTheScreen();
+      expect(within(lineAt(lines, 2)).getByText("Barbell Squat")).toBeOnTheScreen();
+      const words = textsInOrder();
+      expect(words.indexOf("Dumbbell Bench Press")).toBeLessThan(
+        words.indexOf("3 × 8 to 10 · RIR 2"),
+      );
+    });
+
+    it("should let a long name wrap and keep the target whole beside it", async () => {
+      await renderCard({ days: openDays, dayLayout: "open" });
+
+      expect(screen.getByText("Dumbbell Bench Press")).not.toHaveProp("numberOfLines");
+      expect(screen.getByText("Dumbbell Bench Press")).toHaveStyle({ flexShrink: 1 });
+      expect(screen.getAllByText("3 × 8 to 10 · RIR 2")[0]).toHaveStyle({ flexShrink: 0 });
+    });
+
+    it("should draw a line with no target as its name alone", async () => {
+      await renderCard({
+        days: [{ name: "Monday · Upper", summary: "1 exercise", exercises: [{ name: "Row" }] }],
+        dayLayout: "open",
+      });
+
+      expect(within(screen.getByRole("listitem")).getByText("Row")).toBeOnTheScreen();
+    });
+
+    it.each(schemes)("should write the target in muted ink in %s", async (scheme) => {
+      await renderCard({ days: openDays, dayLayout: "open" }, scheme);
+
+      expect(screen.getAllByText("3 × 8 to 10 · RIR 2")[0]).toHaveStyle({
+        color: resolvedColor(scheme, "text-muted"),
+      });
+    });
+
+    it("should keep the Undo and the link working beside the open days", async () => {
+      const user = userEvent.setup();
+      const onUndo = jest.fn();
+      const onLink = jest.fn();
+      await renderCard({
+        days: openDays,
+        dayLayout: "open",
+        undo: { state: "available", label: "Undo", onPress: onUndo },
+        link: { label: "Edit routine", onPress: onLink },
+      });
+
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      await user.press(screen.getByRole("button", { name: "Edit routine" }));
+
+      expect(onUndo).toHaveBeenCalledTimes(1);
+      expect(onLink).toHaveBeenCalledTimes(1);
+    });
+
+    it("should draw the days between the header and the link", async () => {
+      await renderCard({
+        days: [upperDay],
+        dayLayout: "open",
+        subtitle: "Your week plans from it today",
+        link: { label: "Edit routine", onPress: () => undefined },
+      });
+
+      const words = textsInOrder();
+      expect(words.indexOf("Your week plans from it today")).toBeLessThan(
+        words.indexOf("Monday · Upper"),
+      );
+      expect(words.indexOf("Side Lateral Raise")).toBeLessThan(words.indexOf("Edit routine"));
+    });
+  });
+
+  describe("the subtitle's tone", () => {
+    it.each(schemes)("should be muted by default in %s", async (scheme) => {
+      await renderCard({ subtitle: "Your week plans from it today" }, scheme);
+
+      expect(screen.getByText("Your week plans from it today")).toHaveStyle({
+        color: resolvedColor(scheme, "text-muted"),
+      });
+    });
+
+    it.each(schemes)("should be secondary when it is asked for in %s", async (scheme) => {
+      await renderCard(
+        { subtitle: "It has changed since it was built", subtitleTone: "secondary" },
+        scheme,
+      );
+
+      expect(screen.getByText("It has changed since it was built")).toHaveStyle({
+        color: resolvedColor(scheme, "text-secondary"),
+      });
+    });
+  });
+
+  describe("the default day layout", () => {
+    const days = [
+      {
+        name: "Monday · Push",
+        summary: "5 exercises",
+        exercises: [{ name: "Bench", detail: "3 sets" }, { name: "Raise" }],
+      },
+    ];
+
+    it("should draw the same tree with the accordion asked for as with no layout given", async () => {
+      await renderCard({ days, initiallyOpenDay: 0 });
+      const byDefault = JSON.stringify(screen.toJSON());
+      await screen.unmount();
+
+      await renderCard({ days, initiallyOpenDay: 0, dayLayout: "accordion" });
+
+      expect(JSON.stringify(screen.toJSON())).toBe(byDefault);
+    });
+
+    it("should keep a day pressable, closed on arrival and with no heading or list line", async () => {
+      await renderCard({ days });
+
+      expect(screen.getByRole("button", { name: "Monday · Push, 5 exercises" })).toBeOnTheScreen();
+      expect(screen.queryByRole("heading")).not.toBeOnTheScreen();
+      expect(screen.queryByRole("listitem")).not.toBeOnTheScreen();
+      expect(screen.queryByText("Bench")).not.toBeOnTheScreen();
     });
   });
 

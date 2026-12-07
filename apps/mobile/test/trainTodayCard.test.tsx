@@ -99,6 +99,50 @@ describe("the Today card", () => {
   });
 
   describe("planned", () => {
+    describe("the line beside the day name at a larger text size", () => {
+      // The tightest pair of the boards: it measured 319 of 326 points at the default size. A jest test cannot
+      // measure a layout, so this holds the two rules that let the line wrap in place of clipping, and a device
+      // shows the wrap at the largest text size.
+      const fullBody: TodayCardWithSession = {
+        kind: "planned",
+        routineName: "Push pull legs and full body",
+        dayName: "Full body",
+        dayNumber: 7,
+        dayCount: 7,
+        exerciseCount: 6,
+        setCount: 18,
+        estimatedMinutes: 55,
+      };
+
+      it("should let the routine line shrink and wrap beside the day name", async () => {
+        await renderCard(fullBody, thursday);
+
+        expect(screen.getByText("Push pull legs and full body · day 7 of 7")).toHaveStyle({
+          flexShrink: 1,
+          minWidth: 0,
+        });
+      });
+
+      it("should let the row wrap, so a line that does not fit beside the name goes under it", async () => {
+        await renderCard(fullBody, thursday);
+
+        // The row has no role or name of its own, so it is reached through the day name it holds.
+        expect(screen.getByRole("heading", { name: "Full body" }).parent).toHaveStyle({
+          flexDirection: "row",
+          flexWrap: "wrap",
+        });
+      });
+
+      it("should let the day name shrink and wrap too", async () => {
+        await renderCard(fullBody, thursday);
+
+        expect(screen.getByRole("heading", { name: "Full body" })).toHaveStyle({
+          flexShrink: 1,
+          minWidth: 0,
+        });
+      });
+    });
+
     it("should show the date, the day, its place in the routine and what it holds", async () => {
       await renderCard(planned, thursday);
 

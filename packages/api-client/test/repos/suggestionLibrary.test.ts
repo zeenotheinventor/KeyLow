@@ -39,9 +39,10 @@ const pagesAsked = (reads: URL[]) =>
   reads.map((url) => [url.searchParams.get("offset"), url.searchParams.get("limit")]);
 
 describe("listSuggestionLibrary", () => {
-  it("should give each exercise as the suggestion reads it: id, name, equipment, mechanic and its muscle map", async () => {
+  it("should give each exercise as the suggestion reads it: id, name, source_ref, equipment, mechanic and its muscle map", async () => {
     const row = libraryRow({
       name: "Cable lateral raise",
+      source_ref: "Cable_Lateral_Raise",
       equipment: "cable",
       mechanic: "isolation",
       exercise_muscles: [
@@ -57,6 +58,7 @@ describe("listSuggestionLibrary", () => {
       {
         id: row.id,
         name: "Cable lateral raise",
+        source_ref: "Cable_Lateral_Raise",
         equipment: "cable",
         mechanic: "isolation",
         muscles: [
@@ -67,13 +69,22 @@ describe("listSuggestionLibrary", () => {
     ]);
   });
 
+  it("should leave source_ref out for a user's own exercise, which has none", async () => {
+    installLibraryFake(server, [libraryRow({ source_ref: null })]);
+
+    const [exercise] = await listSuggestionLibrary(createTestClient(), { equipment: ["dumbbell"] });
+
+    expect(exercise).toBeDefined();
+    expect(exercise).not.toHaveProperty("source_ref");
+  });
+
   it("should select only the columns the suggestion reads, with the muscle map embedded", async () => {
     const fake = installLibraryFake(server);
 
     await listSuggestionLibrary(createTestClient(), { equipment: ["cable"] });
 
     expect(fake.reads[0]?.searchParams.get("select")).toBe(
-      "id,name,equipment,mechanic,exercise_muscles(muscle_id,role,weight)",
+      "id,name,source_ref,equipment,mechanic,exercise_muscles(muscle_id,role,weight)",
     );
   });
 

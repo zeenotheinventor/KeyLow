@@ -347,8 +347,9 @@ export {
   useRestoreRoutine,
   useSaveRoutine,
   useSetActiveRoutine,
+  useBuildRoutineFromGoal,
 } from "./hooks";
-export type { RoutineNotices } from "./hooks";
+export type { BuildOutcome, RoutineNotices, UndoCheck, UndoOutcome } from "./hooks";
 export type { UseRoutinesOptions, UseTrendSetsOptions } from "./hooks";
 export type {
   ExerciseChartData,
@@ -360,9 +361,12 @@ export type {
   RoutineProgressExercise,
   RoutineProgressState,
 } from "./hooks";
-export { RoutineRuleError } from "./errors";
-export type { RoutineRule } from "./errors";
+export { RoutineBuildError, RoutineRuleError } from "./errors";
+export type { RoutineBuildStep, RoutineRule } from "./errors";
 export {
+  buildRoutineFromGoal,
+  checkUndoRoutineFromGoal,
+  undoRoutineFromGoal,
   getRoutine,
   listRoutines,
   saveRoutine,
@@ -370,11 +374,16 @@ export {
   setRoutineArchived,
 } from "./repos";
 export type {
+  BuildFromGoalResult,
   ListRoutinesOptions,
+  RoutineBuilt,
   RoutineDetail,
   RoutineListEntry,
   RoutineRecord,
   RoutineSave,
+  UndoCheckResult,
+  UndoFromGoalResult,
+  UndoUnavailableReason,
 } from "./repos";
 export { useDeleteSession, useFinishSession, useStartSession } from "./hooks";
 export type { FinishSessionInput } from "./hooks";

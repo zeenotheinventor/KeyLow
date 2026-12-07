@@ -19,9 +19,14 @@ export type SuggestGoals = Pick<
   "goal" | "experience" | "equipment" | "session_minutes" | "muscle_priority"
 >;
 
-/** An exercise of the library, with the muscle map the score reads. */
+/**
+ * An exercise of the library, with the muscle map the score reads. `source_ref` is the import key of a
+ * library exercise, the same on every environment, and a user's own exercise has none. Only the week
+ * builder reads it (the staple tiers). A suggestion never does.
+ */
 export type SuggestExercise = Readonly<{
   id: string;
+  source_ref?: string;
   name: string;
   equipment: Equipment;
   mechanic: ExerciseMechanic;

@@ -8,6 +8,7 @@ export const exerciseId = (number: number) =>
 export const exerciseRow = (number: number, overrides: Record<string, unknown> = {}) => ({
   id: exerciseId(number),
   name: `Exercise ${number}`,
+  source_ref: null,
   equipment: "barbell",
   mechanic: "compound",
   source: "free_exercise_db",

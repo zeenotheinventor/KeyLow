@@ -13,6 +13,7 @@ const BARBELL_DEADLIFT_ID = "00000001-0000-4000-8000-000000000016";
 const goldenWeekLibraryRows = goldenWeek.exercises.map((exercise) => ({
   id: exercise.id,
   name: exercise.name,
+  source_ref: null,
   equipment: exercise.equipment,
   mechanic: exercise.mechanic,
   exercise_muscles: exercise.muscles,
@@ -23,6 +24,7 @@ export const goldenLibraryRows = [
   {
     id: BARBELL_DEADLIFT_ID,
     name: "Barbell Deadlift",
+    source_ref: null,
     equipment: "barbell",
     mechanic: "compound",
     exercise_muscles: [

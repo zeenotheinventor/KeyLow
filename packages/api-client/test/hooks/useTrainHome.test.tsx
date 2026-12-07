@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http } from "msw";
 import { setupServer } from "msw/node";
@@ -7,6 +8,7 @@ import { useTrainHome } from "../../src/hooks/useTrainHome";
 import { goldenRoutine, goldenSessions, GOLDEN_TIME_ZONE } from "../support/goldenWeekRows";
 import { REST_URL, postgrestRows } from "../support/postgrest";
 import { openSessionRow } from "../support/training";
+import { trainingGoalsRow } from "../support/trainingGoals";
 import { createWrapper } from "../support/wrapper";
 
 const server = setupServer();
@@ -16,6 +18,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   server.resetHandlers();
+  onlineManager.setOnline(true);
 });
 afterAll(() => {
   server.close();
@@ -33,12 +36,25 @@ function installBackend(data: {
   activeSession?: unknown;
   anySession?: boolean;
   failRoutine?: boolean;
+  /** The current `training_goals` row, or none when left out. */
+  goal?: unknown;
+  failGoal?: boolean;
+  /** Holds the goal read after it has arrived, until this promise settles. */
+  holdGoal?: Promise<void>;
 }) {
   const requests: string[] = [];
   server.use(
     http.get(`${REST_URL}/profiles`, ({ request }) => {
       requests.push("profiles");
       return postgrestRows(request, [{ timezone: GOLDEN_TIME_ZONE }]);
+    }),
+    http.get(`${REST_URL}/training_goals`, async ({ request }) => {
+      requests.push("goals");
+      await data.holdGoal;
+      if (data.failGoal === true) {
+        return postgrestRows(request, [], 500);
+      }
+      return postgrestRows(request, data.goal === undefined ? [] : [data.goal]);
     }),
     http.get(`${REST_URL}/routines`, ({ request }) => {
       requests.push("routines");
@@ -152,6 +168,118 @@ describe("useTrainHome", () => {
     }
     await waitFor(() => {
       expect(result.current.status).toBe("ready");
+    });
+  });
+
+  describe("hasGoal", () => {
+    it("should be true for a stored goal and false for none, once the goal read is back, when there is no routine", async () => {
+      installBackend({ goal: trainingGoalsRow() });
+      const stored = createWrapper();
+      const withGoal = renderHook(() => useTrainHome(settings), { wrapper: stored.wrapper });
+      await waitFor(() => {
+        expect(withGoal.result.current.status).toBe("ready");
+      });
+      expect(withGoal.result.current).toMatchObject({ hasRoutine: false, hasGoal: true });
+
+      server.resetHandlers();
+      installBackend({});
+      const none = createWrapper();
+      const withoutGoal = renderHook(() => useTrainHome(settings), { wrapper: none.wrapper });
+      await waitFor(() => {
+        expect(withoutGoal.result.current.status).toBe("ready");
+      });
+      expect(withoutGoal.result.current).toMatchObject({ hasRoutine: false, hasGoal: false });
+    });
+
+    it("should wait for the goal read with no routine, and not be ready before it is back", async () => {
+      let release: () => void = () => undefined;
+      const holdGoal = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      installBackend({ goal: trainingGoalsRow(), holdGoal });
+      const { wrapper } = createWrapper();
+
+      const { result } = renderHook(() => useTrainHome(settings), { wrapper });
+
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(result.current.status).toBe("loading");
+      release();
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+      expect(result.current).toMatchObject({ hasGoal: true });
+    });
+
+    it("should be an error when the goal read fails with nothing cached and there is no routine", async () => {
+      installBackend({ failGoal: true });
+      const { wrapper } = createWrapper();
+
+      const { result } = renderHook(() => useTrainHome(settings), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("error");
+      });
+    });
+
+    it("should not wait for the goal read when there is a routine, and not ask for it", async () => {
+      let release: () => void = () => undefined;
+      const holdGoal = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const requests = installBackend({
+        routine: goldenRoutine,
+        weekSessions: [monday, tuesday],
+        goal: trainingGoalsRow(),
+        holdGoal,
+      });
+      const { wrapper } = createWrapper();
+
+      const { result } = renderHook(() => useTrainHome(settings), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+      release();
+      expect(result.current).toMatchObject({ hasRoutine: true, hasGoal: false });
+      expect(requests).not.toContain("goals");
+    });
+
+    it("should not be an error for a failed goal read when there is a routine", async () => {
+      installBackend({
+        routine: goldenRoutine,
+        weekSessions: [monday, tuesday],
+        failGoal: true,
+      });
+      const { queryClient, wrapper } = createWrapper();
+      queryClient.setQueryData(["training", "goals"], trainingGoalsRow());
+
+      const { result } = renderHook(() => useTrainHome(settings), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+      expect(result.current).toMatchObject({ hasRoutine: true, hasGoal: true });
+    });
+
+    it("should count a goal read paused offline with nothing cached as no goal, and be ready", async () => {
+      installBackend({});
+      const { queryClient, wrapper } = createWrapper();
+      queryClient.setQueryData(["profiles", "time-zone"], GOLDEN_TIME_ZONE);
+      queryClient.setQueryData(["training", "active-routine"], null);
+      queryClient.setQueryData(["training", "week-sessions", "2026-10-12"], []);
+      queryClient.setQueryData(["training", "active-session"], null);
+      queryClient.setQueryData(["training", "has-logged-session"], false);
+      onlineManager.setOnline(false);
+
+      const { result, unmount } = renderHook(() => useTrainHome(settings), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+      expect(result.current).toMatchObject({ hasRoutine: false, hasGoal: false });
+      // Gone before the connection is back, so a paused read does not wake up inside the next test.
+      unmount();
+      queryClient.clear();
     });
   });
 

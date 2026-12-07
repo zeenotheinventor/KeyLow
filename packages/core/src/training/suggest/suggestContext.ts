@@ -15,7 +15,7 @@ import type { SuggestExercise, SuggestGoals, SuggestionReason, SuggestState } fr
 
 // Scores compare after rounding to 6 decimals, so a tie is a tie. Sets round as `muscleState` rounds them.
 const SCORE_SCALE = 1e6;
-const SETS_SCALE = 1e9;
+export const SETS_SCALE = 1e9;
 
 export const roundedTo = (value: number, scale: number): number =>
   Math.round(value * scale) / scale;
@@ -68,6 +68,12 @@ const EXERCISE_COMPARISONS: Record<
   id: (first, second) => compareText(first.candidate.exercise.id, second.candidate.exercise.id),
 };
 
+/**
+ * How much a caller wants an exercise, where a lower number is wanted first. It is read before the
+ * tie-break order, so it decides between exercises whatever their score. A suggestion passes none.
+ */
+export type ExercisePreference = (exercise: SuggestExercise) => number;
+
 export type SuggestContext = Readonly<{
   /** The library exercises the user can do with their equipment. */
   pool: readonly Candidate[];
@@ -92,6 +98,7 @@ export const createSuggestContext = (
   library: readonly SuggestExercise[],
   equipment: readonly Equipment[],
   params: SuggestParams,
+  preferenceOf?: ExercisePreference,
 ): SuggestContext => {
   // The sets this suggestion has credited so far, rounded. A muscle not credited yet is at its logged sets.
   const sets = new Map<MuscleId, number>();
@@ -109,6 +116,12 @@ export const createSuggestContext = (
       SCORE_SCALE,
     );
   const compare = (first: RankedCandidate, second: RankedCandidate): number => {
+    const preference =
+      (preferenceOf?.(first.candidate.exercise) ?? 0) -
+      (preferenceOf?.(second.candidate.exercise) ?? 0);
+    if (preference !== 0) {
+      return preference;
+    }
     for (const rule of params.exerciseTieBreak) {
       const order = EXERCISE_COMPARISONS[rule](first, second);
       if (order !== 0) {

@@ -17,7 +17,7 @@ import type {
 /**
  * What the assistant did, as a card in the thread: an icon tile, a title and its Undo, then the entries
  * it made, the days of a routine it built, a total, a note and a link to what it made. The days open one at
- * a time, and the card holds which. Every word and every amount is the caller's and is drawn exactly as given. The Undo is the diary toast's action: the accent ink, 36 points high. The
+ * a time, and the card holds which, unless the `open` day layout draws every day open at once. Every word and every amount is the caller's and is drawn exactly as given. The Undo is the diary toast's action: the accent ink, 36 points high. The
  * card stays in the thread after an Undo, with the title muted and no action, so the history reads true.
  */
 export function AssistantActionCard({
@@ -25,9 +25,11 @@ export function AssistantActionCard({
   iconTone = "success",
   title,
   subtitle,
+  subtitleTone = "muted",
   rows = [],
   days = [],
   initiallyOpenDay,
+  dayLayout = "accordion",
   total,
   note,
   link,
@@ -49,7 +51,7 @@ export function AssistantActionCard({
             {title}
           </Text>
           {subtitle === undefined ? null : (
-            <Text tone="muted" variant="caption">
+            <Text tone={subtitleTone} variant="caption">
               {subtitle}
             </Text>
           )}
@@ -65,6 +67,7 @@ export function AssistantActionCard({
           key={`${index}-${day.name}`}
           day={day}
           isOpen={openDayIndex === index}
+          layout={dayLayout}
           onPress={() => {
             setOpenDayIndex(openDayIndex === index ? undefined : index);
           }}

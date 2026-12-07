@@ -4,11 +4,14 @@ import { act, cleanup, render, screen, userEvent, within } from "@testing-librar
 import { useEffect as useReactEffect } from "react";
 
 import GoalSummaryRoute from "../../app/goal/summary";
-import { GoalDraftProvider, useGoalDraft } from "../../components/GoalQuestionnaire";
+import {
+  GoalDraftProvider,
+  GoalRoutineBuildProvider,
+  useGoalDraft,
+} from "../../components/GoalQuestionnaire";
 import { ToastProvider } from "../../components/ui";
 import { resetBodyFigureForTests } from "../../lib/bodyFigure/testing";
-import { goalPath, goalQuestionPath } from "../../lib/goalRoutes";
-import { trainPath } from "../../lib/routineRoutes";
+import { goalQuestionPath, goalSavedPath } from "../../lib/goalRoutes";
 import { ThemeProvider } from "../../lib/theme";
 import { resetRouterMock, routerMock } from "../support/expoRouterMock";
 import { fillsIn, volumeFill } from "../support/figureFills";
@@ -63,6 +66,9 @@ jest.mock("@keylow/api-client", () => {
             isPending: mockRoutineStatus === "pending",
             isError: mockRoutineStatus === "error",
           },
+    useBuildRoutineFromGoal: jest.requireActual<{ useBuildRoutineFromGoalMock: unknown }>(
+      "../support/buildRoutineFromGoalFake",
+    ).useBuildRoutineFromGoalMock,
     useSaveTrainingGoals: () => {
       const [isPending, setIsPending] = useStateHook(false);
       return {
@@ -147,9 +153,11 @@ const summaryTree = (answers: GoalDraftAnswers, openedWith?: GoalDraftAnswers) =
   <ThemeProvider fixedPreference="dark">
     <ToastProvider>
       <GoalDraftProvider initialAnswers={openedWith}>
-        <Answering answers={answers}>
-          <GoalSummaryRoute />
-        </Answering>
+        <GoalRoutineBuildProvider>
+          <Answering answers={answers}>
+            <GoalSummaryRoute />
+          </Answering>
+        </GoalRoutineBuildProvider>
       </GoalDraftProvider>
     </ToastProvider>
   </ThemeProvider>
@@ -298,7 +306,7 @@ describe("the priorities summary", () => {
       await user.press(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
       expect(mockSave).toHaveBeenCalledWith(goldenAnswers);
-      expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+      expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
     });
 
     it("should draw the rows and figures with the routine's kept-up result once it arrives", async () => {
@@ -392,17 +400,22 @@ describe("the priorities summary", () => {
     expect(fillsIn(femaleFront, "front", "female")).toStrictEqual(maleFills);
   });
 
-  it("should send the answers once when Save goal is pressed twice at once, then leave the flow", async () => {
+  it("should send the answers once when Save goal is pressed twice at once, then open Goal saved", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     await renderSummary();
 
     await pressTwiceInTheSameMoment(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
     expect(mockSave).toHaveBeenCalledTimes(1);
     expect(mockSave).toHaveBeenCalledWith(goldenAnswers);
-    expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+    expect(routerMock.push).toHaveBeenCalledTimes(1);
+    expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
+    expect(routerMock.parentGoBack).not.toHaveBeenCalled();
   });
 
   it("should show busy while the save is pending and stop responding", async () => {
+    mockRoutine = routineTraining(MUSCLE_IDS);
     let finish: (value: unknown) => void = () => undefined;
     mockSave.mockReturnValue(
       new Promise((resolve) => {
@@ -417,14 +430,16 @@ describe("the priorities summary", () => {
     const saving = await screen.findByRole("button", { busy: true });
     expect(within(saving).getByText(GOAL_SUMMARY.saveAction)).toBeOnTheScreen();
     expect(saving).toBeBusy();
-    expect(routerMock.parentGoBack).not.toHaveBeenCalled();
+    expect(routerMock.push).not.toHaveBeenCalled();
     await act(() => {
       finish({});
     });
-    expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+    expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
   });
 
   it("should stay on the summary and show the error toast when the save fails, then save again", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     mockSave.mockRejectedValueOnce(new Error("offline"));
     const user = userEvent.setup();
     await renderSummary();
@@ -432,12 +447,12 @@ describe("the priorities summary", () => {
     await user.press(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
     expect(await screen.findByText(GOAL_ERRORS.save)).toBeOnTheScreen();
-    expect(routerMock.parentGoBack).not.toHaveBeenCalled();
+    expect(routerMock.push).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: GOAL_SUMMARY.title })).toBeOnTheScreen();
 
     await user.press(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
     expect(mockSave).toHaveBeenCalledTimes(2);
-    expect(routerMock.parentGoBack).toHaveBeenCalledTimes(1);
+    expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
   });
 
   it("should go back to the questions with the back control", async () => {
@@ -457,14 +472,18 @@ describe("the priorities summary", () => {
     expect(mockSave).not.toHaveBeenCalled();
   });
 
-  it("should leave to the Train tab when the flow is the only screen there is", async () => {
+  it("should open Goal saved, and leave nothing to end, when the flow is the only screen there is", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     routerMock.hasParentNavigator = false;
     await renderSummary();
 
     await pressTwiceInTheSameMoment(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
-    expect(routerMock.replace).toHaveBeenCalledWith(trainPath());
+    expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
+    expect(routerMock.replace).not.toHaveBeenCalled();
   });
+
   it("should draw no Save goal when the answers are those the flow opened with, as for the stored goal's priorities", async () => {
     await renderSummary({}, goldenAnswers);
 
@@ -474,6 +493,8 @@ describe("the priorities summary", () => {
   });
 
   it("should draw Save goal when an answer differs from those the flow opened with", async () => {
+    // Save goal is the footer of a person with an active routine, who keeps it.
+    mockRoutine = routineTraining(MUSCLE_IDS);
     await renderSummary({ days_per_week: 5 }, goldenAnswers);
 
     expect(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction })).toBeEnabled();
@@ -482,17 +503,18 @@ describe("the priorities summary", () => {
   describe("when the flow was opened from the Goal screen", () => {
     beforeEach(() => {
       routerMock.stackRouteNames = ["index", "[step]", "summary"];
+      mockRoutine = routineTraining(MUSCLE_IDS);
     });
 
-    it("should land back on the Goal screen after the save, and not leave the flow", async () => {
+    it("should open Goal saved over Your priorities after the save, and not leave the flow", async () => {
       const user = userEvent.setup();
       await renderSummary({ days_per_week: 5 }, goldenAnswers);
 
       await user.press(screen.getByRole("button", { name: GOAL_SUMMARY.saveAction }));
 
       expect(mockSave).toHaveBeenCalledWith({ ...goldenAnswers, days_per_week: 5 });
-      expect(routerMock.dismissTo).toHaveBeenCalledTimes(1);
-      expect(routerMock.dismissTo).toHaveBeenCalledWith(goalPath());
+      expect(routerMock.push).toHaveBeenCalledWith(goalSavedPath());
+      expect(routerMock.dismissTo).not.toHaveBeenCalled();
       expect(routerMock.parentGoBack).not.toHaveBeenCalled();
     });
 

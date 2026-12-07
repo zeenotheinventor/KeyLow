@@ -706,3 +706,253 @@ These are not Zee's rulings:
 
 - KEY-727, this amendment, core, tokens and the mobile app.
 - The web twin of the Volume view waits in MWEB. Web reads the same core.
+
+## Amendment 7 (a week from the goal answers, 2026-12-05)
+
+### Status
+
+Recorded on 2026-12-05 under KEY-1144, part of KEY-1141. Zee's four rulings of that day, from KEY-1141, are these:
+
+> 1. **Set at once.** Saving a first goal with no active routine builds the routine, makes it active and shows it, with Undo and "Edit routine" (the app's act, show, Undo pattern). No preview step.
+> 2. **A person who already has an active routine and changes their goal:** the routine is left alone, and "Build a routine from this goal" is offered as a choice.
+> 3. **Weekdays:** the questionnaire asks how many days, not which, so the days are spread evenly (2 days gives, for example, Monday and Thursday) and can be edited afterwards.
+> 4. **People who already have a goal and no routine:** the Train card that replaces the first visit card offers "Build my routine", so nobody answers the questions again.
+
+Everything else below is an interpretation made for implementation, which Zee confirms by approving the pull request that carries this amendment, as Amendment 1 says of its own.
+
+### The week
+
+`buildWeekFromGoal(goal, library, params = WEEK_BUILD_PARAMS_V2)` in `packages/core/src/training/buildWeekFromGoal.ts` builds a whole week from the stored goal row and the exercise library. It is pure under ADR 0002: no model, no IO, no clock, no randomness, so the same goal and the same library, in any order, give the same week on every device. It reads the stored `muscle_priority`, as every suggestion does, and never derives it again, so a goal saved under an older presets version builds with the priorities it was saved with. The draft comes out of `buildRoutineDraft` with the suggestion presets, so every set, rep and target RIR is the one `exerciseTargetFor` gives a suggestion, and a built week cannot drift from a suggestion.
+
+It returns `{ ok: true, draft, split: { days, lean }, days: [{ kind, filledFresh }] }` or `{ ok: false, refusal }`. A `days_per_week` outside 1 to 7 is a `RangeError` that states the rule and never the value, because a stored goal cannot hold one.
+
+#### Table 1: day kinds and their muscles
+
+An exercise can go on a day when its equipment is in `goal.equipment` and every one of its primary muscles is in the day's set. `abs`, `obliques` and `neck` are in every set. Every preset gives them priority 0, so they never lead a pick, and listing them everywhere only keeps an exercise like a front squat (quads and abs primary) eligible.
+
+| Kind        | Muscles (besides abs, obliques, neck)                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `full_body` | all 22                                                                                                              |
+| `upper`     | chest_upper, chest_lower, delt_front, delt_side, delt_rear, lats, traps_upper, traps_mid, biceps, triceps, forearms |
+| `lower`     | lower_back, glute_max, glute_med, quads, hamstrings, adductors, calves, tibialis                                    |
+| `push`      | chest_upper, chest_lower, delt_front, delt_side, triceps                                                            |
+| `pull`      | lats, traps_upper, traps_mid, delt_rear, biceps, forearms                                                           |
+| `legs`      | the same as `lower`                                                                                                 |
+
+`upper` and `lower` together hold all 22. `push`, `pull` and `legs` together hold all 22.
+
+#### Table 2: the lean of the focus
+
+Only the focus decides the lean. `overall` is ignored. Upper focuses are `v_taper`, `chest` and `arms`. Lower focuses are `glutes` and `legs`.
+
+| Focus chosen (with `overall` removed) | Lean       |
+| ------------------------------------- | ---------- |
+| none                                  | `balanced` |
+| at least one, every one upper         | `upper`    |
+| at least one, every one lower         | `lower`    |
+| a mix of upper and lower              | `balanced` |
+
+The lean changes only the 3 day split (Table 3). For every other day count the focus changes the week through `muscle_priority` alone, which already raises the focus muscles in every pick.
+
+#### Table 3: the split, by days a week and lean
+
+| Days | Balanced                                      | Upper lean          | Lower lean          |
+| ---- | --------------------------------------------- | ------------------- | ------------------- |
+| 1    | full_body                                     | full_body           | full_body           |
+| 2    | full_body, full_body                          | same                | same                |
+| 3    | upper, lower, full_body                       | upper, lower, upper | lower, upper, lower |
+| 4    | upper, lower, upper, lower                    | same                | same                |
+| 5    | upper, lower, push, pull, legs                | same                | same                |
+| 6    | push, pull, legs, push, pull, legs            | same                | same                |
+| 7    | push, pull, legs, push, pull, legs, full_body | same                | same                |
+
+#### Table 4: the weekdays, 0 Monday to 6 Sunday
+
+The days are spread evenly (ruling 3). The table is `floor(i × 7 / n)` for day `i` of `n`, but the code and the tests hold it as the literal table below, not the formula.
+
+| Days | Weekdays            | In words                                     |
+| ---- | ------------------- | -------------------------------------------- |
+| 1    | 0                   | Monday                                       |
+| 2    | 0, 3                | Monday, Thursday                             |
+| 3    | 0, 2, 4             | Monday, Wednesday, Friday                    |
+| 4    | 0, 1, 3, 5          | Monday, Tuesday, Thursday, Saturday          |
+| 5    | 0, 1, 2, 4, 5       | Monday, Tuesday, Wednesday, Friday, Saturday |
+| 6    | 0, 1, 2, 3, 4, 5    | Monday to Saturday                           |
+| 7    | 0, 1, 2, 3, 4, 5, 6 | every day                                    |
+
+Day `i` of Table 3 gets weekday `i` of Table 4, so the draft's days are in weekday order. Every day has a weekday, none is null.
+
+#### Table 5: how a day's exercises are chosen
+
+The days are planned in order, Monday first, and the week keeps a running count of the sets it has given each muscle.
+
+| Step             | Rule                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| State            | Each muscle is read with heat 0 and `weeklySets` equal to the sets the week has given it so far (0 before the first day). A week plan has no heat, which is why `suggestSession` is not called: it plans one session from today's heat and logged sets.                                                                                                                                                     |
+| Pool             | The library filtered by Table 1 for the day's kind and by `goal.equipment`.                                                                                                                                                                                                                                                                                                                                 |
+| Pick             | `createSuggestContext(state, goal, pool, goal.equipment, params.suggest)` then `pickExercises(context, params.suggest, goal, { cap, exercises: 0, sets: 0, minutes: goal.session_minutes, taken: empty })`. The muscle scores, the one-lead-per-muscle rule, the exercise tie-break (score, compound first, name by code unit, id) and the minutes check are all `pickExercises`'s own, reused as they are. |
+| Cap              | At most 8 exercises a day: `params.suggest.maxExercises.fresh`, the same cap `buildRoutineDraft` enforces. A day also stops when one more exercise would read longer than `goal.session_minutes` by `estimateSessionMinutes`, or when no muscle of the day can lead.                                                                                                                                        |
+| Credit           | Every exercise picked adds `weight × sets` to each muscle in its map (`creditOf`), rounded to 9 decimals as the context rounds, so the next day sees it. This is what balances the week.                                                                                                                                                                                                                    |
+| Empty day        | When a day picks nothing, it is picked once more from a state of 0 sets for every muscle (`filledFresh: true`). This covers a late day whose muscles the earlier days already took to 10 sets or more (where Productive starts, so they no longer score). If it is still empty, the week is refused (Table 6).                                                                                              |
+| Order in the day | Compounds first, then isolations, each group in the order picked.                                                                                                                                                                                                                                                                                                                                           |
+| Repeats          | An exercise appears at most once in a day. The same exercise may appear on two days of the week.                                                                                                                                                                                                                                                                                                            |
+
+#### Table 6: refusals
+
+Checked in this order. A refusal carries a code and positions, never an exercise name, a number from the goal or a muscle value.
+
+| Refusal                                               | When                                                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{ reason: "no_equipment" }`                          | `goal.equipment` is empty. The questionnaire cannot save that, but a goal saved through the assistant can.                                                               |
+| `{ reason: "no_exercises" }`                          | No exercise in `library` has its equipment in `goal.equipment`.                                                                                                          |
+| `{ reason: "day_without_exercises", dayIndex, kind }` | A day is still empty after the fresh pick (for example a lower day for a person whose only equipment is an EZ bar, which the curated library has no lower exercise for). |
+| `{ reason: "draft_invalid", problems }`               | `buildRoutineDraft` refused the result. Not reachable from valid input, kept so a bug is a typed answer and not a throw.                                                 |
+
+#### Table 7: the names
+
+The names are screen copy, in `packages/core/src/copy/goalRoutine.ts`, in British English. They were settled on 2026-12-05 by the orchestrator's recommendation, as Zee asked for open choices (recorded on KEY-1142 as choice 3), and remain his to change on the canvas of KEY-1142, whose boards show them. A kind that appears once has its plain name. A kind that appears more than once gets " A", " B" in order of appearance.
+
+| Kind        | Day name  |
+| ----------- | --------- |
+| `full_body` | Full body |
+| `upper`     | Upper     |
+| `lower`     | Lower     |
+| `push`      | Push      |
+| `pull`      | Pull      |
+| `legs`      | Legs      |
+
+So 4 days gives Upper A, Lower A, Upper B, Lower B, and 7 days gives Push A, Pull A, Legs A, Push B, Pull B, Legs B, Full body.
+
+| Days and lean | Routine name                   |
+| ------------- | ------------------------------ |
+| 1             | Full body                      |
+| 2             | Full body                      |
+| 3 balanced    | Upper lower and full body      |
+| 3 upper       | Upper lower                    |
+| 3 lower       | Lower upper                    |
+| 4             | Upper lower                    |
+| 5             | Upper lower and push pull legs |
+| 6             | Push pull legs                 |
+| 7             | Push pull legs and full body   |
+
+The first names ended in ", N days a week" and held commas. They wrapped to three lines inside the screen's "is your active routine" sentence and did not fit the Today card's routine line, so the names above are short and hold no comma and no day count. Two rows may share a name (1 and 2 days, and 3 days with an upper lean and 4 days). That is fine, because no rule makes a routine name unique.
+
+### Versions
+
+The week rides on `keylow-training-v2` and adds `WEEK_BUILD_PARAMS_V2` in `packages/core/src/training/weekBuildParams.ts`: `version: TRAINING_PARAMS_VERSION_V2`, `suggest: SUGGEST_PARAMS_V2`, and Tables 1, 3 and 4 as data. Adding a new params object is not a new version. No existing params value changes: `GOAL_PRESETS_V1`, `SESSION_TIME_PARAMS_V1`, `SUGGEST_PARAMS_V2` and `TRAINING_PARAMS_V2` stay exactly as they are. No row records which week params built a routine, so a later change to these tables is a new object (`WEEK_BUILD_PARAMS_V3`) and needs no migration.
+
+### What it overrides
+
+Nothing in this ADR. ADR 0006 says, under "A built routine's numbers", that core has no calculation for a split or for balance across the week. That stays true of the assistant's `create_routine`, which does not call `buildWeekFromGoal` and does not change. The two are not in conflict: this calculation is for the app's own act, show, Undo flow.
+
+### Interpretations most worth a second look
+
+These are not Zee's rulings:
+
+- The 3 day lean rule: a focus that is all upper or all lower gives that half two of the three days, and any mix gives the balanced split.
+- The 5 day split of upper, lower, push, pull and legs.
+- Sunday's full body day at 7 days.
+- Weekdays starting on Monday.
+- The fresh pick of an empty day, which restarts from a state of 0 sets so that a late day is never left empty because the earlier days already took its muscles to 10 sets.
+- That the same exercise may repeat across days of the week.
+
+### Saving, activating and Undo
+
+Recorded on 2026-12-05 under KEY-1145, part of KEY-1141. These are interpretations, which Zee confirms by approving the pull request that carries them. They are in `packages/api-client/src/repos/goalRoutine.ts` and `packages/api-client/src/hooks/useBuildRoutineFromGoal.ts`.
+
+#### Saving and activating
+
+1. The week is built from the stored goal, the active routine (whose id is kept as the earlier routine) and the library for the goal's equipment. No goal, or a week core refuses, writes nothing.
+2. The draft is saved with `save_routine` and then made active with `set_active_routine`. Each call is one transaction. The only half done state is a routine that is saved and not active, which changes nothing the person sees.
+3. When the activation call fails after the save landed, one read of the active routine tells whether it landed, because the call reads the routine back after the change and that read can fail on its own. If the saved routine is the active one, it landed: the routine is read again and returned as built, and it is never archived. If it is not active, or the read fails, the client archives the saved routine, so the person is left as they were: the goal kept, the earlier routine still active or none. The failure is then thrown. If that archive fails too, the inactive routine stays under Routines, exactly as a routine the assistant built stays, and the error says so with a flag. The flag is true only when the routine was not found active and the archive failed. An archive the table refuses because the routine is active is not a leftover. When nothing could be read the flag can be true for a routine that is in fact active, and the next build or a look at Routines settles it. When the saved routine is found active but cannot be read, the failure is thrown with no archive, the routine stays active, and a retry builds another, which leaves the first inactive under Routines. Nothing retries inside the function.
+4. Success gives the routine as `set_active_routine` leaves it (with `activated_at`), the earlier routine's id, and the fingerprint of the stored routine, worked out as the assistant's `create_routine` works it out, so one definition of "as it was built" serves both.
+5. A failure is a `RoutineBuildError` with the step (`read`, `save` or `activate`), the flag and the database code, and the repo's own error as its cause. It never holds a goal answer, a routine name, an exercise name or a database message.
+6. Retry is calling the build again. Because the failed save was cleaned up in rule 3, a retry starts from the goal and does not reuse a half saved routine. The database allows one active routine, so a retry cannot make two.
+
+#### Undo
+
+Undo takes back the last routine this screen built, and only that. It is never stored.
+
+1. While a workout is in progress there is no Undo (ADR 0006, "Undo for training"). The reason is `workout_in_progress`.
+2. When the built routine is no longer the active one, because another routine was made active or none is, the reason is `other_active`.
+3. When the built routine, read again, has a different fingerprint from the one the build gave, because it was edited, the reason is `edited`.
+4. Otherwise `set_active_routine` makes the earlier routine active again, or clears the active routine when there was none, in the one transaction that clears the built one. `activated_at` is stamped again by its trigger, so the earlier routine plans from the Undo, as the `set_active_routine` row of ADR 0006 says. An earlier routine that was archived or deleted meanwhile fails with 22023 or P0002 and nothing changed, so the reason is `previous_unavailable`.
+5. When the restoring call throws, one read of the active routine tells whether it landed, for the same reason as in saving rule 3. If the earlier routine is the active one again (or none is, when there was none) the restore landed, and Undo goes on. If any other routine is active, or the read fails, the failure is thrown and nothing is archived. The built routine is then archived, never deleted. If only that last call fails, the earlier routine is already back, so the answer is `undone` with `archived` false and the built routine sits inactive under Routines.
+6. A read only check runs rules 1 to 3 and writes nothing. It answers available, or the reason of the first rule that stops it. It cannot see `previous_unavailable`. Undo and the check use the same three checks, written once, so they cannot disagree. The check exists because the screen must say that Undo is gone when the person comes back from the editor, before any press.
+
+The reasons are `workout_in_progress`, `other_active`, `edited` and `previous_unavailable`. There is no `changed` reason, so a screen can tell "another routine is active" from the others.
+
+#### No migration
+
+Saving and activating stay two calls, because the half done state of rule 3 leaves nothing active changed and the client cleans it up. A single database call would add a function, a pgTAP test and a types change to avoid one rare inactive row that the assistant's `create_routine` already leaves in the same shape. A case the client cannot cover is a reason to stop and report, not to add a migration here.
+
+### Implemented by
+
+- KEY-1144, this amendment and the core function, params and names.
+- KEY-1145, the subsection "Saving, activating and Undo", the build and Undo in the api-client, and the hook that offers them.
+
+## Amendment 8 (the week prefers staples and does not repeat, 2026-12-06)
+
+### Status
+
+Recorded on 2026-12-06 under KEY-1159, part of KEY-1141. It changes how `buildWeekFromGoal` chooses among the exercises of a lead muscle, and nothing else. It overrides the lines named in "What it overrides" and no others.
+
+The reason is the finding of the close-out review of KEY-1141 (KEY-1146), seen again on the device during KEY-1150 and KEY-1152. With no history, most exercises of a lead muscle tie on score, and the tie-break of a suggestion (score, compound first, name by code unit, id) then decides by the alphabet. On the curated library the example person's week came out as Barbell Guillotine Bench Press, Alternating Renegade Row, Back Flyes With Bands, Monster Walk and Alternating Hang Clean, and a four day week gave Upper A and Upper B three of four exercises in common. Nothing was wrong with the sets, reps or minutes, only with which exercise was chosen.
+
+This is a proposal for Zee, not a ruling. The staple tiers below are a draft that is his to change.
+
+### What changes
+
+When the week builder picks the best of a lead muscle's eligible exercises, the order is now:
+
+1. **Not used earlier in this week.** An exercise no earlier day of the week picked comes before every one a day already picked, whenever at least one unused option exists for that lead. A used exercise is picked only when every eligible option for that lead was used before. Within one day an exercise still appears at most once, as before.
+2. **Staple tier.** Tier 1, then tier 2, then unranked.
+3. Then the order of a suggestion, unchanged: score, compound first, name by code unit, id.
+
+Both rules come before the score, so an exercise of a lower score can be chosen over one of a higher score. That is the point of them: with no history most scores tie anyway, and where they do not, a common lift should beat an obscure one that happens to work two muscles.
+
+The lead muscle choice, the scores, the one lead per muscle rule, the minutes check, the cap, the credit to the week and the fresh pick of an empty day all stay as Table 5 of Amendment 7 has them. The fresh pick of an empty day reads the same used exercises as any other pick of the week.
+
+### The order in a day
+
+Table 5's "Order in the day" row said compounds first, then isolations, each group in the order picked. Under the default params each group now runs tier 1, then tier 2, then unranked, and keeps the order picked inside a tier. So a compound with no tier no longer opens a day ahead of a ranked one, and a day reads as the lifts a coach would put first. `WEEK_BUILD_PARAMS_V2` keeps its exact order.
+
+### The staple tiers
+
+- **Where they live.** `STAPLE_TIERS_V1` in `packages/core/src/training/stapleExercises.ts`, a frozen table from the `source_ref` of an exercise to 1 or 2. Tier 1 is the main lift of a movement pattern for a piece of equipment. Tier 2 is a common accessory, and also the band version of a lift that has a free weight twin in the table (bench press, shoulder press, lateral raise and squat with bands), so a band version wins only when no free weight, cable or machine staple fits. An exercise that is not listed is unranked.
+- **Why `source_ref`.** It is the import key of `exercises.curated.csv`, so it is identical on every environment, unlike the uuid `id`. A user's own exercise has no `source_ref` and is unranked.
+- **Guard.** A test reads the curated CSV and fails the build when a key of the table is not in it, so a typo or a renamed import cannot leave a tier that matches nothing.
+- **Change.** A tier is Zee's to change. Editing the table is a new object (`STAPLE_TIERS_V2`) and a new week params object, never an edit in place.
+
+### The data
+
+`SuggestExercise` gains an optional `source_ref`. `listSuggestionLibrary` in `packages/api-client/src/repos/suggestionLibrary.ts` selects the column and leaves it out for an exercise that has none. No migration and no new column, because `exercises.source_ref` exists. Only the week builder reads the field. A suggestion never does.
+
+### Versions
+
+`WEEK_BUILD_PARAMS_V3` is `WEEK_BUILD_PARAMS_V2` with `exerciseOrder: { stapleTiers: STAPLE_TIERS_V1 }`, and it is the default of `buildWeekFromGoal`. The new field is optional, and a week built with `WEEK_BUILD_PARAMS_V2` has none, so it is picked and repeats exactly as Amendment 7 says. `createSuggestContext` takes an optional preference as its last argument, read before the tie-break order. Left out, which every suggestion does, the order is the one it always was.
+
+### What does not change
+
+- Every shipped suggestion: `suggestSession`, `suggestPlannedDay`, `nextSessionSuggestion` and anything else that calls `createSuggestContext` or `pickExercises` without a preference. A test proves a suggestion picks the same exercises with and without a `source_ref` on the library.
+- No existing params object changes value: `SUGGEST_PARAMS_V2`, `TRAINING_PARAMS_V2`, `GOAL_PRESETS_V1`, `SESSION_TIME_PARAMS_V1` and `WEEK_BUILD_PARAMS_V2`.
+- A routine already built keeps its exercises. No row records which week params built it.
+- The sets, reps, target RIR, minutes, split, weekdays and names.
+
+### What it overrides
+
+Amendment 7, in four places. Its default parameter `params = WEEK_BUILD_PARAMS_V2` is now `WEEK_BUILD_PARAMS_V3`. In Table 5, the "Pick" step says the exercise tie-break is `pickExercises`'s own, and it is now the order above for the default params. The "Repeats" row says the same exercise may appear on two days of the week, and it now does so only when every option for a lead was already used. The "Order in the day" row is replaced by "The order in a day" above.
+
+### Interpretations most worth a second look
+
+These are not Zee's rulings:
+
+- The whole staple table, which is a draft for him to read, and the four band versions placed in tier 2.
+- That the order in a day follows the tier, so the day reads by tier within compounds and within isolations.
+- That "not used this week" outranks the tier, so a tier 1 lift used on Monday gives way to an unused tier 2 or unranked one on Thursday.
+- That both rules outrank the score of an exercise.
+- That a lead with a single eligible exercise repeats it, as the ticket allows ("unless the equipment leaves no other choice").
+
+### Implemented by
+
+- KEY-1159, this amendment, the staple table, the order in `buildWeekFromGoal` and the `source_ref` field.

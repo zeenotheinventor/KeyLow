@@ -131,7 +131,16 @@ export type { TrendSetRow, TrendSetRows } from "./trainingSchemas";
 export { getRoutine, listRoutines } from "./routines";
 export type { ListRoutinesOptions } from "./routines";
 export { saveRoutine, setActiveRoutine, setRoutineArchived } from "./routineWrites";
-export { RoutineRuleError } from "../errors";
+export { RoutineBuildError, RoutineRuleError } from "../errors";
+export type { RoutineBuildStep } from "../errors";
+export { buildRoutineFromGoal, checkUndoRoutineFromGoal, undoRoutineFromGoal } from "./goalRoutine";
+export type {
+  BuildFromGoalResult,
+  RoutineBuilt,
+  UndoCheckResult,
+  UndoFromGoalResult,
+  UndoUnavailableReason,
+} from "./goalRoutine";
 export type { RoutineSave } from "./routineWrites";
 export type { RoutineDetail, RoutineListEntry, RoutineRecord } from "./routineSchemas";
 export { deleteSession, finishSession, restoreSession, startSession } from "./sessionWrites";

@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 
 import { installCryptoShim } from "./installCryptoShim";
 import { LargeSecureStore } from "./LargeSecureStore";
+import { createTimeoutFetch } from "./requestTimeout";
 import { authStorageKey, createStoredUserIdReader } from "./storedSession";
 
 import type { Database } from "@keylow/api-client";
@@ -49,6 +50,8 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // Looks `fetch` up on each request, as supabase-js does, so a later patch of it is still used.
+  global: { fetch: createTimeoutFetch((...fetchArguments) => fetch(...fetchArguments)) },
 });
 
 // Tokens only refresh while the app is in the foreground, so the timer follows the app state.
