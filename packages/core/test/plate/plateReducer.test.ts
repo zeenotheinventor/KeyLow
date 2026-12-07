@@ -23,6 +23,9 @@ describe("startingPlate", () => {
       cleared: [],
       time: { isNow: false, time: "12:00" },
       addCount: 0,
+      notFound: [],
+      clearedNotFound: [],
+      photoAddCount: 0,
     });
   });
 });

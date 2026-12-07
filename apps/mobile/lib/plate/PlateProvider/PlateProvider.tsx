@@ -1,4 +1,5 @@
 import { useProfileTimeZone } from "@keylow/api-client";
+import { plateItemsOfPhoto } from "@keylow/core/photoLog";
 import { canLogPlate, plateReducer, plateTotals, startingPlate } from "@keylow/core/plate";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -8,6 +9,7 @@ import { PlateContext } from "../plateContext";
 
 import type { PlateProviderProps } from "./types";
 import type { PlateContextValue, PlateExit, PlateItemBuilder, PlateLoggingGuard } from "../types";
+import type { PhotoReadItem } from "@keylow/core/photoLog";
 import type { PlateTime } from "@keylow/core/plate";
 
 const startingTime = (initialTime: string | undefined): PlateTime =>
@@ -38,6 +40,26 @@ export function PlateProvider({ children, initialTime }: PlateProviderProps) {
   const add = useCallback((build: PlateItemBuilder) => {
     lastKey.current += 1;
     dispatch({ type: "add", item: build(`plate-row-${lastKey.current}`) });
+  }, []);
+  const addFromPhoto = useCallback((photoItems: readonly PhotoReadItem[]) => {
+    const mintRowKey = () => {
+      lastKey.current += 1;
+
+      return `plate-row-${lastKey.current}`;
+    };
+    const { items: foods, notFound: foodsNotFound } = plateItemsOfPhoto(photoItems, mintRowKey);
+    dispatch({
+      type: "addFromPhoto",
+      items: foods,
+      notFound: foodsNotFound.map(({ words }) => {
+        lastKey.current += 1;
+
+        return { key: `plate-not-found-${lastKey.current}`, words };
+      }),
+    });
+  }, []);
+  const dismissNotFound = useCallback((key: string) => {
+    dispatch({ type: "dismissNotFound", key });
   }, []);
   const replace = useCallback((key: string, build: PlateItemBuilder) => {
     dispatch({ type: "replace", key, item: build(key) });
@@ -95,7 +117,12 @@ export function PlateProvider({ children, initialTime }: PlateProviderProps) {
     setIsDiscarded(true);
   }, []);
 
-  const { items, time, addCount } = state;
+  const { items, time, addCount, notFound, photoAddCount } = state;
+  const dismissAllNotFound = useCallback(() => {
+    for (const { key } of notFound) {
+      dispatch({ type: "dismissNotFound", key });
+    }
+  }, [notFound]);
   const value = useMemo<PlateContextValue & PlateLoggingGuard & PlateExit>(
     () => ({
       items,
@@ -113,6 +140,11 @@ export function PlateProvider({ children, initialTime }: PlateProviderProps) {
       isLogging,
       isLogged,
       addCount,
+      notFound,
+      photoAddCount,
+      addFromPhoto,
+      dismissNotFound,
+      dismissAllNotFound,
       startLogging,
       finishLogging,
       markLogged,
@@ -126,6 +158,11 @@ export function PlateProvider({ children, initialTime }: PlateProviderProps) {
       items,
       time,
       addCount,
+      notFound,
+      photoAddCount,
+      addFromPhoto,
+      dismissNotFound,
+      dismissAllNotFound,
       isOnline,
       isZoneKnown,
       isLogging,
