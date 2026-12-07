@@ -1,7 +1,7 @@
 import { readJpeg } from "@keylow/core";
 import { z } from "zod";
 
-import { readManifestText, readPhotoBytes } from "./photoFiles.ts";
+import { cappedFileString, readManifestText, readPhotoBytes } from "./photoFiles.ts";
 
 // The manifest of the photo eval set (KEY-1167). The set lives outside the repository. Every message here
 // names a photo file and a field and never a value, so a failure can be pasted into a ticket. The manifest is
@@ -9,9 +9,15 @@ import { readManifestText, readPhotoBytes } from "./photoFiles.ts";
 
 const PLAIN_FILE_NAME_MESSAGE = "must be a plain file name in the photos folder";
 
-// A bare name or `photos/<name>`: no other folder, no backslash and no `..`.
+// Control characters (C0, DEL and C1), so a NUL or a newline never reaches an error line.
+const hasControlCharacter = (text: string): boolean => /\p{Cc}/u.test(text);
+
+// A bare name or `photos/<name>`: no other folder, no backslash, no `..` and no control character.
 const isPlainFileName = (file: string): boolean =>
-  /^(?:photos\/)?[^/\\]+$/.test(file) && !file.includes("..") && !file.endsWith("/.");
+  /^(?:photos\/)?[^/\\]+$/.test(file) &&
+  !file.includes("..") &&
+  !file.endsWith("/.") &&
+  !hasControlCharacter(file);
 
 const itemSchema = z.strictObject({
   name: z.string().min(1),
@@ -40,7 +46,6 @@ export type Manifest = z.infer<typeof manifestSchema>;
 export type ManifestReading = { ok: true; manifest: Manifest } | { ok: false; errors: string[] };
 
 const MANIFEST_FILE = "manifest.json";
-const LONGEST_LABEL = 80;
 
 const fieldOf = (path: readonly PropertyKey[]): string =>
   path.reduce<string>(
@@ -64,7 +69,7 @@ function photoLabelOf(raw: unknown, index: number): string {
     return `photos[${index}]`;
   }
 
-  return file.length > LONGEST_LABEL ? `${file.slice(0, LONGEST_LABEL)}...` : file;
+  return cappedFileString(file);
 }
 
 // A zod message for an unknown key names the key, which is manifest text, so it says only that there is one and where.

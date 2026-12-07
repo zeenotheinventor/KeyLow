@@ -1,4 +1,4 @@
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // Every file the photo eval reads or writes goes through this module, so a test can pin that nothing else
@@ -18,8 +18,23 @@ const insideOf = (parent: string, child: string): boolean => {
   return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 };
 
+const LONGEST_FILE_STRING = 80;
+
+/** The manifest's `file` string as an error may show it: cut at 80 characters, so manifest text is not echoed whole. */
+export const cappedFileString = (file: string): string =>
+  file.length > LONGEST_FILE_STRING ? `${file.slice(0, LONGEST_FILE_STRING)}...` : file;
+
+/** A photo that cannot be read: missing, or outside the photos folder. Its message holds only the capped file string. */
+export class PhotoFileError extends Error {
+  constructor(file: string, problem: string) {
+    super(`${cappedFileString(file)}: file: ${problem}`);
+    this.name = "PhotoFileError";
+  }
+}
+
 const outsideError = (file: string): Error =>
-  new Error(`${file}: file: the photo is outside the photos folder`);
+  new PhotoFileError(file, "the photo is outside the photos folder");
+const missingError = (file: string): Error => new PhotoFileError(file, "the photo is missing");
 
 /**
  * The bytes of a photo, named as the manifest names it (`photos/001.jpg` or `001.jpg`). The real path of the
@@ -38,7 +53,7 @@ export async function readPhotoBytes(folder: string, file: string): Promise<Uint
     photosFolder = await realpath(join(folder, PHOTOS_FOLDER));
     photoPath = await realpath(resolve(folder, named));
   } catch {
-    throw new Error(`${file}: file: the photo is missing`);
+    throw missingError(file);
   }
   if (!insideOf(photosFolder, photoPath)) {
     throw outsideError(file);
@@ -47,7 +62,7 @@ export async function readPhotoBytes(folder: string, file: string): Promise<Uint
   try {
     return new Uint8Array(await readFile(photoPath));
   } catch {
-    throw new Error(`${file}: file: the photo is missing`);
+    throw missingError(file);
   }
 }
 
@@ -78,5 +93,27 @@ export async function resolveFolder(path: string): Promise<string> {
     }
 
     return join(await resolveFolder(parent), relative(parent, absolute));
+  }
+}
+
+/**
+ * Whether the folder, or any folder above it, holds a `.git` entry (a folder, or a file as in a worktree), which
+ * makes it part of a repository. The folder need not exist yet.
+ */
+export async function isInsideGitRepository(folder: string): Promise<boolean> {
+  let current = await resolveFolder(folder);
+  for (;;) {
+    const hasGit = await lstat(join(current, ".git")).then(
+      () => true,
+      () => false,
+    );
+    if (hasGit) {
+      return true;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return false;
+    }
+    current = parent;
   }
 }

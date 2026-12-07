@@ -56,6 +56,8 @@ export type PhotoRunOutcome = Readonly<{
   skippedPhotos: number;
   /** Photos with a usage row under a model that is neither the expected one nor the pick call's: a fallback served them. */
   fallbackPhotos: number;
+  /** Set when removing the eval user failed, so it must be removed by hand. */
+  userNotRemoved: boolean;
 }>;
 
 /** The route answered something other than 2xx. Its message is the status and nothing from the body. */
@@ -68,6 +70,21 @@ export class PhotoRouteError extends Error {
     this.status = status;
   }
 }
+
+/** The session could not do what the run needs of it, such as sign in or read the usage rows. */
+export class PhotoSessionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PhotoSessionError";
+  }
+}
+
+// Errors that stopped a run while the eval user stayed behind, kept by identity so the error itself is unchanged.
+const errorsWithUserLeftBehind = new WeakSet();
+
+/** Whether the run stopped with this error and could not remove the eval user either. */
+export const wasUserLeftBehind = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && errorsWithUserLeftBehind.has(error);
 
 // A fault of the harness or the stack, with the short reason a partial report carries.
 class PhotoRunFault extends Error {
@@ -165,6 +182,9 @@ function faultReasonOf({ result }: PhotoRun): string | undefined {
 // These answers can come before any model call, so they may leave no usage row.
 const MAY_LEAVE_NO_ROW = new Set(["refused", "timed_out", "failed"]);
 
+// What a later photo of a run may show. Photo one must show the expected model, which proves what the function runs.
+// After that, a photo with a non-Haiku row under another model is a fallback, and one with only Haiku rows means the
+// function's model changed, which is a mismatch. A Haiku run is strict on every photo.
 function checkPhoto(
   run: PhotoRun,
   rows: readonly UsageRow[],
@@ -188,10 +208,12 @@ function checkPhoto(
       `There is no photo_read usage row for ${photo.file}, so the model of the run cannot be checked`,
     );
   }
+  const hasExpected = rows.some(({ model }) => model === expected);
+  const hasFallback = rows.some(({ model }) => model !== expected && model !== PICK_CALL_MODEL);
   const ranExpected =
     expected === PICK_CALL_MODEL
       ? rows.every(({ model }) => model === expected)
-      : rows.some(({ model }) => model === expected);
+      : hasExpected || (!isFirst && hasFallback);
   if (!ranExpected) {
     const ran = [...new Set(rows.map(({ model }) => model))].join(", ");
     throw new ModelMismatchError(
@@ -199,10 +221,7 @@ function checkPhoto(
     );
   }
 
-  return (
-    expected !== PICK_CALL_MODEL &&
-    rows.some(({ model }) => model !== expected && model !== PICK_CALL_MODEL)
-  );
+  return expected !== PICK_CALL_MODEL && hasFallback;
 }
 
 const reasonOf = (error: unknown): string => {
@@ -277,10 +296,26 @@ export async function runPhotoEval({
     }
   } catch (error) {
     // Removing the user is attempted first, and the error that stopped the run is the one thrown.
-    await session.close().catch(() => undefined);
+    const removed = await session.close().then(
+      () => true,
+      () => false,
+    );
+    if (!removed && typeof error === "object" && error !== null) {
+      errorsWithUserLeftBehind.add(error);
+    }
     throw error;
   }
-  await session.close();
+  // A user that cannot be removed must not cost the photos already paid for, so it is a flag and not a throw.
+  const userNotRemoved = await session.close().then(
+    () => false,
+    () => true,
+  );
 
-  return { runs, partial, skippedPhotos: photos.length - runs.length, fallbackPhotos };
+  return {
+    runs,
+    partial,
+    skippedPhotos: photos.length - runs.length,
+    fallbackPhotos,
+    userNotRemoved,
+  };
 }

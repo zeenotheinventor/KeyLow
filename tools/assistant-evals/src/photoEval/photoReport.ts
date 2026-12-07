@@ -14,6 +14,8 @@ export type ReportDetails = Readonly<{
   skippedPhotos: number;
   /** Photos a fallback model served, which the model check counts and does not treat as a mismatch. */
   fallbackPhotos: number;
+  /** Removing the eval user failed, so it must be removed by hand. */
+  userNotRemoved: boolean;
 }>;
 
 const MICROS_PER_USD = 1_000_000;
@@ -26,9 +28,15 @@ const partialOf = (details: ReportDetails, done: number) =>
     ? null
     : { reason: details.partialReason, done, total: done + details.skippedPhotos };
 
-/** `<model>-<effort>-<timestamp>`, with the time in UTC and no character a file name dislikes. */
-export const reportNameOf = ({ model, effort, startedAt }: ReportDetails): string =>
-  `${model}-${effort}-${startedAt.toISOString().slice(0, 19).replaceAll(":", "-")}Z`;
+/**
+ * `<model>-<effort>-<timestamp>`, with the time in UTC and no character a file name dislikes, and `-partial` after
+ * it for a run that ended before every photo. A run whose user was not removed is still whole, so it has no suffix.
+ */
+export const reportNameOf = ({ model, effort, startedAt, partialReason }: ReportDetails): string =>
+  `${model}-${effort}-${startedAt.toISOString().slice(0, 19).replaceAll(":", "-")}Z${partialReason === null ? "" : "-partial"}`;
+
+export const USER_NOT_REMOVED_LINE =
+  "The eval user could not be removed and must be removed by hand.";
 
 const answeredItemsOf = ({ result }: PhotoRun) => (result.kind === "foods" ? result.items : []);
 
@@ -45,7 +53,9 @@ export function jsonReportOf(
       effortNote: EFFORT_NOTE,
       startedAt: details.startedAt.toISOString(),
       budgetUsd: details.budgetUsd,
+      complete: details.partialReason === null,
       partial: partialOf(details, runs.length),
+      userNotRemoved: details.userNotRemoved,
       skippedPhotos: details.skippedPhotos,
       fallbackPhotos: details.fallbackPhotos,
       figures,
@@ -93,6 +103,9 @@ export function markdownReportOf(
     `Run on ${details.startedAt.toISOString()}. ${runs.length} photos run, budget USD ${details.budgetUsd}.`,
     `The model is checked against the usage rows. The effort ${details.effort} is ${EFFORT_NOTE}.`,
   ];
+  if (details.userNotRemoved) {
+    lines.splice(2, 0, `**${USER_NOT_REMOVED_LINE}**`, "");
+  }
   if (partial !== null) {
     lines.splice(
       2,

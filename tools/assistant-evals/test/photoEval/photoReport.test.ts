@@ -39,11 +39,23 @@ const details: ReportDetails = {
   partialReason: null,
   skippedPhotos: 0,
   fallbackPhotos: 0,
+  userNotRemoved: false,
 };
 
 describe("reportNameOf", () => {
   it("should be the model, the effort and the time, safe in a file name", () => {
     expect(reportNameOf(details)).toBe("claude-opus-5-5-low-2026-12-07T16-30-05Z");
+  });
+});
+
+describe("the name of a report of a partial run", () => {
+  it("should end in -partial, and stay the plain name when only the user was not removed", () => {
+    expect(reportNameOf({ ...details, partialReason: "the budget was reached" })).toBe(
+      "claude-opus-5-5-low-2026-12-07T16-30-05Z-partial",
+    );
+    expect(reportNameOf({ ...details, userNotRemoved: true })).toBe(
+      "claude-opus-5-5-low-2026-12-07T16-30-05Z",
+    );
   });
 });
 
@@ -84,6 +96,13 @@ describe("markdownReportOf", () => {
     expect(firstLines).toContain("PARTIAL RUN");
     expect(firstLines).toContain("2 of 7 photos");
     expect(firstLines).toContain("the route answered notice resting");
+  });
+
+  it("should say in plain words when the eval user was not removed, and not otherwise", () => {
+    const left = markdownReportOf({ ...details, userNotRemoved: true }, runs, gradeAll(runs));
+
+    expect(left).toContain("The eval user could not be removed and must be removed by hand.");
+    expect(markdown).not.toContain("could not be removed");
   });
 
   it("should say the effort is as told and not checked", () => {
@@ -169,6 +188,20 @@ describe("jsonReportOf", () => {
       partial: { reason: "the route answered notice resting", done: 2, total: 7 },
     });
     expect(finished).toMatchObject({ partial: null });
+  });
+
+  it("should say whether every photo ran, apart from whether the user was removed", () => {
+    const partial = { ...details, partialReason: "the budget was reached", skippedPhotos: 1 };
+
+    const complete: unknown = JSON.parse(jsonReportOf(details, runs, gradeAll(runs)));
+    const stopped: unknown = JSON.parse(jsonReportOf(partial, runs, gradeAll(runs)));
+    const left: unknown = JSON.parse(
+      jsonReportOf({ ...details, userNotRemoved: true }, runs, gradeAll(runs)),
+    );
+
+    expect(complete).toMatchObject({ complete: true, userNotRemoved: false });
+    expect(stopped).toMatchObject({ complete: false, userNotRemoved: false });
+    expect(left).toMatchObject({ complete: true, userNotRemoved: true });
   });
 
   it("should say the effort is as told and not checked", () => {

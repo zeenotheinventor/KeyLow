@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest";
 import { temporaryFolder, validFolder, writeInto } from "./support.ts";
 import {
   readManifestText,
+  PhotoFileError,
   readPhotoBytes,
   resolveFolder,
+  isInsideGitRepository,
   writeReports,
 } from "../../src/photoEval/photoFiles.ts";
 
@@ -63,9 +65,7 @@ describe("readPhotoBytes", () => {
 
     const reading = readPhotoBytes(folder, absolute);
 
-    await expect(reading).rejects.toThrow(
-      `${absolute}: file: the photo is outside the photos folder`,
-    );
+    await expect(reading).rejects.toThrow("file: the photo is outside the photos folder");
     await expect(reading).rejects.not.toThrow(SECRET);
   });
 
@@ -127,5 +127,47 @@ describe("resolveFolder", () => {
     const folder = await temporaryFolder();
 
     expect((await resolveFolder(folder)).endsWith(folder.split("/").pop() ?? "")).toBe(true);
+  });
+});
+
+describe("the file string in an error", () => {
+  it("should be cut at 80 characters, so manifest text is not echoed whole", async () => {
+    const folder = await validFolder();
+    const long = `${"x".repeat(300)}.jpg`;
+
+    const reading = readPhotoBytes(folder, long);
+
+    await expect(reading).rejects.toThrow(`${"x".repeat(80)}...: file: the photo is missing`);
+    await expect(reading).rejects.not.toThrow("x".repeat(81));
+  });
+
+  it("should come from a named error class, so a partial report says what failed", async () => {
+    const error = await readPhotoBytes(await validFolder(), "photos/009.jpg").catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(PhotoFileError);
+    expect(error instanceof Error && error.name).toBe("PhotoFileError");
+  });
+});
+
+describe("isInsideGitRepository", () => {
+  it("should be true for a folder under one that holds a .git entry, even one not made yet", async () => {
+    const folder = await temporaryFolder();
+    await mkdir(join(folder, ".git"));
+
+    expect(await isInsideGitRepository(join(folder, "deeper", "reports"))).toBe(true);
+    expect(await isInsideGitRepository(folder)).toBe(true);
+  });
+
+  it("should be true when .git is a file, as in a worktree", async () => {
+    const folder = await temporaryFolder();
+    await writeFile(join(folder, ".git"), "gitdir: elsewhere");
+
+    expect(await isInsideGitRepository(join(folder, "reports"))).toBe(true);
+  });
+
+  it("should be false for a folder with no .git above it", async () => {
+    expect(await isInsideGitRepository(join(await temporaryFolder(), "reports"))).toBe(false);
   });
 });

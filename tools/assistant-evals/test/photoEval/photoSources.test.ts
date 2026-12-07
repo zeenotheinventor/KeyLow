@@ -33,6 +33,16 @@ const ENVIRONMENT_ACCESS: readonly RegExp[] = [
   /\benvironment\??\.\w/,
 ];
 
+// Only cli.ts may name `process` (argv, env, the exit code), and photoFiles.ts holds none of these either. Nothing
+// else may reach the system through a back door, nor load a module whose name is computed.
+const SYSTEM_ACCESS: readonly RegExp[] = [
+  /\bprocess\b/,
+  /child_process/,
+  /\bbinding\s*\(/,
+  /Bun\.file/,
+  /\bimport\s*\(\s*(?!["'][^"'`$]*["']\s*\))/,
+];
+
 const matchesAny = (patterns: readonly RegExp[], text: string) =>
   patterns.some((pattern) => pattern.test(text));
 
@@ -96,6 +106,16 @@ describe("the sources of the photo eval", () => {
 
     expect(offenders.map(({ name }) => name)).toStrictEqual([]);
     expect(reads).toStrictEqual(["cli.ts: process.env"]);
+  });
+
+  it("should reach the system only in cli.ts, and load only modules named by a string", () => {
+    const offenders = sources.filter(
+      ({ name, text }) =>
+        matchesAny(SYSTEM_ACCESS.slice(1), text) ||
+        (name !== "cli.ts" && matchesAny(SYSTEM_ACCESS.slice(0, 1), text)),
+    );
+
+    expect(offenders.map(({ name }) => name)).toStrictEqual([]);
   });
 
   it("should hold no key, and name no file that holds one", () => {

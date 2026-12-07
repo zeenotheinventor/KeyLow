@@ -2,7 +2,7 @@ import { setAssistantConsent } from "@keylow/api-client";
 
 import { readSupabaseStatus } from "../../../../packages/db/scripts/supabaseStatus.ts";
 import { createFixtureUser } from "../fixtureUser.ts";
-import { PhotoRouteError } from "./runner.ts";
+import { PhotoRouteError, PhotoSessionError } from "./runner.ts";
 
 import type { PhotoSession, TimeWindow, UsageRow } from "./runner.ts";
 
@@ -31,7 +31,7 @@ export async function openLocalPhotoSession(): Promise<PhotoSession> {
   const postPhoto = async (image: string): Promise<unknown> => {
     const { data } = await user.client.auth.getSession();
     if (data.session === null) {
-      throw new Error("The eval user has no session");
+      throw new PhotoSessionError("The eval user has no session");
     }
     const response = await fetch(`${stack.apiUrl}/functions/v1/assistant/photo`, {
       method: "POST",
@@ -60,7 +60,7 @@ export async function openLocalPhotoSession(): Promise<PhotoSession> {
       .order("created_at", { ascending: true })
       .order("id", { ascending: true });
     if (error) {
-      throw new Error(`Could not read assistant_usage (${error.code})`);
+      throw new PhotoSessionError(`Could not read assistant_usage (${error.code})`);
     }
 
     return data.map(({ id, model, cost_usd_micros }) => ({

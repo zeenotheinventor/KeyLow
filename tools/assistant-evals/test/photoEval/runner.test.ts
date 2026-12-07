@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PhotoRouteError, runPhotoEval } from "../../src/photoEval/runner.ts";
+import {
+  PhotoRouteError,
+  PhotoSessionError,
+  runPhotoEval,
+  wasUserLeftBehind,
+} from "../../src/photoEval/runner.ts";
 
 import type { ManifestPhoto } from "../../src/photoEval/manifest.ts";
 import type { PhotoSession, UsageRow } from "../../src/photoEval/runner.ts";
@@ -524,5 +529,109 @@ describe("an edge error answer", () => {
 
     expect(outcome.runs).toHaveLength(1);
     expect(outcome.partial).toStrictEqual({ reason: "the route answered 500" });
+  });
+});
+
+const closeFails = (session: PhotoSession): PhotoSession => ({
+  ...session,
+  close: () => Promise.reject(new Error("library text about the database")),
+});
+
+describe("a user that cannot be removed", () => {
+  const goodRows = () => twoCalls("claude-opus-5-5", 10_000, 1_000);
+
+  it("should return the finished run with a flag, not throw, so the reports can be written", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [goodRows(), goodRows(), goodRows()] });
+
+    const outcome = await runPhotoEval(options(closeFails(session)));
+
+    expect(outcome.runs).toHaveLength(3);
+    expect(outcome.userNotRemoved).toBe(true);
+  });
+
+  it("should return a partial run with the flag too", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [goodRows()], postFails: 1 });
+
+    const outcome = await runPhotoEval(options(closeFails(session)));
+
+    expect(outcome.runs).toHaveLength(1);
+    expect(outcome.partial).not.toBeNull();
+    expect(outcome.userNotRemoved).toBe(true);
+  });
+
+  it("should flag nothing when the user was removed", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [goodRows(), goodRows(), goodRows()] });
+
+    expect((await runPhotoEval(options(session))).userNotRemoved).toBe(false);
+  });
+
+  it("should throw the original error on a hard stop, and note the user was left behind", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [[]], postFails: 0 });
+
+    const error = await runPhotoEval(options(closeFails(session))).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error instanceof Error && error.message).toBe("The route did not answer");
+    expect(wasUserLeftBehind(error)).toBe(true);
+  });
+
+  it("should not note a user left behind when the close worked on a hard stop", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [[]], postFails: 0 });
+
+    const error = await runPhotoEval(options(session)).catch((caught: unknown) => caught);
+
+    expect(wasUserLeftBehind(error)).toBe(false);
+  });
+});
+
+describe("the model check on a later photo", () => {
+  const opusRows = () => twoCalls("claude-opus-5-5", 10_000, 1_000);
+  const fallbackOnly = () => [row("claude-other-5-5", 4_000), row("claude-haiku-5-5", 1_000)];
+
+  it("should require the expected model on the first photo even when a fallback row is there", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [fallbackOnly()] });
+
+    await expect(runPhotoEval(options(session))).rejects.toThrow(/claude-opus-5-5/);
+  });
+
+  it("should count a later photo served wholly by a fallback model and go on", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [opusRows(), fallbackOnly(), opusRows()] });
+
+    const outcome = await runPhotoEval(options(session));
+
+    expect(outcome.runs).toHaveLength(3);
+    expect(outcome.partial).toBeNull();
+    expect(outcome.fallbackPhotos).toBe(1);
+  });
+
+  it("should still stop when a later photo of an Opus run has Haiku rows only", async () => {
+    const { session } = fakeSession({
+      rowsOfPhoto: [opusRows(), [row("claude-haiku-5-5", 1), row("claude-haiku-5-5", 1)]],
+    });
+
+    await expect(runPhotoEval(options(session))).rejects.toThrow(/claude-haiku-5-5/);
+  });
+
+  it("should stay strict on every photo of a Haiku run", async () => {
+    const haikuRows = () => [row("claude-haiku-5-5", 1), row("claude-haiku-5-5", 1)];
+    const { session } = fakeSession({ rowsOfPhoto: [haikuRows(), fallbackOnly()] });
+
+    await expect(runPhotoEval(options(session, { model: "claude-haiku-5-5" }))).rejects.toThrow(
+      /claude-other-5-5/,
+    );
+  });
+});
+
+describe("the reason of an error the harness throws itself", () => {
+  it("should name the class of a session error", async () => {
+    const { session } = fakeSession({ rowsOfPhoto: [twoCalls("claude-opus-5-5", 1, 1)] });
+
+    const outcome = await runPhotoEval(
+      options(failsAfterTheFirst(session, new PhotoSessionError("The eval user has no session"))),
+    );
+
+    expect(outcome.partial).toStrictEqual({ reason: "PhotoSessionError" });
   });
 });

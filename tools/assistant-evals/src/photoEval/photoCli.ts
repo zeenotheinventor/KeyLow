@@ -12,10 +12,20 @@ import {
 
 import { gradeAll } from "./graders.ts";
 import { readManifest } from "./manifest.ts";
-import { readPhotoBytes, resolveFolder, writeReports } from "./photoFiles.ts";
-import { jsonReportOf, markdownReportOf, reportNameOf } from "./photoReport.ts";
+import {
+  isInsideGitRepository,
+  readPhotoBytes,
+  resolveFolder,
+  writeReports,
+} from "./photoFiles.ts";
+import {
+  USER_NOT_REMOVED_LINE,
+  jsonReportOf,
+  markdownReportOf,
+  reportNameOf,
+} from "./photoReport.ts";
 import { resizePhoto } from "./resize.ts";
-import { runPhotoEval } from "./runner.ts";
+import { runPhotoEval, wasUserLeftBehind } from "./runner.ts";
 
 import type { ManifestPhoto } from "./manifest.ts";
 import type { PhotoSession } from "./runner.ts";
@@ -184,9 +194,12 @@ export async function runPhotoCli(
     };
   }
 
-  if (await isInsideRepository(resolve(options.out))) {
+  if (
+    (await isInsideRepository(resolve(options.out))) ||
+    (await isInsideGitRepository(options.out))
+  ) {
     return failure(
-      "--out must be outside the repository, because a report there would publish food names.",
+      "--out must be outside the repository and any other git repository, because a report there could publish food names.",
     );
   }
 
@@ -213,6 +226,7 @@ export async function runPhotoCli(
       partialReason: outcome.partial?.reason ?? null,
       skippedPhotos: outcome.skippedPhotos,
       fallbackPhotos: outcome.fallbackPhotos,
+      userNotRemoved: outcome.userNotRemoved,
     };
     const name = reportNameOf(details);
     await writeReports(
@@ -224,20 +238,27 @@ export async function runPhotoCli(
 
     const spent = `USD ${figures.cost.totalUsd.toFixed(4)} spent.`;
     const reports = `Reports: ${join(options.out, name)}.json and .md`;
-    if (outcome.partial !== null) {
-      return {
-        exitCode: 1,
-        stdout: `${outcome.runs.length} of ${photos.length} photos run for ${options.model} at effort ${options.effort}, ${spent}\n${reports}`,
-        stderr: `PARTIAL RUN: stopped after ${outcome.runs.length} of ${photos.length} photos. Reason: ${outcome.partial.reason}.`,
-      };
-    }
+    const stderr = [
+      ...(outcome.partial === null
+        ? []
+        : [
+            `PARTIAL RUN: stopped after ${outcome.runs.length} of ${photos.length} photos. Reason: ${outcome.partial.reason}.`,
+          ]),
+      ...(outcome.userNotRemoved ? [USER_NOT_REMOVED_LINE] : []),
+    ].join("\n");
+    const counted =
+      outcome.partial === null
+        ? `${outcome.runs.length} photos`
+        : `${outcome.runs.length} of ${photos.length} photos`;
 
     return {
-      exitCode: 0,
-      stdout: `${outcome.runs.length} photos run for ${options.model} at effort ${options.effort}, ${spent}\n${reports}`,
-      stderr: "",
+      exitCode: stderr === "" ? 0 : 1,
+      stdout: `${counted} run for ${options.model} at effort ${options.effort}, ${spent}\n${reports}`,
+      stderr,
     };
   } catch (error) {
-    return failure(`The photo eval stopped: ${errorMessageOf(error)}`);
+    const message = `The photo eval stopped: ${errorMessageOf(error)}`;
+
+    return failure(wasUserLeftBehind(error) ? `${message}\n${USER_NOT_REMOVED_LINE}` : message);
   }
 }

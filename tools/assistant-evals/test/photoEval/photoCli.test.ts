@@ -1,4 +1,4 @@
-import { readdir, readFile, symlink } from "node:fs/promises";
+import { mkdir, readdir, readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
 
 import { base64ToBytes, readJpeg } from "@keylow/core";
@@ -537,5 +537,115 @@ describe("runPhotoCli waiting for a late row", () => {
 
     expect(output.exitCode).toBe(0);
     expect(pause).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("runPhotoCli when the eval user cannot be removed", () => {
+  const LIBRARY_TEXT = "library text about the database";
+  const withFailingClose = (session: PhotoSession): PhotoSession => ({
+    ...session,
+    close: () => Promise.reject(new Error(LIBRARY_TEXT)),
+  });
+  const reportFiles = async (folder: string) => {
+    const names = (await readdir(join(folder, "reports"))).sort();
+    const [json = "", markdown = ""] = await Promise.all(
+      names.map((name) => readFile(join(folder, "reports", name), "utf8")),
+    );
+    return { names, json, markdown };
+  };
+
+  it("should still write the reports of a complete run, mark them and exit 1 with one fixed line", async () => {
+    const folder = await validFolder();
+    const { session } = fakeSession();
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low"],
+      {},
+      { openSession: () => Promise.resolve(withFailingClose(session)), now: at },
+    );
+
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr).toContain(
+      "The eval user could not be removed and must be removed by hand.",
+    );
+    expect(output.stderr).not.toContain(LIBRARY_TEXT);
+    const { names, json, markdown } = await reportFiles(folder);
+    expect(names).toStrictEqual([
+      "claude-opus-5-5-low-2026-12-07T16-30-05Z.json",
+      "claude-opus-5-5-low-2026-12-07T16-30-05Z.md",
+    ]);
+    expect(JSON.parse(json)).toMatchObject({ complete: true, userNotRemoved: true });
+    expect(markdown).toContain("The eval user could not be removed and must be removed by hand.");
+  });
+
+  it("should write the reports of a partial run with both marks", async () => {
+    const folder = await validFolder();
+    const { session } = scriptedSession([{ kind: "no_food" }], 1);
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low"],
+      {},
+      { openSession: () => Promise.resolve(withFailingClose(session)), now: at },
+    );
+
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr).toContain("PARTIAL RUN");
+    expect(output.stderr).toContain("must be removed by hand");
+    expect(output.stderr).not.toContain(LIBRARY_TEXT);
+    const { names, json, markdown } = await reportFiles(folder);
+    expect(names.every((name) => name.includes("-partial."))).toBe(true);
+    expect(JSON.parse(json)).toMatchObject({ complete: false, userNotRemoved: true });
+    expect(markdown).toContain("PARTIAL RUN");
+    expect(markdown).toContain("must be removed by hand");
+  });
+
+  it("should report the original error on a hard stop, add the fixed line and never the close error", async () => {
+    const folder = await validFolder();
+    const { session } = scriptedSession([], 0);
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low"],
+      {},
+      { openSession: () => Promise.resolve(withFailingClose(session)), now: at },
+    );
+
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr).toContain("The photo eval stopped: ");
+    expect(output.stderr).toContain("must be removed by hand");
+    expect(output.stderr).not.toContain(LIBRARY_TEXT);
+    await expect(readdir(join(folder, "reports"))).rejects.toThrow();
+  });
+
+  it("should name a complete run's reports with no -partial suffix", async () => {
+    const folder = await validFolder();
+    const { session } = fakeSession();
+
+    await runPhotoCli(
+      ["--dir", folder, "--effort", "low"],
+      {},
+      { openSession: () => Promise.resolve(session), now: at },
+    );
+
+    expect((await readdir(join(folder, "reports"))).some((name) => name.includes("partial"))).toBe(
+      false,
+    );
+  });
+});
+
+describe("runPhotoCli --out inside another repository", () => {
+  it("should refuse a folder under any folder that holds a .git entry", async () => {
+    const folder = await validFolder();
+    const other = await temporaryFolder();
+    await mkdir(join(other, ".git"));
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low", "--out", join(other, "reports")],
+      {},
+      { openSession: openNothing, now: at },
+    );
+
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr).toContain("--out must be outside the repository");
+    await expect(readdir(join(other, "reports"))).rejects.toThrow();
   });
 });
