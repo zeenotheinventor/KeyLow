@@ -12,10 +12,22 @@ const filesUnder = (folder: string): string[] =>
 
 const sourceFiles = [...filesUnder("src"), ...filesUnder("fixtures")];
 
+// The one file that may read files. The photo eval must read weighed meal photos from a folder outside the
+// repository, and all of its file access is contained in this file. test/photoEval/photoSources.test.ts keeps
+// every other photo eval file away from the file system. The owner approved this exemption on 2026-12-07 (KEY-1168).
+// Paths are compared whole, from the package root, so another file that merely ends the same way is not exempt.
+const FILE_ACCESS_ALLOWED = [join(packageRoot, "src", "photoEval", "photoFiles.ts")];
+
 describe("the sources of the eval harness", () => {
+  it("should allow file access in exactly one file, so a second is a deliberate edit", () => {
+    expect(FILE_ACCESS_ALLOWED).toHaveLength(1);
+  });
+
   it("should never read a file, so a key file cannot be read", () => {
-    const readers = sourceFiles.filter((file) =>
-      /from "node:fs|from "fs"|readFile/.test(readFileSync(file, "utf8")),
+    const readers = sourceFiles.filter(
+      (file) =>
+        !FILE_ACCESS_ALLOWED.includes(file) &&
+        /from "node:fs|from "fs"|readFile/.test(readFileSync(file, "utf8")),
     );
 
     expect(readers).toStrictEqual([]);
