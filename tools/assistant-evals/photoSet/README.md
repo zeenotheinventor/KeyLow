@@ -25,7 +25,7 @@ Nutrition5k, by Google Research. Thames et al., "Nutrition5k: Towards Automatic 
 
 Released under Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 
-Changes made to the originals: each overhead `rgb.png` (640 x 480) is converted to JPEG and enlarged to 1280 x 960, so a photo costs about what an app photo will cost. The two `unclear` photos are also blurred until no food can be made out. Each ingredient weight was rounded to the nearest gram. Aliases and the `visible` flag were added by hand.
+Changes made to the originals: each overhead `rgb.png` (640 x 480) is converted to JPEG and enlarged to 1280 x 960, so a photo costs about what an app photo will cost. The two `unclear` photos are also blurred until a vague blob on a plate remains and no food can be named. Each ingredient weight was rounded to the nearest gram. Aliases and the `visible` flag were added by hand.
 
 ## How the dishes were chosen
 

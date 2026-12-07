@@ -4,8 +4,8 @@
 //
 // For every photo of photoSet/manifest.json it downloads the overhead rgb.png of the dish named in the
 // entry's notes from the public Nutrition5k bucket, refuses a file whose SHA-256 differs from the sidecar,
-// and writes photos/NNN.jpg at 1280 x 960. A photo of kind "unclear" is blurred until no food can be made
-// out. The manifest is copied beside the photos, so the folder is what `check:photos --dir` reads.
+// and writes photos/NNN.jpg at 1280 x 960. A photo of kind "unclear" is blurred until no food can be named.
+// The manifest is copied beside the photos, so the folder is what `check:photos --dir` reads.
 //
 // Why a plain .mjs file here: it sits outside the package's tsconfig, so a .ts file would fail the typed
 // lint, and it needs no build step. It does not live under src or fixtures, so the source scan that allows
@@ -39,14 +39,37 @@ const LARGEST_DOWNLOAD_BYTES = 10_000_000;
 
 class BuildError extends Error {}
 
-const DISH_PATTERN = /dish_\d+/;
+// The only file name a photo may have. Checked before any download or write, so a manifest entry cannot
+// climb out of the photos folder.
+const PHOTO_FILE_PATTERN = /^photos\/\d{3}\.jpg$/;
+const DISH_TOKEN_PATTERN = /(?<![\w])dish_\d+(?![\w])/g;
 
 function dishOf(photo) {
-  const dish = DISH_PATTERN.exec(photo.notes ?? "")?.[0];
-  if (dish === undefined) {
-    throw new BuildError(`${photo.file}: the notes name no source dish`);
+  const dishes = typeof photo.notes === "string" ? photo.notes.match(DISH_TOKEN_PATTERN) : null;
+  if (dishes?.length !== 1) {
+    throw new BuildError(`${photo.file}: the notes must name exactly one source dish`);
   }
-  return dish;
+  return dishes[0];
+}
+
+// Every entry is checked before the first download: a strict file name, no repeated name, and a target
+// that resolves directly under <out>/photos. Failures name the entry and never a folder.
+function checkPhotoFiles(photos, outFolder) {
+  const seen = new Set();
+  photos.forEach((photo, index) => {
+    const entry = `photos[${index}]`;
+    if (typeof photo.file !== "string" || !PHOTO_FILE_PATTERN.test(photo.file)) {
+      throw new BuildError(`${entry}: the file must be photos/ and three digits and .jpg`);
+    }
+    if (seen.has(photo.file)) {
+      throw new BuildError(`${entry}: the file ${photo.file} is listed twice`);
+    }
+    seen.add(photo.file);
+    const target = resolve(outFolder, photo.file);
+    if (dirname(target) !== join(outFolder, "photos")) {
+      throw new BuildError(`${entry}: the file would be written outside the photos folder`);
+    }
+  });
 }
 
 async function isInsideGitRepository(folder) {
@@ -87,6 +110,7 @@ async function download(dish) {
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt += 1) {
     try {
       const response = await fetch(url, {
+        redirect: "error",
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MILLISECONDS),
       });
       if (response.status === 404) {
@@ -95,6 +119,10 @@ async function download(dish) {
       if (!response.ok) {
         problem = `HTTP ${response.status}`;
       } else {
+        const declared = Number(response.headers.get("content-length"));
+        if (declared > LARGEST_DOWNLOAD_BYTES) {
+          throw new BuildError(`${dish}: the source file is larger than expected`);
+        }
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (bytes.length > LARGEST_DOWNLOAD_BYTES) {
           throw new BuildError(`${dish}: the source file is larger than expected`);
@@ -143,6 +171,7 @@ async function build(out, sidecarFile) {
     throw new BuildError("--out must be outside any git repository");
   }
 
+  checkPhotoFiles(manifest.photos, outFolder);
   // Every dish is checked against the sidecar before the first download, so a gap fails at once.
   const sources = manifest.photos.map((photo) => {
     const dish = dishOf(photo);
@@ -152,7 +181,11 @@ async function build(out, sidecarFile) {
     return { photo, dish, expected: sidecar[dish] };
   });
 
-  await mkdir(join(outFolder, "photos"), { recursive: true });
+  try {
+    await mkdir(join(outFolder, "photos"), { recursive: true });
+  } catch {
+    throw new BuildError("the output folder could not be made");
+  }
   for (const { photo, dish, expected } of sources) {
     const bytes = await download(dish);
     const actual = createHash("sha256").update(bytes).digest("hex");
@@ -162,9 +195,17 @@ async function build(out, sidecarFile) {
       );
     }
     const jpeg = await toJpeg(bytes, photo.kind === "unclear");
-    await writeFile(join(outFolder, photo.file), jpeg);
+    try {
+      await writeFile(join(outFolder, photo.file), jpeg);
+    } catch {
+      throw new BuildError(`${photo.file}: the photo could not be written`);
+    }
   }
-  await writeFile(join(outFolder, "manifest.json"), await readFile(manifestFile));
+  try {
+    await writeFile(join(outFolder, "manifest.json"), await readFile(manifestFile));
+  } catch {
+    throw new BuildError("manifest.json could not be written");
+  }
 
   return manifest.photos.length;
 }

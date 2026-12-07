@@ -37,13 +37,13 @@ The same workflow scores one photo model candidate on the public photo set of `p
 # Validate-only: builds the set and checks the manifest. No model, no key, no cost.
 gh workflow run assistant-evals.yml --ref <branch> -f photoValidateOnly=true
 
-# One candidate. photoModel is claude-opus-5-5 or claude-haiku-5-5, photoEffort is low or medium.
+# One candidate. photoModel is claude-opus-5-5 or claude-haiku-5-5, photoEffort is low or medium, photoBudgetUsd is 1, 3 or 5 (the run stops before the next photo once it has cost more, so it can overshoot by one photo).
 gh workflow run assistant-evals.yml --ref <branch> -f photoModel=claude-opus-5-5 -f photoEffort=low -f photoBudgetUsd=3
 ```
 
-The Markdown report goes to the job summary, and the Markdown and JSON reports are uploaded as the artifact `photo-eval-reports`, also when the run ends early. An early end (the budget, a failed call) is marked PARTIAL in the report and fails the job. The reports hold the dataset's food names, the model's output for them and the cost, and nothing of a person's.
+Dispatch one candidate, wait for it to finish, then dispatch the next: the workflow's concurrency group is per ref and cancels the older run, so three dispatches on one ref would cancel each other. The Markdown report goes to the job summary, and the Markdown and JSON reports are uploaded as the artifact `photo-eval-reports`, also when the run ends early. An early end (the budget, a failed call) is marked PARTIAL in the report and fails the job. The reports hold the dataset's food names, the model's output for them and the cost, and nothing of a person's.
 
-To build the set on a laptop, run `node tools/assistant-evals/scripts/buildPhotoSet.mjs --out <folder outside any git repository>` and point `check:photos --dir` at it. The runner build uses sharp, where the first local set used `sips`, so the pixels differ slightly (the mean difference is under 2 of 255 on the food photos). The picture is the same.
+To build the set on a laptop, run `node tools/assistant-evals/scripts/buildPhotoSet.mjs --out <folder outside any git repository>` and point `check:photos --dir` at it. The runner build uses sharp, where the first local set used `sips`, so the pixels differ slightly: about 2 of 255 on the food photos (measured mean 1.47, largest 2.01). The two blurred photos differ more, because the local tool pixelates and this one smooths. The picture is the same.
 
 ## The ask set
 
