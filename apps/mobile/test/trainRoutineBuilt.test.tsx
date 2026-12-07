@@ -74,6 +74,9 @@ const boardGoalRow = { ...storedGoalRow, days_per_week: 3, session_minutes: 45 }
 const built: BuildOutcome = { kind: "built", routine: builtRoutine, replacedRoutineId: null };
 const noticeTitle = "Your routine is set";
 const noticeSubtitle = "Upper lower and full body is your active routine";
+const unavailableLine = "It has changed since it was built, so Undo is no longer offered.";
+const otherActiveTitle = "Upper lower and full body was built from your goal";
+const otherActiveLine = "Another routine is active now, so Undo is no longer offered.";
 
 let queryClient: QueryClient;
 
@@ -439,9 +442,8 @@ describe("the Train tab after a routine is built from its card", () => {
       await user.press(screen.getByRole("button", { name: "Try again" }));
 
       expect(buildFake.undo).toHaveBeenCalledTimes(2);
-      await waitFor(() => {
-        expect(screen.queryByText(noticeTitle)).toBeNull();
-      });
+      expect(await screen.findByText(unavailableLine)).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     });
 
     it("should keep the notice and show the same toast when the phone is offline", async () => {
@@ -460,18 +462,99 @@ describe("the Train tab after a routine is built from its card", () => {
       expect(screen.getByText(noticeTitle)).toBeOnTheScreen();
     });
 
-    it("should remove the notice with no toast when Undo is unavailable", async () => {
+    it.each([["edited"], ["workout_in_progress"], ["previous_unavailable"]] as const)(
+      "should keep the notice, take Undo away and say why when it is refused as %s",
+      async (reason) => {
+        buildsTheRoutine();
+        buildFake.undo.mockResolvedValue({ kind: "unavailable", reason });
+        const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+        await openGoalCard();
+        const user = await buildFromTheGoalCard();
+        announce.mockClear();
+
+        await user.press(screen.getByRole("button", { name: "Undo" }));
+
+        const notice = await screen.findByLabelText(noticeTitle);
+        expect(within(notice).getByText(unavailableLine)).toBeOnTheScreen();
+        expect(within(notice).queryByText(noticeSubtitle)).toBeNull();
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        expect(within(notice).getByRole("button", { name: "Edit routine" })).toBeOnTheScreen();
+        expect(announce).toHaveBeenCalledTimes(1);
+        expect(announce).toHaveBeenCalledWith(unavailableLine);
+        expect(screen.queryByRole("status", { name: /Undo did not go through/ })).toBeNull();
+      },
+    );
+
+    it("should retitle the notice and say another routine is active when that is why Undo is refused", async () => {
       buildsTheRoutine();
       buildFake.undo.mockResolvedValue({ kind: "unavailable", reason: "other_active" });
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
       await openGoalCard();
       const user = await buildFromTheGoalCard();
+      announce.mockClear();
+
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+
+      const notice = await screen.findByLabelText(otherActiveTitle);
+      expect(within(notice).getByText(otherActiveTitle)).toBeOnTheScreen();
+      expect(within(notice).getByText(otherActiveLine)).toBeOnTheScreen();
+      expect(screen.queryByText(noticeTitle)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+      expect(within(notice).getByRole("button", { name: "Edit routine" })).toBeOnTheScreen();
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(otherActiveLine);
+      // The home is refreshed after the refusal, and the Today card stands under the notice as before.
+      expect(await screen.findByLabelText("Today")).toBeOnTheScreen();
+    });
+
+    it("should remove the notice with no line, no toast and no announcement when there is nothing to undo", async () => {
+      buildsTheRoutine();
+      buildFake.undo.mockResolvedValue({ kind: "nothing_to_undo" });
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      await openGoalCard();
+      const user = await buildFromTheGoalCard();
+      announce.mockClear();
 
       await user.press(screen.getByRole("button", { name: "Undo" }));
 
       await waitFor(() => {
         expect(screen.queryByText(noticeTitle)).toBeNull();
       });
+      expect(screen.queryByText(unavailableLine)).toBeNull();
+      expect(screen.queryByText(otherActiveLine)).toBeNull();
       expect(screen.queryByRole("status", { name: /Undo did not go through/ })).toBeNull();
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("should still take the notice away with Edit routine after a refusal", async () => {
+      buildsTheRoutine();
+      buildFake.undo.mockResolvedValue({ kind: "unavailable", reason: "edited" });
+      await openGoalCard();
+      const user = await buildFromTheGoalCard();
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      await screen.findByText(unavailableLine);
+
+      await user.press(screen.getByRole("button", { name: "Edit routine" }));
+
+      expect(screen.queryByText(noticeTitle)).toBeNull();
+      expect(screen.queryByText(unavailableLine)).toBeNull();
+    });
+
+    it("should take the refused notice away when the tab loses focus", async () => {
+      buildsTheRoutine();
+      buildFake.undo.mockResolvedValue({ kind: "unavailable", reason: "edited" });
+      const view = await openGoalCard();
+      const user = await buildFromTheGoalCard();
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      await screen.findByText(unavailableLine);
+
+      routerMock.isFocused = false;
+      await view.rerender(tree());
+      routerMock.isFocused = true;
+      await view.rerender(tree());
+
+      expect(screen.queryByText(unavailableLine)).toBeNull();
+      expect(screen.queryByText(noticeTitle)).toBeNull();
     });
   });
 

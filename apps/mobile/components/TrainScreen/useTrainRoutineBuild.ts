@@ -4,6 +4,7 @@ import {
   BUILT_ROUTINE_SCREEN,
   TRAIN_GOAL_NO_ROUTINE,
   TRAIN_ROUTINE_BUILT_TITLE,
+  describeBuiltFromGoal,
   describeRoutineActiveTitle,
 } from "@keylow/core/copy";
 import { useEffect, useRef, useState } from "react";
@@ -15,8 +16,10 @@ import type { TrainRoutineNotices } from "./types";
 type RoutineBuiltNotice = {
   title: string;
   subtitle: string;
-  undoState: "available" | "busy";
-  undo: () => void;
+  /** The calendar in the secondary tone when another routine is active now, the check mark otherwise. */
+  isOtherActive: boolean;
+  /** Absent once Undo was refused, and the subtitle is then the line that says why. */
+  undo: { state: "available" | "busy"; onPress: () => void } | undefined;
   /** Absent when the screen was given no way to open the editor. */
   edit: (() => void) | undefined;
 };
@@ -30,13 +33,17 @@ type TrainRoutineBuild = {
   notice: RoutineBuiltNotice | null;
 };
 
-type BuiltRoutine = { id: string; name: string };
+/** Why Undo was refused, as the two built routine boards draw it: another routine is active, or the routine has changed. */
+type UndoRefusal = "other_active" | "changed";
+
+type BuiltRoutine = { id: string; name: string; refusal: UndoRefusal | null };
 
 /**
  * What the Build my routine buttons and the notice after them do, over the one `useBuildRoutineFromGoal` of
  * the Train screen. A build that is built shows the notice and a screen reader hears its title. It stays until
- * Undo answers `undone` (then a screen reader hears Undone) or `unavailable`, Edit routine is pressed or the
- * tab loses focus, which also ends the cannot build card. A build that did not go through, and an Undo that
+ * Undo answers `undone` (then a screen reader hears Undone), `nothing_to_undo`, Edit routine is pressed or
+ * the tab loses focus, which also ends the cannot build card. An Undo that answers `unavailable` keeps the notice
+ * and swaps the Undo button and the line under the title for the line that says why, which a screen reader hears. A build that did not go through, and an Undo that
  * did not, go to `notices` as a failure with a way to try again. No outcome is shown or logged beyond that, since
  * the reason of a refusal is never the screen's to say.
  *
@@ -102,7 +109,19 @@ export function useTrainRoutineBuild({
           case "offline":
             showFailure(BUILT_ROUTINE_SCREEN.undoFailed, undo);
             break;
-          case "unavailable":
+          case "unavailable": {
+            const refusal = outcome.reason === "other_active" ? "other_active" : "changed";
+            const current = builtNow.current;
+            if (current !== null) {
+              showBuilt({ ...current, refusal });
+              AccessibilityInfo.announceForAccessibility(
+                refusal === "other_active"
+                  ? BUILT_ROUTINE_SCREEN.otherActive
+                  : BUILT_ROUTINE_SCREEN.undoUnavailable,
+              );
+            }
+            break;
+          }
           case "nothing_to_undo":
             showBuilt(null);
             break;
@@ -125,7 +144,7 @@ export function useTrainRoutineBuild({
           case "built":
             // The person left the tab while it built: the routine is made, and Train shows it on their return.
             if (isFocusedNow.current) {
-              showBuilt({ id: outcome.routine.id, name: outcome.routine.name });
+              showBuilt({ id: outcome.routine.id, name: outcome.routine.name, refusal: null });
               setIsCannotBuild(false);
               AccessibilityInfo.announceForAccessibility(TRAIN_ROUTINE_BUILT_TITLE);
             }
@@ -155,10 +174,16 @@ export function useTrainRoutineBuild({
       built === null
         ? null
         : {
-            title: TRAIN_ROUTINE_BUILT_TITLE,
-            subtitle: describeRoutineActiveTitle(built.name),
-            undoState: goalRoutine.isUndoing ? "busy" : "available",
-            undo,
+            title:
+              built.refusal === "other_active"
+                ? describeBuiltFromGoal(built.name)
+                : TRAIN_ROUTINE_BUILT_TITLE,
+            subtitle: describeNoticeSubtitle(built),
+            isOtherActive: built.refusal === "other_active",
+            undo:
+              built.refusal === null
+                ? { state: goalRoutine.isUndoing ? "busy" : "available", onPress: undo }
+                : undefined,
             edit:
               onEditRoutine === undefined
                 ? undefined
@@ -169,4 +194,15 @@ export function useTrainRoutineBuild({
                   },
           },
   };
+}
+
+function describeNoticeSubtitle({ name, refusal }: BuiltRoutine): string {
+  switch (refusal) {
+    case null:
+      return describeRoutineActiveTitle(name);
+    case "other_active":
+      return BUILT_ROUTINE_SCREEN.otherActive;
+    case "changed":
+      return BUILT_ROUTINE_SCREEN.undoUnavailable;
+  }
 }

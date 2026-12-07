@@ -239,19 +239,25 @@ export function TrainScreen({
           // Named by its title as the cards are. It is not `accessible`, so Undo and Edit routine stay reachable one by one.
           <View aria-label={routineBuild.notice.title} role="region">
             <AssistantActionCard
-              icon="CircleCheck"
+              icon={routineBuild.notice.isOtherActive ? "Calendar" : "CircleCheck"}
+              iconTone={routineBuild.notice.isOtherActive ? "secondary" : "success"}
               link={
                 routineBuild.notice.edit === undefined
                   ? undefined
                   : { label: GOAL_ROUTINE_ACTIONS.editRoutine, onPress: routineBuild.notice.edit }
               }
               subtitle={routineBuild.notice.subtitle}
+              subtitleTone={routineBuild.notice.undo === undefined ? "secondary" : "muted"}
               title={routineBuild.notice.title}
-              undo={{
-                state: routineBuild.notice.undoState,
-                label: ASSISTANT_CARD_WORDS.undoLabel,
-                onPress: routineBuild.notice.undo,
-              }}
+              undo={
+                routineBuild.notice.undo === undefined
+                  ? undefined
+                  : {
+                      state: routineBuild.notice.undo.state,
+                      label: ASSISTANT_CARD_WORDS.undoLabel,
+                      onPress: routineBuild.notice.undo.onPress,
+                    }
+              }
             />
           </View>
         )}
