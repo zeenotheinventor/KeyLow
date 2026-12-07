@@ -217,6 +217,8 @@ export function resetApiClientMock(): void {
 export const mockApiClient = {
   ...jest.requireActual<typeof ApiClient>("@keylow/api-client"),
   useRecordAchievementEvent: mockUseRecordAchievementEvent,
+  // Log food asks whether photo logging is on, which none of these suites is about, so the answer is off.
+  usePhotoLogAvailable: () => false,
   useCreateFood: () => ({ mutateAsync: mockCreateFood }),
   useUpdateFood: () => ({ mutateAsync: mockUpdateFood }),
   useLogFood: () => ({ mutateAsync: mockLogFood }),

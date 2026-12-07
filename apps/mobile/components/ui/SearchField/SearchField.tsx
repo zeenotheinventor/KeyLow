@@ -18,6 +18,7 @@ import type { SearchFieldProps } from "./types";
  * A docked field can have an action beside it, such as Log foods, and the field shrinks to the space it leaves.
  */
 export function SearchField({
+  ref,
   label,
   placeholder,
   value,
@@ -54,6 +55,7 @@ export function SearchField({
         editable={!disabled}
         placeholder={placeholder}
         placeholderTextColor={colors["text-muted"]}
+        ref={ref}
         returnKeyType="search"
         role="searchbox"
         value={value}

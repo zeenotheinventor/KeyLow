@@ -5,6 +5,7 @@ import { photoCamera, resetPhotoCamera } from "./support/photoCameraMock";
 import { resetFileSystem } from "./support/photoFileSystemMock";
 import { photoRead, resetPhotoRead } from "./support/photoReadMock";
 import PhotoRoute from "../../app/foods/photo";
+import { PlateProvider } from "../../lib/plate";
 import { ThemeProvider } from "../../lib/theme";
 import { cameraMock, permissions, resetCameraMock } from "../support/expoCameraMock";
 import { resetRouterMock, routerMock } from "../support/expoRouterMock";
@@ -27,15 +28,18 @@ jest.mock(
     jest.requireActual<{ mockExpoFileSystem: unknown }>("./support/photoFileSystemMock")
       .mockExpoFileSystem,
 );
-jest.mock(
-  "@keylow/api-client",
-  () =>
-    jest.requireActual<{ mockPhotoApiClient: unknown }>("./support/photoReadMock")
-      .mockPhotoApiClient,
-);
+// The server says photo logging is on and the notice has been continued past, so these tests are about the
+// screen. The route's gate has its own tests in photoEntryRoute.test.tsx.
+jest.mock("@keylow/api-client", () => ({
+  ...jest.requireActual<{ mockPhotoApiClient: object }>("./support/photoReadMock")
+    .mockPhotoApiClient,
+  usePhotoLogAvailable: () => true,
+  // The plate the route fills reads the terms the account accepted, which these tests are not about.
+  useTermsAcceptance: () => ({ data: undefined }),
+}));
 jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
-  default: { getItem: () => Promise.resolve(null), setItem: () => Promise.resolve() },
+  default: { getItem: () => Promise.resolve("true"), setItem: () => Promise.resolve() },
 }));
 // The real provider renders nothing until the device reports its insets.
 jest.mock(
@@ -49,7 +53,9 @@ const queryClient = new QueryClient();
 function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider fixedPreference="dark">{children}</ThemeProvider>
+      <ThemeProvider fixedPreference="dark">
+        <PlateProvider>{children}</PlateProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
