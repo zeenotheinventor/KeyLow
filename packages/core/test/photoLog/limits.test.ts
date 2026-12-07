@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  PHOTO_MAX_BASE64_CHARACTERS,
   PHOTO_GRAMS_STEP,
   PHOTO_ITEM_NAME_MAX_CHARACTERS,
   PHOTO_JPEG_QUALITY,
@@ -14,6 +15,8 @@ import {
   PHOTO_READ_TIMEOUT_MS,
   PHOTO_ROUTE_DEADLINE_MS,
   PHOTO_TARGET_LONG_EDGE_PX,
+  base64ToBytes,
+  bytesToBase64,
 } from "../../src/photoLog";
 
 describe("the photo limits", () => {
@@ -31,6 +34,32 @@ describe("the photo limits", () => {
 
   it("should allow at most 1,500,000 bytes of JPEG", () => {
     expect(PHOTO_MAX_BYTES).toBe(1_500_000);
+  });
+
+  it("should allow at most 2,000,000 base64 characters of photo", () => {
+    expect(PHOTO_MAX_BASE64_CHARACTERS).toBe(2_000_000);
+  });
+
+  describe("the base64 length that stands for PHOTO_MAX_BYTES", () => {
+    const photoOfSize = (byteCount: number) => new Uint8Array(byteCount);
+
+    it("should decode a string of exactly the limit to PHOTO_MAX_BYTES bytes", () => {
+      const text = "A".repeat(PHOTO_MAX_BASE64_CHARACTERS);
+
+      expect(base64ToBytes(text)?.length).toBe(PHOTO_MAX_BYTES);
+    });
+
+    it("should be longer than the limit for one byte more, padded", () => {
+      const padded = bytesToBase64(photoOfSize(PHOTO_MAX_BYTES + 1));
+
+      expect(padded.length).toBeGreaterThan(PHOTO_MAX_BASE64_CHARACTERS);
+    });
+
+    it("should be longer than the limit for one byte more, unpadded", () => {
+      const unpadded = bytesToBase64(photoOfSize(PHOTO_MAX_BYTES + 1)).replace(/=+$/, "");
+
+      expect(unpadded.length).toBeGreaterThan(PHOTO_MAX_BASE64_CHARACTERS);
+    });
   });
 
   it("should allow a request body of at most 2,100,000 bytes", () => {

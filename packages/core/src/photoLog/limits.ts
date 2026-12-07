@@ -11,6 +11,12 @@ export const PHOTO_MAX_LONG_EDGE_PX = 1_600;
 export const PHOTO_JPEG_QUALITY = 0.7;
 /** Decoded JPEG bytes. Several times the expected size, far under the model provider's per image limit. */
 export const PHOTO_MAX_BYTES = 1_500_000;
+/**
+ * The longest base64 string of a photo within `PHOTO_MAX_BYTES`. The comparison of a string's length with it is
+ * exact, with no decoding: the byte limit divides by 3, so 1,500,000 bytes is exactly 2,000,000 characters with
+ * no padding, and one byte more is longer than that whether it is padded or not.
+ */
+export const PHOTO_MAX_BASE64_CHARACTERS = (PHOTO_MAX_BYTES / 3) * 4;
 /** The base64 of `PHOTO_MAX_BYTES` plus the JSON envelope. */
 export const PHOTO_MAX_REQUEST_BYTES = 2_100_000;
 /** A plate with more is a buffet, and the plate sheet stops being readable. */
