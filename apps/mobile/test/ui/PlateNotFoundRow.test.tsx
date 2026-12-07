@@ -1,6 +1,6 @@
 import { themes } from "@keylow/tokens";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { setUpTests } from "react-native-reanimated";
 
 import { GroupedList, PlateNotFoundRow } from "../../components/ui";
@@ -170,15 +170,26 @@ describe("PlateNotFoundRow", () => {
       expect(viewsDrawn({ flexWrap: "wrap", justifyContent: "flex-end" })).toHaveLength(1);
     });
 
-    it("should give the words a 120 point basis they grow from, never below", async () => {
-      await renderRow();
+    // The room the words need grows with the text, so the basis is 80 points at normal text and grows with the font scale.
+    it.each([
+      { fontScale: 1, basis: 80 },
+      { fontScale: 1.35, basis: 108 },
+      { fontScale: 2, basis: 160 },
+    ])(
+      "should give the words a $basis point basis they grow from at font scale $fontScale",
+      async ({ fontScale, basis }) => {
+        jest
+          .spyOn(Dimensions, "get")
+          .mockReturnValue({ width: 360, height: 800, scale: 2.625, fontScale });
+        await renderRow();
 
-      const wordsBlocks = viewsDrawn({ flexBasis: 120, flexGrow: 1 }).filter(
-        (node) => within(node).queryByText("green sauce") !== null,
-      );
+        const wordsBlocks = viewsDrawn({ flexBasis: basis, flexGrow: 1 }).filter(
+          (node) => within(node).queryByText("green sauce") !== null,
+        );
 
-      expect(wordsBlocks).toHaveLength(1);
-    });
+        expect(wordsBlocks).toHaveLength(1);
+      },
+    );
 
     it("should keep the two buttons together in a group that does not shrink", async () => {
       await renderRow();

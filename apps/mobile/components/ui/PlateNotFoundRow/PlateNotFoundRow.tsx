@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { vars } from "nativewind";
+import { useWindowDimensions, View } from "react-native";
 
 import { Button } from "../Button";
 import { useGroupedRowPosition } from "../GroupedList";
@@ -7,6 +8,12 @@ import { IconButton } from "../IconButton";
 import { Text } from "../Text";
 
 import type { PlateNotFoundRowProps } from "./types";
+
+// The room the words ask for at normal text, in points. It grows with the font scale, so at large text
+// the words ask for more than is left beside the buttons and the row wraps instead of cutting the name.
+// Measured: the buttons leave about 138 points on a 390 point iPhone at 1.35 (80 times 1.35 is 108, one
+// line) and about 110 on a 360 dp Android at 2.0 (80 times 2 is 160, wraps).
+const wordsBasis = 80;
 
 /**
  * A row of "Your plate" for a food the photo named and the catalogue does not have, as the
@@ -25,6 +32,7 @@ export function PlateNotFoundRow({
   disabled = false,
 }: PlateNotFoundRowProps) {
   const { isFirst } = useGroupedRowPosition();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <View className={isFirst ? "" : "border-t border-border"}>
@@ -32,7 +40,9 @@ export function PlateNotFoundRow({
       <View className="flex-row flex-wrap items-center justify-end gap-2 py-2 pl-3 pr-1">
         {/* The buttons dim themselves when disabled, so only the words are dimmed here. */}
         <View
-          className={`min-h-[48px] min-w-0 shrink grow basis-[120px] justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
+          className={`min-h-[48px] min-w-0 shrink grow basis-[var(--words-basis)] justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
+          // The basis follows the person's text size, a runtime value no class can name, so it goes through a variable.
+          style={vars({ "--words-basis": wordsBasis * fontScale })}
         >
           <Text numberOfLines={1}>{words}</Text>
           <View className="flex-row items-start gap-1">
