@@ -7,7 +7,7 @@ import { deleteTakenPicture, emptyCameraCache } from "./photoFiles";
 import { makePhotoUpright } from "./photoUpright";
 
 import type { PhotoCaptureProps } from "./types";
-import type { PhotoClientOutcome, PhotoResultScreen } from "@keylow/core";
+import type { PhotoClientOutcome, PhotoNoticeScreen, PhotoResultScreen } from "@keylow/core";
 import type { CameraView } from "expo-camera";
 import type { RefObject } from "react";
 
@@ -16,7 +16,8 @@ type Phase =
   | { kind: "camera" }
   | { kind: "taking" }
   | { kind: "reading"; base64: string }
-  | { kind: "result"; screen: PhotoResultScreen };
+  | { kind: "result"; screen: PhotoResultScreen }
+  | { kind: "notice"; board: PhotoNoticeScreen };
 
 type UsePhotoCaptureInput = PhotoCaptureProps & {
   cameraRef: RefObject<CameraView | null>;
@@ -67,9 +68,13 @@ export function usePhotoCapture({
       case "cancelled":
         setPhase({ kind: "camera" });
         return;
-      case "notice":
-        // The assistant states ticket gives each notice its own board. Until then a notice reads as failed.
-        setPhase({ kind: "result", screen: "failed" });
+      case "day_limit":
+      case "resting":
+      case "switched_off":
+      case "plus":
+      case "consent_needed":
+        // The photo is already gone: the `reading` phase held it and this phase has none.
+        setPhase({ kind: "notice", board: next });
         return;
       case "failed":
         if (next.photoIsOff) {

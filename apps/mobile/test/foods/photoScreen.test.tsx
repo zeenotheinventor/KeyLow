@@ -509,7 +509,6 @@ describe("photo screen", () => {
       ["timed_out", { kind: "timed_out" }, PHOTO_RESULTS.failed.title],
       ["not_a_photo", { kind: "not_a_photo" }, PHOTO_RESULTS.failed.title],
       ["photo_off", { kind: "photo_off" }, PHOTO_RESULTS.failed.title],
-      ["notice", { kind: "notice", notice: { code: "switched_off" } }, PHOTO_RESULTS.failed.title],
     ];
 
     it.each(results)("should show the board of %s", async (_kind, outcome, title) => {

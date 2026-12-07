@@ -1,4 +1,10 @@
-import { PHOTO_CAMERA_PERMISSION, PHOTO_RESULTS, PHOTO_SCREEN } from "@keylow/core/copy";
+import {
+  ASSISTANT_CONSENT_CARD,
+  PHOTO_ASSISTANT_LEAD_LINES,
+  PHOTO_CAMERA_PERMISSION,
+  PHOTO_RESULTS,
+  PHOTO_SCREEN,
+} from "@keylow/core/copy";
 import { vars } from "nativewind";
 import { useEffect } from "react";
 import { AccessibilityInfo, Image, Platform, View } from "react-native";
@@ -9,7 +15,8 @@ import { LookupProgress } from "../../BarcodeScanner/ScanResult/LookupProgress";
 import { Button, PhotoResult, SheetHeader, ShutterButton, Text } from "../../ui";
 
 import type { PhotoCaptureScreen, PhotoCaptureViewProps } from "./types";
-import type { PhotoResultProps } from "../../ui";
+import type { IconName, PhotoResultProps } from "../../ui";
+import type { PhotoNoticeWords } from "@keylow/core";
 
 type ResultWords = Pick<PhotoResultProps, "icon" | "tone" | "title" | "lines" | "announce">;
 
@@ -53,18 +60,41 @@ type ResultScreen = keyof typeof resultWords;
 const isResultScreen = (screen: PhotoCaptureScreen): screen is ResultScreen =>
   screen in resultWords;
 
+// The icon of each board that speaks for the assistant. Plus has no board of its own and is drawn like switched off.
+const assistantIcons = {
+  day_limit: "Clock",
+  resting: "Moon",
+  switched_off: "PowerOff",
+  plus: "PowerOff",
+} satisfies Partial<Record<PhotoCaptureScreen, IconName>>;
+
+type AssistantResultScreen = keyof typeof assistantIcons;
+
+const isAssistantResultScreen = (screen: PhotoCaptureScreen): screen is AssistantResultScreen =>
+  screen in assistantIcons;
+
 /**
  * What iOS is told when a screen appears, because nothing there says a status or an alert on its own: the
  * `status` and `alert` roles carry no trait on iOS and `aria-live` is Android only. Android's live region
  * already says it, so Android is told nothing here and nothing is said twice.
  */
-function announcementOf(screen: PhotoCaptureScreen): string | undefined {
+function announcementOf(
+  screen: PhotoCaptureScreen,
+  assistantWords: PhotoNoticeWords | undefined,
+): string | undefined {
   if (screen === "reading") {
     return `${PHOTO_SCREEN.reading}. ${PHOTO_SCREEN.readingWait}`;
   }
   if (isResultScreen(screen)) {
     const { title, lines } = resultWords[screen];
     return `${title}. ${lines.join(" ")}`;
+  }
+  if (isAssistantResultScreen(screen) && assistantWords !== undefined) {
+    return `${assistantWords.title}. ${assistantWords.lines.join(" ")}`;
+  }
+  // The card keeps its own status role, which says its title and paragraphs where a live region exists. This line is what comes before it.
+  if (screen === "consent_needed") {
+    return `${PHOTO_ASSISTANT_LEAD_LINES.consent_needed}. ${ASSISTANT_CONSENT_CARD.title}`;
   }
   return undefined;
 }
@@ -78,6 +108,8 @@ export function PhotoCaptureView({
   screen,
   camera,
   photoBase64,
+  assistantWords,
+  consent,
   isShutterDisabled = false,
   onTakePhoto,
   onCancel,
@@ -89,12 +121,12 @@ export function PhotoCaptureView({
 }: PhotoCaptureViewProps) {
   const insets = useSafeAreaInsets();
 
+  const announcement = announcementOf(screen, assistantWords);
   useEffect(() => {
-    const announcement = announcementOf(screen);
     if (Platform.OS === "ios" && announcement !== undefined) {
       AccessibilityInfo.announceForAccessibility(announcement);
     }
-  }, [screen]);
+  }, [screen, announcement]);
 
   return (
     // The insets are runtime values no class can name, so they go through variables, as the scanner's do.
@@ -103,6 +135,7 @@ export function PhotoCaptureView({
       className="flex-1 bg-background pt-[var(--inset-top)]"
       style={vars({
         "--inset-top": insets.top,
+        "--inset-bottom": insets.bottom,
         "--panel-bottom": insets.bottom + 8,
       })}
     >
@@ -183,6 +216,17 @@ export function PhotoCaptureView({
           quietAction={{ label: PHOTO_RESULTS.searchInsteadAction, onPress: onSearchInstead }}
         />
       ) : null}
+      {isAssistantResultScreen(screen) && assistantWords !== undefined ? (
+        // Nothing to try again, so Search instead is the main and only button, as the boards draw it.
+        <PhotoResult
+          announce="status"
+          icon={assistantIcons[screen]}
+          lines={assistantWords.lines}
+          mainAction={{ label: PHOTO_RESULTS.searchInsteadAction, onPress: onSearchInstead }}
+          title={assistantWords.title}
+        />
+      ) : null}
+      {screen === "consent_needed" ? consent : null}
     </View>
   );
 }
