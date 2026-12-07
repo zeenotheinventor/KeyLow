@@ -14,7 +14,7 @@ import {
 } from "./support/photoCameraMock";
 import { fileSystem, resetFileSystem } from "./support/photoFileSystemMock";
 import { holdPhotoRead, photoRead, resetPhotoRead } from "./support/photoReadMock";
-import { PhotoCapture } from "../../components/PhotoCapture";
+import { PICTURE_SIZES_WAIT_MS, PhotoCapture } from "../../components/PhotoCapture";
 import { ThemeProvider } from "../../lib/theme";
 import { cameraMock, permissions, resetCameraMock } from "../support/expoCameraMock";
 
@@ -199,6 +199,43 @@ describe("photo screen", () => {
       expect(photoCamera.props?.pictureSize).toBeUndefined();
     });
 
+    it("should enable the shutter, with no size chosen, when the sizes cannot be read", async () => {
+      photoCamera.getAvailablePictureSizesAsync.mockRejectedValue(new Error("synthetic failure"));
+      await renderReadyCamera();
+
+      expect(takePhotoButton()).toBeEnabled();
+      expect(photoCamera.props?.pictureSize).toBeUndefined();
+    });
+
+    it("should enable the shutter, with no size chosen, when the sizes never arrive", async () => {
+      photoCamera.getAvailablePictureSizesAsync.mockReturnValue(new Promise(() => undefined));
+      await renderPhotoScreen();
+      jest.useFakeTimers();
+      try {
+        await makeCameraReady();
+        expect(takePhotoButton()).toBeDisabled();
+
+        await act(() => jest.advanceTimersByTimeAsync(PICTURE_SIZES_WAIT_MS));
+
+        expect(takePhotoButton()).toBeEnabled();
+        expect(photoCamera.props?.pictureSize).toBeUndefined();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("should read the sizes once when the camera says it is ready a second time", async () => {
+      await renderReadyCamera();
+      expect(photoCamera.props?.pictureSize).toBe("1280x720");
+      photoCamera.getAvailablePictureSizesAsync.mockResolvedValue(["640x480"]);
+
+      await makeCameraReady();
+
+      expect(photoCamera.getAvailablePictureSizesAsync).toHaveBeenCalledTimes(1);
+      expect(photoCamera.props?.pictureSize).toBe("1280x720");
+      expect(takePhotoButton()).toBeEnabled();
+    });
+
     it("should not take a photo until the camera is ready", async () => {
       const { user } = await renderPhotoScreen();
 
@@ -293,6 +330,19 @@ describe("photo screen", () => {
       await user.press(takePhotoButton());
 
       expect(photoRead.read).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: PHOTO_RESULTS.failed.title })).toBeOnTheScreen();
+    });
+
+    it("should empty the camera's cache folder once before the failed board when the camera throws", async () => {
+      photoCamera.takePictureAsync.mockRejectedValue(new Error("synthetic failure"));
+      const { user } = await renderReadyCamera();
+      fileSystem.listedFolders = [];
+      fileSystem.deletedEntries.mockClear();
+
+      await user.press(takePhotoButton());
+
+      expect(fileSystem.listedFolders).toEqual(["file:///cache/Camera"]);
+      expect(fileSystem.deletedEntries).toHaveBeenCalledTimes(1);
       expect(screen.getByRole("heading", { name: PHOTO_RESULTS.failed.title })).toBeOnTheScreen();
     });
 

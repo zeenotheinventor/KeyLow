@@ -147,6 +147,8 @@ async function takePictureAndDeleteFile(camera: CameraView): Promise<string | un
       deleteTakenPicture(picture.uri);
     }
   } catch {
+    // The camera can throw after it wrote the file, and there is then no uri to delete. Its folder is swept now, not at unmount.
+    emptyCameraCache();
     return undefined;
   }
 }

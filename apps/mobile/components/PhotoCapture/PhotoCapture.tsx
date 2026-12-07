@@ -1,10 +1,10 @@
-import { choosePhotoPictureSize } from "@keylow/core";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { cssInterop } from "nativewind";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking } from "react-native";
 
 import { PhotoCaptureView } from "./PhotoCaptureView";
+import { choosePictureSizeWithinBound } from "./pictureSize";
 import { usePhotoCapture } from "./usePhotoCapture";
 import { useIsOnline } from "../../lib/connectivity";
 
@@ -31,6 +31,8 @@ export function PhotoCapture({ onFoods, onSearchInstead, onLeave }: PhotoCapture
   });
   const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
   const [isCameraReady, setIsCameraReady] = useState(false);
+  // True once this camera has said it is ready, so a second ready (Android can rebind the camera) does not read the sizes again.
+  const hasCameraSaidReadyRef = useRef(false);
 
   // The permission is only read when the hook mounts. A person who allowed the camera in the settings app
   // comes back to a stale refusal unless it is read again on return.
@@ -51,10 +53,19 @@ export function PhotoCapture({ onFoods, onSearchInstead, onLeave }: PhotoCapture
   if (!isCameraShown && isCameraReady) {
     setIsCameraReady(false);
   }
+  useEffect(() => {
+    if (!isCameraShown) {
+      hasCameraSaidReadyRef.current = false;
+    }
+  }, [isCameraShown]);
 
+  // The camera counts as ready whether or not its sizes can be read: no size chosen is the camera's own default.
   async function handleCameraReady() {
-    const sizes = await cameraRef.current?.getAvailablePictureSizesAsync();
-    setPictureSize(choosePhotoPictureSize(sizes ?? []));
+    if (hasCameraSaidReadyRef.current) {
+      return;
+    }
+    hasCameraSaidReadyRef.current = true;
+    setPictureSize(await choosePictureSizeWithinBound(cameraRef.current));
     setIsCameraReady(true);
   }
 
