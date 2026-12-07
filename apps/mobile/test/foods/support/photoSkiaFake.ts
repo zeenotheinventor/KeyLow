@@ -29,6 +29,8 @@ export const photoSkia = {
   /** One entry per drawing step, in order, so a test can see the turn is concatenated once and then drawn once. */
   canvasCalls: [] as string[],
   concatenated: [] as unknown[],
+  /** The filter and mipmap mode each image draw was asked for. */
+  drawModes: [] as { filter: number; mipmap: number }[],
   encodeCalls: [] as { format: number; quality: number }[],
   disposed: { data: 0, image: 0, surface: 0, snapshot: 0 },
 };
@@ -47,6 +49,7 @@ export function resetPhotoSkia(): void {
   photoSkia.surfaceSizes = [];
   photoSkia.canvasCalls = [];
   photoSkia.concatenated = [];
+  photoSkia.drawModes = [];
   photoSkia.encodeCalls = [];
   photoSkia.disposed = { data: 0, image: 0, surface: 0, snapshot: 0 };
 }
@@ -122,9 +125,17 @@ const skiaFake = {
             photoSkia.canvasCalls.push("concat");
             photoSkia.concatenated.push(matrix);
           },
-          drawImage: () => {
+          // The only image draw the fake offers, so a plain `drawImage` (nearest neighbour) fails a test.
+          drawImageOptions: (
+            _image: unknown,
+            _left: number,
+            _top: number,
+            filter: number,
+            mipmap: number,
+          ) => {
             failAt("drawImage");
-            photoSkia.canvasCalls.push("drawImage");
+            photoSkia.canvasCalls.push("drawImageOptions");
+            photoSkia.drawModes.push({ filter, mipmap });
           },
         }),
         makeImageSnapshot: () => {
@@ -156,6 +167,8 @@ const exported: Record<string, unknown> = {
   __esModule: true,
   Skia: skiaFake,
   ImageFormat: { JPEG: 3 },
+  FilterMode: { Nearest: 0, Linear: 1 },
+  MipmapMode: { None: 0, Nearest: 1, Linear: 2 },
 };
 
 export const mockPhotoSkia = new Proxy(exported, {

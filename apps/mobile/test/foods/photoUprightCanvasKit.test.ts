@@ -157,18 +157,59 @@ describe("makePhotoUpright with a real Skia", () => {
     ]);
   });
 
-  it("should turn and shrink a 2,000 x 1,000 photo with Orientation 6 to 640 x 1,280 in one draw", async () => {
-    const big = base64ToBytes(bigRedLeftBlueRight()) ?? new Uint8Array();
-    const tagged = bytesToBase64(withExifOrientation(big, 6));
-    expect(readJpegOrientation(base64ToBytes(tagged) ?? new Uint8Array())).toBe(6);
+  // Where the source's red left half and blue right half land after the turn and the shrink, by the Exif meaning:
+  // 6 and 5 put the left edge at the top, and 8 and 7 put it at the bottom.
+  it.each([
+    { orientation: 6, colours: ["red", "blue"] },
+    { orientation: 5, colours: ["red", "blue"] },
+    { orientation: 8, colours: ["blue", "red"] },
+    { orientation: 7, colours: ["blue", "red"] },
+  ])(
+    "should turn and shrink a 2,000 x 1,000 photo with Orientation $orientation to 640 x 1,280 in one draw",
+    async ({ orientation, colours }) => {
+      const big = base64ToBytes(bigRedLeftBlueRight()) ?? new Uint8Array();
+      const tagged = bytesToBase64(withExifOrientation(big, orientation));
+      expect(readJpegOrientation(base64ToBytes(tagged) ?? new Uint8Array())).toBe(orientation);
 
-    const sent = await makePhotoUpright(tagged);
+      const sent = await makePhotoUpright(tagged);
+
+      const bytes = base64ToBytes(sent ?? "") ?? new Uint8Array();
+      expect(readJpeg(bytes)).toEqual({ ok: true, width: 640, height: 1_280 });
+      expect([pixelColour(bytes, [320, 100]), pixelColour(bytes, [320, 1_180])]).toEqual(colours);
+    },
+  );
+
+  // 3,840 x 64 of 1 pixel columns, black and white by turns, made in memory by the same Skia. Shrunk 3 times to 1,280,
+  // every output pixel covers three source columns, so an averaging draw gives mid grey where skipping pixels gives
+  // black or white.
+  function alternatingColumns(): string {
+    const surface = Skia.Surface.Make(3_840, 64);
+    const canvas = surface?.getCanvas();
+    canvas?.clear(Skia.Color("white"));
+    const paint = Skia.Paint();
+    paint.setColor(Skia.Color("black"));
+    for (let x = 0; x < 3_840; x += 2) {
+      canvas?.drawRect(Skia.XYWHRect(x, 0, 1, 64), paint);
+    }
+
+    return surface?.makeImageSnapshot().encodeToBase64(ImageFormat.JPEG, 100) ?? "";
+  }
+
+  it("should average a high frequency picture when it shrinks it, and not skip pixels", async () => {
+    const sent = await makePhotoUpright(alternatingColumns());
 
     const bytes = base64ToBytes(sent ?? "") ?? new Uint8Array();
-    expect(readJpeg(bytes)).toEqual({ ok: true, width: 640, height: 1_280 });
-    expect([pixelColour(bytes, [320, 100]), pixelColour(bytes, [320, 1_180])]).toEqual([
-      "red",
-      "blue",
-    ]);
+    expect(readJpeg(bytes)).toEqual({ ok: true, width: 1_280, height: 21 });
+    const image = Skia.Image.MakeImageFromEncoded(Skia.Data.fromBytes(bytes));
+    const row = image?.readPixels(100, 10, {
+      width: 1_000,
+      height: 1,
+      colorType: ColorType.RGBA_8888,
+      alphaType: AlphaType.Unpremul,
+    });
+    const reds = Array.from({ length: 1_000 }, (_unused, index) => row?.[index * 4] ?? -1);
+    expect(reds).toHaveLength(1_000);
+    expect(Math.min(...reds)).toBeGreaterThan(80);
+    expect(Math.max(...reds)).toBeLessThan(175);
   });
 });

@@ -5,7 +5,7 @@ import {
   readJpeg,
   stripJpegMetadata,
 } from "@keylow/core";
-import { ImageFormat, Skia } from "@shopify/react-native-skia";
+import { FilterMode, ImageFormat, MipmapMode, Skia } from "@shopify/react-native-skia";
 
 import type { PhotoDrawPlan } from "@keylow/core";
 
@@ -22,9 +22,10 @@ type Disposable = { dispose: () => void };
 
 /**
  * The photo the server should be sent: pixels that are upright with no Orientation tag and no longer than core's
- * size to send, as base64, or undefined when they could not be made so. A photo that needs no turn (no Exif,
- * Orientation 1, a value outside 1 to 8, or bytes that are not a JPEG) and no shrink (its long edge is within the
- * target) comes back as the same string, and Skia is not touched. The turn and the shrink are decided by core, in
+ * size to send, as base64, or undefined when they could not be made so. Undefined is the only answer to a draw
+ * that fails, and the caller shows its failed screen: the camera's own capture is never sent in its place. A photo
+ * that needs no draw (no Exif, Orientation 1, a value outside 1 to 8, or bytes that are not a JPEG, and a long edge
+ * within the target) comes back as the same string, and Skia is not touched. The turn and the shrink are decided by core, in
  * one matrix, from the Orientation tag and the size in the camera's own bytes. Skia is handed a copy with the Exif
  * removed, so it has no tag to apply by itself, and core's matrix is drawn exactly once. Nothing is written
  * anywhere: the bytes live in memory only.
@@ -69,8 +70,7 @@ function sayWhatWasSent(how: "as taken" | Draw["change"], width: number, height:
 
 /**
  * Decodes the camera's JPEG without its Exif, draws it onto a surface once with core's matrix (the turn and the shrink
- * together) and encodes a JPEG. Undefined on any failure, so a photo that could not be made the right way up and the
- * right size is never sent in its place.
+ * together) and encodes a JPEG. Undefined on any failure, and never a fallback to the camera's capture.
  */
 export function drawPhotoWithSkia(bytes: Uint8Array, plan: Draw): string | undefined {
   // Essential, not a precaution: the iOS Skia applies the Exif tag when it decodes, so the Exif is removed first and
@@ -100,7 +100,9 @@ export function drawPhotoWithSkia(bytes: Uint8Array, plan: Draw): string | undef
     made.push(surface);
     const canvas = surface.getCanvas();
     canvas.concat([...plan.matrix]);
-    canvas.drawImage(image, 0, 0);
+    // Linear filtering with mipmaps is asked for so that a large shrink averages the pixels it covers. The plain
+    // `drawImage` samples the nearest pixel, which skips pixels and keeps full contrast aliasing.
+    canvas.drawImageOptions(image, 0, 0, FilterMode.Linear, MipmapMode.Linear);
     const snapshot = surface.makeImageSnapshot();
     made.push(snapshot);
     const encoded = encodeToBase64(snapshot);

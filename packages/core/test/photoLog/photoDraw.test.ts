@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PNG_HEADER } from "./jpegFixtures";
 import { buildJpegWith, exifOrientationSegment } from "./orientationFixtures";
 import { planPhotoDraw } from "../../src/photoLog";
 
@@ -21,8 +22,76 @@ describe("planPhotoDraw", () => {
     expect(planPhotoDraw(tagged(640, 480, 9))).toEqual({ kind: "keep" });
   });
 
-  it("should keep bytes that are not a JPEG", () => {
+  it("should keep bytes that are not a JPEG, however big they are", () => {
     expect(planPhotoDraw(new Uint8Array([1, 2, 3]))).toEqual({ kind: "keep" });
+    expect(planPhotoDraw(PNG_HEADER)).toEqual({ kind: "keep" });
+    expect(planPhotoDraw(new TextEncoder().encode("synthetic photo bytes"))).toEqual({
+      kind: "keep",
+    });
+    expect(planPhotoDraw(new Uint8Array())).toEqual({ kind: "keep" });
+  });
+
+  it("should keep a small photo whose Orientation is 0", () => {
+    expect(planPhotoDraw(tagged(640, 480, 0))).toEqual({ kind: "keep" });
+  });
+
+  it.each([
+    { orientation: 2, width: 40, height: 30 },
+    { orientation: 3, width: 40, height: 30 },
+    { orientation: 4, width: 40, height: 30 },
+    { orientation: 5, width: 30, height: 40 },
+    { orientation: 6, width: 30, height: 40 },
+    { orientation: 7, width: 30, height: 40 },
+    { orientation: 8, width: 30, height: 40 },
+  ])(
+    "should plan a turn to $width x $height for a small 40 x 30 photo with Orientation $orientation",
+    ({ orientation, width, height }) => {
+      expect(planPhotoDraw(tagged(40, 30, orientation))).toMatchObject({
+        kind: "draw",
+        change: "upright",
+        width,
+        height,
+      });
+    },
+  );
+
+  // 1,281 x 720 shrinks to 1,280 x 719, so the two sides scale by different amounts.
+  it("should scale each side by its own amount when the shrink is not uniform", () => {
+    expect(planPhotoDraw(buildJpegWith(1_281, 720))).toEqual({
+      kind: "draw",
+      change: "smaller",
+      sourceWidth: 1_281,
+      sourceHeight: 720,
+      width: 1_280,
+      height: 719,
+      matrix: [1_280 / 1_281, 0, 0, 0, 719 / 720, 0, 0, 0, 1],
+    });
+  });
+
+  it("should apply the scales of the turned picture, not of the source, with Orientation 6", () => {
+    // Turned it is 720 x 1,281 and goes to 719 x 1,280. The turn is [0, -1, 720, 1, 0, 0].
+    expect(planPhotoDraw(tagged(1_281, 720, 6))).toEqual({
+      kind: "draw",
+      change: "upright and smaller",
+      sourceWidth: 1_281,
+      sourceHeight: 720,
+      width: 719,
+      height: 1_280,
+      matrix: [0, -(719 / 720), 720 * (719 / 720), 1_280 / 1_281, 0, 0, 0, 0, 1],
+    });
+  });
+
+  it("should apply the scales of the turned picture, not of the source, with Orientation 8", () => {
+    // The turn is [0, 1, 0, -1, 0, 1,281].
+    expect(planPhotoDraw(tagged(1_281, 720, 8))).toEqual({
+      kind: "draw",
+      change: "upright and smaller",
+      sourceWidth: 1_281,
+      sourceHeight: 720,
+      width: 719,
+      height: 1_280,
+      matrix: [0, 719 / 720, 0, -(1_280 / 1_281), 0, 1_281 * (1_280 / 1_281), 0, 0, 1],
+    });
   });
 
   it("should plan only a turn for a small photo, with the matrix the turn alone gives", () => {

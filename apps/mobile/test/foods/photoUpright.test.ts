@@ -5,6 +5,7 @@ import {
   readJpegOrientation,
   stripJpegMetadata,
 } from "@keylow/core";
+import { FilterMode, MipmapMode } from "@shopify/react-native-skia";
 
 import { fakeBase64 } from "./support/photoCameraMock";
 import { photoSkia, resetPhotoSkia, turnedBase64 } from "./support/photoSkiaFake";
@@ -41,8 +42,16 @@ describe("makePhotoUpright", () => {
     it("should concatenate the turn from core once and draw the photo once", async () => {
       await makePhotoUpright(sidewaysPhoto);
 
-      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImageOptions"]);
       expect(photoSkia.concatenated).toEqual([[0, -1, 30, 1, 0, 0, 0, 0, 1]]);
+    });
+
+    it("should draw with linear filtering and linear mipmaps, so a large shrink averages pixels", async () => {
+      await makePhotoUpright(sidewaysPhoto);
+
+      expect(photoSkia.drawModes).toEqual([
+        { filter: FilterMode.Linear, mipmap: MipmapMode.Linear },
+      ]);
     });
 
     it("should hand the decoder bytes with no Orientation tag and no Exif at all", async () => {
@@ -62,7 +71,7 @@ describe("makePhotoUpright", () => {
 
       expect(upright).toBe(turnedBase64);
       expect(photoSkia.surfaceSizes).toEqual([{ width: 30, height: 40 }]);
-      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImageOptions"]);
     });
 
     it("should encode a JPEG at the contract's quality", async () => {
@@ -96,7 +105,7 @@ describe("makePhotoUpright", () => {
 
       expect(sent).toBe(turnedBase64);
       expect(photoSkia.surfaceSizes).toEqual([{ width: 1_280, height: 960 }]);
-      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImageOptions"]);
       expect(photoSkia.concatenated).toEqual([[1_280 / 4_032, 0, 0, 0, 960 / 3_024, 0, 0, 0, 1]]);
       expect(photoSkia.encodeCalls).toEqual([{ format: SKIA_JPEG_FORMAT, quality: SKIA_QUALITY }]);
     });
@@ -106,7 +115,7 @@ describe("makePhotoUpright", () => {
 
       expect(sent).toBe(turnedBase64);
       expect(photoSkia.surfaceSizes).toEqual([{ width: 960, height: 1_280 }]);
-      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImageOptions"]);
       expect(photoSkia.encodeCalls).toHaveLength(1);
     });
 

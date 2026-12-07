@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PNG_HEADER, exifSegment } from "./jpegFixtures";
 import { buildJpegWith, exifOrientationSegment } from "./orientationFixtures";
-import { planPhotoTurn, readJpegOrientation, turnForOrientation } from "../../src/photoLog";
+import { readJpegOrientation, turnForOrientation } from "../../src/photoLog";
 
 // A 40 wide, 30 high picture. Each row is an Exif Orientation, the size after the turn, the matrix that moves a
 // source point (x, y) to (a x + b y + c, d x + e y + f) as [a, b, c, d, e, f, 0, 0, 1], and where the source's
@@ -172,53 +172,5 @@ describe("readJpegOrientation", () => {
   it("should give null for bytes that are not a JPEG", () => {
     expect(readJpegOrientation(PNG_HEADER)).toBeNull();
     expect(readJpegOrientation(new Uint8Array())).toBeNull();
-  });
-});
-
-describe("planPhotoTurn", () => {
-  it("should plan the turn of a 40 x 30 JPEG with Orientation 6 as 30 x 40", () => {
-    const bytes = buildJpegWith(40, 30, [exifOrientationSegment(6)]);
-
-    expect(planPhotoTurn(bytes)).toEqual({
-      kind: "turn",
-      sourceWidth: 40,
-      sourceHeight: 30,
-      width: 30,
-      height: 40,
-      matrix: [0, -1, 30, 1, 0, 0, 0, 0, 1],
-    });
-  });
-
-  it("should plan a turn for every Orientation from 2 to 8", () => {
-    for (const { orientation, width, height } of TABLE.slice(1)) {
-      const plan = planPhotoTurn(
-        buildJpegWith(WIDTH, HEIGHT, [exifOrientationSegment(orientation)]),
-      );
-
-      expect(plan).toMatchObject({ kind: "turn", width, height });
-    }
-  });
-
-  it("should keep a JPEG with no Exif", () => {
-    expect(planPhotoTurn(buildJpegWith(40, 30))).toEqual({ kind: "keep" });
-  });
-
-  it("should keep a JPEG with Orientation 1", () => {
-    expect(planPhotoTurn(buildJpegWith(40, 30, [exifOrientationSegment(1)]))).toEqual({
-      kind: "keep",
-    });
-  });
-
-  it("should keep a JPEG whose Orientation is not 1 to 8", () => {
-    expect(planPhotoTurn(buildJpegWith(40, 30, [exifOrientationSegment(9)]))).toEqual({
-      kind: "keep",
-    });
-  });
-
-  it("should keep bytes that are not a JPEG", () => {
-    expect(planPhotoTurn(PNG_HEADER)).toEqual({ kind: "keep" });
-    expect(planPhotoTurn(new TextEncoder().encode("synthetic photo bytes"))).toEqual({
-      kind: "keep",
-    });
   });
 });

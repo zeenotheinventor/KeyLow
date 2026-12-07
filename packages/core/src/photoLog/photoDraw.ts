@@ -2,7 +2,7 @@ import { readJpeg } from "./jpeg";
 import { readJpegOrientation, turnForOrientation } from "./photoOrientation";
 import { photoSizeToSend } from "./photoSizeToSend";
 
-import type { TurnMatrix } from "./photoOrientation";
+import type { PhotoTurn, TurnMatrix } from "./photoOrientation";
 
 export type PhotoDrawPlan =
   | { kind: "keep" }
@@ -19,11 +19,10 @@ export type PhotoDrawPlan =
       matrix: TurnMatrix;
     };
 
-const NO_TURN = (width: number, height: number) => ({
-  width,
-  height,
-  matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1] as const,
-});
+/** The picture as it is stored: the same size, and the identity matrix. */
+function unturned(width: number, height: number): PhotoTurn {
+  return { width, height, matrix: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
+}
 
 /**
  * What to do with the bytes the camera gave, in one draw. Keep them untouched when they are not a JPEG, or when
@@ -42,7 +41,7 @@ export function planPhotoDraw(bytes: Uint8Array): PhotoDrawPlan {
       ? null
       : turnForOrientation(orientation, reading.width, reading.height);
   const isTurned = orientationTurn !== null;
-  const turn = orientationTurn ?? NO_TURN(reading.width, reading.height);
+  const turn = orientationTurn ?? unturned(reading.width, reading.height);
   const size = photoSizeToSend(turn.width, turn.height);
   const isShrunk = size.width !== turn.width || size.height !== turn.height;
   if (!isTurned && !isShrunk) {
