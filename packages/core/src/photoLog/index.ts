@@ -7,3 +7,4 @@ export * from "./contract";
 export * from "./plateItems";
 export * from "./photoScreen";
 export * from "./photoOrientation";
+export * from "./capture";

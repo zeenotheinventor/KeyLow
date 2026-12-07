@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
+import type { TextInput } from "react-native";
 
 export type SearchFieldProps = {
+  /** The field's text input, so a screen can move the cursor into it with `focus()`. */
+  ref?: Ref<TextInput> | undefined;
   /** The field's accessible name, such as "Search foods". */
   label: string;
   placeholder: string;

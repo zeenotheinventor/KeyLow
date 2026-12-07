@@ -1,11 +1,12 @@
 import {
   ADD_INGREDIENT,
   LOG_SEARCH,
+  PHOTO_CAMERA_BUTTON_NAME,
   SEARCH_GROUP_HEADINGS,
   SEARCH_LAUNCHER,
 } from "@keylow/core/copy";
 import { vars } from "nativewind";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,12 +15,15 @@ import { LogPlateButton } from "./LogPlateButton";
 import { LogPlateStrip } from "./LogPlateStrip";
 import { LogSearchResults } from "./LogSearchResults";
 import { OwnFoodResults } from "./OwnFoodResults";
+import { PhotoFirstUse } from "./PhotoFirstUse";
 import { PlateOpensAfterPhoto, PlateSheet, PlateSheetChip } from "./PlateSheet";
 import { ScrollingResults } from "./ScrollingResults";
 import { SearchResults } from "./SearchResults";
+import { useFocusSearchWhenRequested, usePhotoEntry } from "../../lib/photoLog";
 import { IconButton, SearchField, SheetHeader } from "../ui";
 
 import type { FoodSearchProps } from "./types";
+import type { TextInput } from "react-native";
 
 const WORDING = {
   all: { title: "Find food", autoFocus: true },
@@ -44,6 +48,11 @@ export function FoodSearch(props: FoodSearchProps) {
   const logging = props.logging;
   const { title, autoFocus } = WORDING[scope];
   const [isPlateOpen, setIsPlateOpen] = useState(false);
+  const photoEntry = usePhotoEntry();
+  // The camera is a way to fill the plate, so it is only in Log food.
+  const isPhotoOffered = logging !== undefined && photoEntry.canOffer;
+  const searchFieldRef = useRef<TextInput>(null);
+  useFocusSearchWhenRequested(searchFieldRef);
   const clearQuery = useCallback(() => {
     setQuery("");
   }, []);
@@ -124,14 +133,34 @@ export function FoodSearch(props: FoodSearchProps) {
         }
         label="Search foods"
         placeholder={SEARCH_LAUNCHER.label}
+        ref={searchFieldRef}
         trailing={
-          <IconButton
-            icon="ScanBarcode"
-            label={SEARCH_LAUNCHER.scanLabel}
-            size="sm"
-            variant="ghost"
-            onPress={onScanBarcode}
-          />
+          isPhotoOffered ? (
+            <View className="flex-row items-center gap-2">
+              <IconButton
+                icon="Camera"
+                label={PHOTO_CAMERA_BUTTON_NAME}
+                size="sm"
+                variant="ghost"
+                onPress={photoEntry.openCamera}
+              />
+              <IconButton
+                icon="ScanBarcode"
+                label={SEARCH_LAUNCHER.scanLabel}
+                size="sm"
+                variant="ghost"
+                onPress={onScanBarcode}
+              />
+            </View>
+          ) : (
+            <IconButton
+              icon="ScanBarcode"
+              label={SEARCH_LAUNCHER.scanLabel}
+              size="sm"
+              variant="ghost"
+              onPress={onScanBarcode}
+            />
+          )
         }
         value={query}
         onChangeText={setQuery}
@@ -145,6 +174,13 @@ export function FoodSearch(props: FoodSearchProps) {
             onClose={closePlate}
             onSearch={setQuery}
           />
+          {isPhotoOffered ? (
+            <PhotoFirstUse
+              open={photoEntry.isNoticeOpen}
+              onClose={photoEntry.closeNotice}
+              onContinue={photoEntry.continueToCamera}
+            />
+          ) : null}
         </>
       )}
     </View>

@@ -10,6 +10,7 @@ import { dashboardBodyChartStorageKey } from "../dashboardBodyChart/dashboardBod
 import { formMediaPreferenceStorageKey } from "../formMediaPreference/formMediaPreferenceStorage";
 import { removeKeptGoalAnswers } from "../goalDraftKept";
 import { clearHealthImportState } from "../health/healthAnchorStore";
+import { photoFirstUseStorageKey } from "../photoLog/firstUseStore";
 import { clearRecoveryRequest } from "../recoveryRequest/recoveryRequestStorage";
 import { reminderSettingsStorageKey } from "../reminderSettings/reminderSettings";
 import { suggestionDismissedStorageKey } from "../suggestionDismissed/suggestionDismissedStore";
@@ -103,6 +104,10 @@ export const deviceStorage: Record<string, DeviceStorageEntry> = {
   suggestionsPreferenceStorageKey: {
     class: "removedOnDeletion",
     remove: removeKey(suggestionsPreferenceStorageKey),
+  },
+  photoFirstUseStorageKey: {
+    class: "removedOnDeletion",
+    remove: removeKey(photoFirstUseStorageKey),
   },
 
   // Removed on sign out: the deletion ends with one, so these are gone by the time it finishes.
