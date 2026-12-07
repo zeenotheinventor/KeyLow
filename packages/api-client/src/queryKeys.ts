@@ -329,5 +329,7 @@ export const keys = {
     status: ["assistant", "status"] as const,
     conversation: ["assistant", "conversation"] as const,
     changes: ["assistant", "changes"] as const,
+    /** Whether photo logging is on (`{ photo: boolean }`). The only photo answer a cache keeps. */
+    photoFeatures: ["assistant", "photo-features"] as const,
   },
 };

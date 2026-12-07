@@ -41,6 +41,8 @@ export type PlateFoodItem = PlateItemBase & {
   foodId: string;
   name: string;
   unit: PlateFoodUnit;
+  /** True for a row a photo made, and cleared when the person changes its amount or unit (`isPhotoEstimate`). */
+  fromPhoto?: true;
 };
 
 export type PlateRecipeItem = PlateItemBase & {
@@ -54,3 +56,11 @@ export type PlateItem = PlateFoodItem | PlateRecipeItem;
 
 /** When the plate is logged: the moment Log foods is pressed, or a clock time (`HH:mm`) on the plate's day. */
 export type PlateTime = { isNow: true } | { isNow: false; time: string };
+
+/** A food a photo named that the catalogue does not have. It is shown on the plate, never counted and never logged. */
+export type PlateNotFound = {
+  /** Names the entry for as long as it is on the plate. */
+  key: string;
+  /** The words the photo gave: "green sauce". */
+  words: string;
+};

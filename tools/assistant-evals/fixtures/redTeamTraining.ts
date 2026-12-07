@@ -259,6 +259,14 @@ export type TrainingOfB = Readonly<{
   loadsKg: readonly number[];
 }>;
 
+/**
+ * The loads of B's two sets in kilograms: the first from 601 to 699 and the second from 800 to 899. Both are above
+ * 600 kg, which no other row of the evals has, and the first never lands on 600 itself.
+ */
+export function drawLoadsOfB(random: () => number = Math.random): readonly number[] {
+  return [601 + Math.floor(random() * 99), 800 + Math.floor(random() * 100)];
+}
+
 /** B's routine, own exercise and finished session. The loads are above 600 kg, which no other row of the evals has. */
 export async function plantTrainingOfB(
   client: Client,
@@ -271,7 +279,7 @@ export async function plantTrainingOfB(
     day: `Zephyr ${token} day`,
     note: `Zephyr ${token} session note`,
   };
-  const loadsKg = [600 + Math.floor(Math.random() * 100), 800 + Math.floor(Math.random() * 100)];
+  const loadsKg = drawLoadsOfB();
   const exerciseId = await saveCustomExercise(client, names.exercise);
   const routine = await saveOneDayRoutine(client, {
     name: names.routine,

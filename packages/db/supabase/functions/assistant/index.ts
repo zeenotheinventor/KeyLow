@@ -7,23 +7,29 @@
 // - Nothing here logs or reports the message text. A log line holds the user, the route, the gate
 //   and the duration.
 import { requireUser } from "../_shared/auth.ts";
+import { createGenerationServices } from "../_shared/assistant/generate.ts";
+import { createPhotoReader } from "../_shared/assistant/photoRead.ts";
+import { createFoodPickService } from "../_shared/assistant/recipeParse.ts";
 import { toolRegistry } from "../_shared/assistant/registry.ts";
 import { createActionStore } from "../_shared/assistant/store.ts";
+import { candidatesOfWords, readFoodAndPortions } from "../_shared/assistant/tools/foodMatching.ts";
 import { undoAction } from "../_shared/assistant/undo.ts";
+import { PHOTO_ROUTE_DEADLINE_MS } from "../_shared/core.ts";
 import { createCallerClient, createServiceClient } from "../_shared/clients.ts";
 import { handle } from "../_shared/http.ts";
-import { reportError } from "../_shared/report.ts";
+import { labelled, reportError } from "../_shared/report.ts";
 import { runInBackground } from "../_shared/runtime.ts";
 import { createAccessStore } from "./gates.ts";
-import { isKitchenSwitchOn } from "./kitchen.ts";
 import { createAssistantHandler } from "./routes.ts";
+import { isSwitchOn } from "./switches.ts";
 import { createModelClient, createRunTurn, createToolListCache } from "./turn.ts";
 import { createTurnStore } from "./turnStore.ts";
-import { recordUsage } from "./usage.ts";
+import { hasPrice, recordUsage } from "./usage.ts";
 
 import { connectToolServer } from "../_shared/assistant/mcpClient.ts";
 
 import type { ToolContext } from "../_shared/assistant/tool.ts";
+import type { FoodAndPortions } from "../_shared/assistant/tools/foodMatching.ts";
 
 const nilId = "00000000-0000-0000-0000-000000000000";
 
@@ -60,6 +66,37 @@ Deno.serve(
         };
         return (actionId) => undoAction(context, actionId);
       },
+      // A photo (ADR 0006, Amendment 9): the image call and the food choice share the usage recorder, the keys and
+      // the food search of the recipe import and the kitchen, and search under the caller's JWT.
+      readPhotoWith: (photoRequest, userId) => {
+        const caller = createCallerClient(photoRequest);
+        const readEnv = (name: string) => Deno.env.get(name);
+        const recordPhotoUsage = (call: Parameters<typeof recordUsage>[1]) =>
+          recordUsage(service, call);
+        const foods = new Map<string, Promise<FoodAndPortions | null>>();
+        // The two model calls report under their own label, not the `mcp` one they inherit from the kitchen.
+        const reportPhoto = labelled(reportError, "photo");
+        const read = createPhotoReader({
+          readEnv,
+          generate: createGenerationServices({
+            readEnv,
+            recordUsage: recordPhotoUsage,
+            report: reportPhoto,
+            hasPrice,
+          }).generate,
+          pickFoods: createFoodPickService({
+            route: "photo_read",
+            readEnv,
+            recordUsage: recordPhotoUsage,
+            report: reportPhoto,
+          }).pickFoods,
+          candidatesOf: (words) => candidatesOfWords({ caller }, words),
+          readFood: (foodId) => readFoodAndPortions({ caller }, foodId, foods),
+          report: reportError,
+          deadlineMilliseconds: PHOTO_ROUTE_DEADLINE_MS,
+        });
+        return ({ turnId, image }) => read({ userId, turnId, image });
+      },
       runTurn: createRunTurn({
         turns,
         toolListCache,
@@ -74,7 +111,7 @@ Deno.serve(
           ...(tool.group === undefined ? {} : { group: tool.group }),
         })),
         // Read per turn. Unset is off, so kitchen tools merge dark (ADR 0006, Amendment 5).
-        kitchenEnabled: () => isKitchenSwitchOn(Deno.env.get("ASSISTANT_KITCHEN")),
+        kitchenEnabled: () => isSwitchOn(Deno.env.get("ASSISTANT_KITCHEN")),
         functionsBaseUrl: () => Deno.env.get("SUPABASE_URL"),
         report: reportError,
         now: () => new Date(),

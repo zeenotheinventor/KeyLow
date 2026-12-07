@@ -1,0 +1,357 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-07T12:00:00Z"
+  },
+  "title": "Ki-Lo photo logging",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 820,
+      "h": 844,
+      "title": "foods.search · photo-entry"
+    },
+    "foods.search.photo-entry-with-plate.dc.html": {
+      "x": 900,
+      "y": 0,
+      "w": 820,
+      "h": 844,
+      "title": "foods.search · photo-entry-with-plate"
+    },
+    "photo.first-use.dc.html": {
+      "x": 1800,
+      "y": 0,
+      "w": 820,
+      "h": 844,
+      "title": "photo.first-use"
+    },
+    "photo.capture.dc.html": {
+      "x": 0,
+      "y": 1264,
+      "w": 820,
+      "h": 844,
+      "title": "photo.capture"
+    },
+    "photo.capture.permission-ask.dc.html": {
+      "x": 900,
+      "y": 1264,
+      "w": 820,
+      "h": 844,
+      "title": "photo.capture · permission-ask"
+    },
+    "photo.capture.permission-denied.dc.html": {
+      "x": 1800,
+      "y": 1264,
+      "w": 820,
+      "h": 844,
+      "title": "photo.capture · permission-denied"
+    },
+    "photo.reading.dc.html": {
+      "x": 2700,
+      "y": 1264,
+      "w": 820,
+      "h": 844,
+      "title": "photo.reading"
+    },
+    "plate.from-photo.dc.html": {
+      "x": 0,
+      "y": 2528,
+      "w": 820,
+      "h": 844,
+      "title": "plate · from-photo"
+    },
+    "plate.from-photo-amount-changed.dc.html": {
+      "x": 900,
+      "y": 2528,
+      "w": 820,
+      "h": 844,
+      "title": "plate · from-photo-amount-changed"
+    },
+    "plate.from-photo-not-found.dc.html": {
+      "x": 1800,
+      "y": 2528,
+      "w": 820,
+      "h": 844,
+      "title": "plate · from-photo-not-found"
+    },
+    "photo.result.no-food.dc.html": {
+      "x": 0,
+      "y": 3792,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · no-food"
+    },
+    "photo.result.unclear.dc.html": {
+      "x": 900,
+      "y": 3792,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · unclear"
+    },
+    "photo.result.failed.dc.html": {
+      "x": 1800,
+      "y": 3792,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · failed"
+    },
+    "photo.result.too-large.dc.html": {
+      "x": 2700,
+      "y": 3792,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · too-large"
+    },
+    "photo.result.offline.dc.html": {
+      "x": 3600,
+      "y": 3792,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · offline"
+    },
+    "photo.result.day-limit.dc.html": {
+      "x": 0,
+      "y": 5056,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · day-limit"
+    },
+    "photo.result.resting.dc.html": {
+      "x": 900,
+      "y": 5056,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · resting"
+    },
+    "photo.result.consent-needed.dc.html": {
+      "x": 1800,
+      "y": 5056,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · consent-needed"
+    },
+    "photo.result.switched-off.dc.html": {
+      "x": 2700,
+      "y": 5056,
+      "w": 820,
+      "h": 844,
+      "title": "photo.result · switched-off"
+    },
+    "LogSearchScreen.dc.html": {
+      "x": 0,
+      "y": 6320,
+      "w": 390,
+      "h": 844,
+      "title": "component · LogSearchScreen"
+    },
+    "PhotoScreen.dc.html": {
+      "x": 470,
+      "y": 6320,
+      "w": 390,
+      "h": 844,
+      "title": "component · PhotoScreen"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "foods.search.photo-entry-with-plate.dc.html",
+    "photo.first-use.dc.html",
+    "photo.capture.dc.html",
+    "photo.capture.permission-ask.dc.html",
+    "photo.capture.permission-denied.dc.html",
+    "photo.reading.dc.html",
+    "plate.from-photo.dc.html",
+    "plate.from-photo-amount-changed.dc.html",
+    "plate.from-photo-not-found.dc.html",
+    "photo.result.no-food.dc.html",
+    "photo.result.unclear.dc.html",
+    "photo.result.failed.dc.html",
+    "photo.result.too-large.dc.html",
+    "photo.result.offline.dc.html",
+    "photo.result.day-limit.dc.html",
+    "photo.result.resting.dc.html",
+    "photo.result.consent-needed.dc.html",
+    "photo.result.switched-off.dc.html",
+    "LogSearchScreen.dc.html",
+    "PhotoScreen.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "1 · The way in · foods.search · photo-entry, photo-entry-with-plate (extra), photo.first-use"
+    },
+    "n-row1-copy": {
+      "x": 2700,
+      "y": 0,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 1 · every string and accessible name\n\nOn all three boards (shipped, unchanged)\n• Header: Close (the X's name), the title Log food.\n• Totals strip, named Today. Calories: 1,039 of 2,200 kilocalories. Protein: 86 of 160 grams. Carbohydrate: 129 of 220 grams. Fat: 19 of 70 grams.\n• Quick add / Calories and macros by hand. Describe / Say what you ate, the assistant logs it.\n• Favourites, with tiles named Choose an amount of Porridge oats, and so on. Chicken and rice is a recipe and its name ends , recipe.\n• Recent · as last logged, with each row named by its food and amount, and its plus named Add Salmon fillet, baked, 120 g, to your plate.\n• Search field placeholder: Search for a food. Scan barcode (the barcode button's name).\n\nfoods.search · photo-entry\n• Camera button, no visible words. Name: Take a photo of your food (new).\n\nfoods.search · photo-entry-with-plate (extra)\n• Plate chip, named Your plate, 2 foods (shipped). Log foods, named Log foods, 2 foods on your plate (shipped).\n• The strip is named Today with your plate and reads 1,231 of 2,200, 105 of 160, 156 of 220, 19 of 70.\n• The placeholder is cut to Search for a ... by the space. Its full words are still what a screen reader hears.\n\nphoto.first-use\n• Sheet title: Where your photo goes (new).\n• Your photo is sent to our AI provider to name the foods. Ki-Lo does not keep it. (new, Zee's sentence)\n• Keep faces and anything private out of the shot. (new)\n• Continue (existing word). Not now (existing word)."
+    },
+    "n-row1-behaviour": {
+      "x": 3600,
+      "y": 0,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 1 · behaviour\n\n• Log food is the food search opened from the diary with a day. It is the only place the plate exists, so it is the only place the camera button shows.\n• The camera button is a 36 point ghost icon button with the kit's Camera icon, to the left of Scan barcode. The two sit in the field's trailing slot and are the same size, as the barcode button is today.\n• Pressed for the first time on this phone, it opens the first use sheet. Continue is remembered and opens the photo screen. Not now, a swipe down and a tap on the dimmed screen close the sheet and remember nothing.\n• After that the button opens the photo screen directly. If the phone is offline, the assistant is not turned on for the account, or the assistant is switched off, the photo screen opens on that result and no photo is taken (row 4 and row 5).\n• With foods on the plate the dock shows Log foods beside the field, as today. Both icon buttons stay and the placeholder is cut short. A photo taken now adds its foods after the ones on the plate.\n• When photo logging is switched off for everyone the camera button is not drawn, and the field is the shipped one. The component's feature-off state shows it.\n• Nothing on these boards logs anything."
+    },
+    "choices": {
+      "x": 4500,
+      "y": 0,
+      "w": 760,
+      "fill": "orange",
+      "maxH": 844,
+      "text": "Choices for Zee\nOne version of each is drawn, the recommendation. The other is in one line. Zee can change any of them.\n\n1. How a result is shown. Drawn: every result is one pattern, a full screen in the photo flow in the place the camera was, with a title, one or two plain lines, a main action and a quiet second action. The four assistant states (day limit, resting, consent needed, switched off) use the assistant's existing words and kit pieces inside it. Why: the person is already on that screen, nothing is underneath to go back to, and one pattern means one component. The other: a bottom sheet over the camera, or a banner on Log food.\n\n2. Whether the photo stays on the plate. Drawn: it does not. The plate shows the foods and their amounts only. Why: the ruling is that the photo is never kept, on the server or on the phone, and a picture on the plate would say otherwise. The other: a small thumbnail held in memory only, never saved, until the plate is logged or cleared.\n\n3. How an estimate is marked. Drawn: the word Estimate on each row with its amount, as the kit's outlined badge, which goes when that row's amount or unit changes, and one short line above the rows (Amounts are estimates from your photo. Check each one before you log.). The line goes when no row is an estimate. Why: the line says it once in words, the badge says which rows are still unchecked. The badge is under the amount field, not beside it, because at 390 points the row has no room beside the field without cutting the food's name. The other: the line only, with no mark on the rows.\n\n4. The camera button. Drawn: an icon only button (the kit's Camera icon) inside the search field, to the left of Scan barcode, named Take a photo of your food. It shows in Log food only, where the plate is, not in Find food from the tab bar and not in Add ingredient. When photo logging is off it is not drawn at all. The other: a third row, Photo, in the card with Quick add and Describe.\n\n5. The first use notice. Drawn: a short bottom sheet over Log food, shown the first time the camera button is pressed (KEY-1143 says one short sheet). The other: a full screen at the start of the photo flow.\n\n6. The first use words. Drawn: the title Where your photo goes, Zee's sentence unchanged, and one more line, Keep faces and anything private out of the shot. Why: it is the one thing the person can do about what is sent. The other: Zee's sentence alone.\n\n7. Our AI provider, or the name. Drawn: our AI provider, as Zee's sentence has it. The other: Anthropic by name, as the assistant's consent card does.\n\n8. Continue and Not now. Drawn: Continue is remembered on this phone and opens the camera. Not now closes the sheet, remembers nothing and the notice shows again at the next press. The other: Not now also counts as seen."
+    },
+    "more-choices": {
+      "x": 5340,
+      "y": 0,
+      "w": 760,
+      "fill": "orange",
+      "maxH": 844,
+      "text": "Further choices\nEach is what was drawn and why, with the other in one line.\n\n9. The screen's title. Drawn: Photo of your food on the camera, the reading state and every result, with the scanner's header (Back to search, Close). The other: Take a photo.\n\n10. The camera. Drawn: the whole view is the photo. No frame and no dimmed edge, because everything in view is sent. The hint and the shutter sit in a panel under the camera. No torch, no zoom, no library. The other: the shutter over the camera image.\n\n11. Cancel while the photo is read. Drawn: Cancel returns to the camera and the photo is dropped. Back to search and Close stop the read as well. Whether a cancelled photo has used a turn is for the logic lane, and the board promises nothing about it. The other: no Cancel, only the header's buttons.\n\n12. Try again. Drawn: it opens the camera for a new photo. The photo is not held to be sent again, in keeping with the ruling that the photo is not kept. Offline is the same: Try again checks the connection and opens the camera. The other: send the same photo again.\n\n13. Search instead. Drawn: the quiet action on every result, and the main action on day limit, resting and switched off, where there is nothing to try again. It closes the photo screen and puts the cursor in Log food's search field. The other: no second action, with the header's Back to search as the only way.\n\n14. The first line on the assistant states. Drawn: one new line before the assistant's own words. Each photo uses one of the assistant's turns. on day limit, and Photos are read by the assistant. on resting and switched off. Why: without it the person is told about an assistant they did not open. The other: the assistant's words alone.\n\n15. Consent needed. Drawn: the assistant's own consent card, in place, under one new line. Turn on gives consent and goes on to the camera. Not now returns to Log food. The other: a short result with a button to More, Assistant.\n\n16. What is checked before the camera opens. Drawn: offline, consent and switched off are known on the phone, so their result shows at once when the camera button is pressed and no photo is taken. Day limit and resting are known to the server only, so they show after the shutter. The other: always open the camera first.\n\n17. Not found foods. Drawn: rows at the end of the plate's own list. They are not counted in 3 foods or the totals and are never logged. Search for it closes the plate, puts the words in the search field and removes the row. The X removes it. The other: a separate list under the totals.\n\n18. A photo when the plate has foods. Drawn: the photo's foods are added after the ones there. The other: ask before adding.\n\n19. The search field with Log foods beside it. Drawn: both icon buttons stay, and the placeholder is cut short (Search for a ...). The other: hide the camera button while the plate has foods.\n\n20. The optional portions row. Not drawn. The model gives grams only, so every photo row is a gram row. The unit can still be changed by opening the row, as on any plate row.\n\n21. One failed board for four causes. Drawn: failed, refused, timed out and not a photo share one set of words. The other: separate words when the model refuses."
+    },
+    "t2": {
+      "x": 0,
+      "y": 964,
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "2 · The camera · photo.capture, permission-ask, permission-denied, photo.reading"
+    },
+    "n-row2-copy": {
+      "x": 3600,
+      "y": 1264,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 2 · every string and accessible name\n\nOn all four boards\n• Header: Back to search (the arrow's name, existing), the title Photo of your food (new), Close (the X's name, existing).\n\nphoto.capture\n• The camera, named Camera view (new). The picture on the board is a drawn stand-in, not a photograph.\n• Hint: Hold the phone above your plate, with all the food in view (new).\n• Shutter, no visible words. Name: Take photo (new).\n\nphoto.capture · permission-ask\n• Camera access (existing title).\n• Ki-Lo uses the camera to take a photo of your food, so it can name the foods and put them on your plate. (new)\n• Allow camera (existing).\n\nphoto.capture · permission-denied\n• Camera access is off (existing title).\n• Ki-Lo cannot take a photo without the camera. Open the settings, allow camera access for Ki-Lo, then come back to take your photo. (new)\n• Open settings (existing). Search instead (new).\n\nphoto.reading\n• The still, named Your photo (new), dimmed.\n• Reading your photo (new), with the spinner. It is a status, so a screen reader says it once when it appears.\n• This can take up to a minute. (new)\n• Cancel (existing word)."
+    },
+    "n-row2-behaviour": {
+      "x": 4500,
+      "y": 1264,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 2 · behaviour\n\n• The photo screen is pushed over Log food, as the barcode scanner is. Back to search and Close both return to Log food. The plate is untouched by either.\n• The camera fills the space under the header. Everything in view is sent, so there is no frame and no dimmed edge. The camera's background is the camera token, the same in dark and light.\n• The shutter takes one photo. It is not saved to the camera roll and no copy is written to the phone. There is no torch, no zoom and no library button.\n• Permission: the first time, Ki-Lo's own screen asks before the system prompt does. Allow camera shows the system prompt. If the person has refused before, the denied screen shows. Open settings opens Ki-Lo's page in the phone's settings, and the camera shows when they come back with access. Search instead returns to Log food with the cursor in the search field.\n• Reading: the photo is shown still and dimmed while it is sent and read. That still is the one in memory, and this is the only board that shows a photo after the shutter. The shutter panel becomes the status and Cancel, at the same height, so the picture does not move.\n• Cancel, Back to search and Close stop the read and drop the photo. Cancel returns to the camera. Nothing reaches the plate.\n• The app gives up after a minute (the shipped bound for a function call) and shows photo.result · failed. The minute in the line is that bound. If the logic lane sets a shorter one, the line follows it.\n• When the read ends with foods, the photo screen closes and Log food shows with the plate open (row 3). The photo is dropped at that moment, from memory, and nothing of it is left on the phone or the server."
+    },
+    "t3": {
+      "x": 0,
+      "y": 2228,
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "3 · The plate filled from a photo · plate · from-photo, from-photo-amount-changed (extra), from-photo-not-found"
+    },
+    "n-row3-copy": {
+      "x": 2700,
+      "y": 2528,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 3 · every string and accessible name\n\nOn all three boards (shipped, unchanged unless marked)\n• Sheet, named Your plate. Title Your plate, then 3 foods. Clear plate.\n• The list, named Foods on your plate. Each row's name opens the food and is named, for example, Chicken breast, grilled, 150 g, 222 kilocalories, change amount or unit. Each X is named Remove Chicken breast, grilled from your plate.\n• Totals card, named Totals: On your plate, 460 kcal, Protein 56 g, Carbs 50 g, Fat 4.4 g. Today with your plate: 1,499 of 2,200, 142 of 160, 179 of 220, 23 of 70.\n• Time row, named Time, now, 19:20, change. It reads Now · 19:20.\n• Log foods, named Log foods, 3 foods on your plate.\n\nplate · from-photo\n• Amounts are estimates from your photo. Check each one before you log. (new, a status)\n• Estimate (existing word, the kit's outlined badge) under each amount.\n• Amount field names gain the new ending: Amount of Chicken breast, grilled, g, estimate from your photo.\n• Rows: Chicken breast, grilled, 150 g, 222 kcal, 48 P, 0 C, 3.3 F. Basmati rice, boiled, 180 g, 216 kcal, 4.9 P, 48 C, 0.7 F. Broccoli, boiled, 80 g, 22 kcal, 2.6 P, 2.2 C, 0.4 F.\n\nplate · from-photo-amount-changed (extra)\n• The rice reads 200 g, 240 kcal, 5.4 P, 53 C, 0.8 F. Its badge is gone and its amount field is named Amount of Basmati rice, boiled, g.\n• Totals: 484 kcal, Protein 56 g, Carbs 55 g, Fat 4.5 g. Today with your plate: 1,523, 142, 184, 23.\n\nplate · from-photo-not-found\n• A last row: green sauce (the words from the photo, in plain weight), then Not found, so not on your plate (new) with the SearchX icon.\n• Search for it (new), named Search for green sauce. The X is named Dismiss green sauce (new).\n• The count stays 3 foods and the totals stay 460 kcal."
+    },
+    "n-row3-behaviour": {
+      "x": 3600,
+      "y": 2528,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 3 · behaviour\n\n• This is the shipped plate, opened for the person after a photo. The new pieces are the line above the rows, the Estimate badge and the not found row. Everything else works as it does today.\n• Every number is the catalogue's value for the amount shown. The photo gave the words and the grams. Grams from a photo are rounded to 5 g.\n• Estimate shows on a row until the person changes that row's amount or unit. It does not come back. The line above the rows shows while any row is still an estimate.\n• Log foods logs what is on the plate, estimates included, exactly as it does today. Nothing asks the person to confirm each row. Whether a logged entry remembers that it began as an estimate is not on these boards.\n• Not found: the model named something the catalogue does not have. It is shown so the person knows it was seen, it is not counted, and it is never logged. Search for it closes the plate, puts green sauce in the search field and removes the row. The X removes the row. Clear plate removes it too.\n• Not drawn: a photo where every food is not found. Proposed for the logic lane: the plate opens with those rows only, it reads 0 foods and there is no Log button, as on an empty plate.\n• The photo is not on the plate (choice 2). There is no way back to it.\n• The sheet is the shipped fixed height. The rows and the totals scroll and the Time row and the button are pinned. With three foods and the line, everything fits on a 390 x 844 phone. With the not found row the totals card is cut by the Time row and scrolls, which is what the shipped plate does with a fourth row.\n• In light, the not found line is ink, not orange, because that is how the kit draws warning words in light. The icon keeps the warning colour."
+    },
+    "t4": {
+      "x": 0,
+      "y": 3492,
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "4 · Results with something to try · photo.result · no-food, unclear, failed, too-large, offline"
+    },
+    "n-row4-copy": {
+      "x": 4500,
+      "y": 3792,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 4 · every string and accessible name\n\nOn all five boards\n• Header: Back to search, Photo of your food, Close.\n• Try again (existing). Search instead (new).\n• Each result is a status, so a screen reader says the title and the lines when it appears. Failed is an alert.\n\nphoto.result · no-food (SearchX)\n• No food found in the photo (new)\n• Take another photo with the food in view, or search for what you ate. (new)\n\nphoto.result · unclear (CircleAlert)\n• The photo was not clear enough (new)\n• It may be blurred or too dark. Take another one in good light, with the food in focus. (new)\n\nphoto.result · failed (TriangleAlert on the danger tile). Also shown when the model refuses, when the read times out, and when what was sent is not a photo.\n• The photo could not be read (new)\n• Nothing was added to your plate. Take the photo again, or search for the food. (new)\n\nphoto.result · too-large (CircleAlert)\n• The photo is too large to send (new)\n• Nothing was sent. Take the photo again. (new)\n\nphoto.result · offline (WifiOff)\n• You're offline (existing)\n• Reading a photo needs a connection. Nothing was sent. (new)\n• You can still search and fill your plate. (new)"
+    },
+    "n-row4-behaviour": {
+      "x": 5400,
+      "y": 3792,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 4 · behaviour\n\n• One pattern (choice 1): the result takes the place of the camera, under the same header. A 56 point tile, the title, one or two lines, the main button and the quiet button, centred as the camera permission screen is.\n• Try again opens the camera for a new photo. The photo that failed is already dropped.\n• Search instead closes the photo screen and puts the cursor in Log food's search field. Back to search and Close return to Log food as they do from the camera.\n• Nothing reaches the plate from any of these. A plate that had foods before the photo still has them.\n• No food: the model saw no food. Unclear: it could not make the photo out. By the ruling each has used a turn. These boards do not say so, and the day limit board is where turns are spoken of.\n• Failed carries no reason. A refusal, a time out and a file that is not a photo read the same, so the person is never told what the model thought of the picture.\n• Too large is rare, as the brief says. It shows when the photo is over the limit for sending, and nothing was sent.\n• Offline shows at once when the camera button is pressed with no connection, and also when the connection drops before the photo is sent. Try again checks the connection and opens the camera when it is back.\n• The titles and lines wrap as the app wraps them, at the screen's width less 32 on each side."
+    },
+    "t5": {
+      "x": 0,
+      "y": 4756,
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "5 · Results from the assistant · photo.result · day-limit, resting, consent-needed, switched-off"
+    },
+    "n-row5-copy": {
+      "x": 3600,
+      "y": 5056,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 5 · every string and accessible name\n\nOn all four boards\n• Header: Back to search, Photo of your food, Close.\n\nphoto.result · day-limit (Clock)\n• You have used today's turns (existing, the assistant's notice)\n• Each photo uses one of the assistant's turns. (new)\n• The assistant is back at midnight. Logging, search and quick add work as normal. (existing, with a sample time)\n• Search instead (new), as the main button.\n\nphoto.result · resting (Moon)\n• The assistant is resting until 1 January (existing, with a sample date)\n• Photos are read by the assistant. (new)\n• It has reached this month's limit. Your conversations are kept. Everything else in Ki-Lo works as normal. (existing)\n• Search instead, as the main button.\n\nphoto.result · consent-needed\n• Photos are read by the assistant, which is not turned on for your account. (new)\n• The consent card, all existing and unchanged: Turn on the assistant, its two paragraphs, Privacy policy, the small print, Turn on, Not now. The Sparkles icon on the accent tile.\n\nphoto.result · switched-off (PowerOff)\n• The assistant is switched off for now (existing)\n• Photos are read by the assistant. (new)\n• Try again later. Everything else in Ki-Lo works as normal. (existing)\n• Search instead, as the main button."
+    },
+    "n-row5-behaviour": {
+      "x": 4500,
+      "y": 5056,
+      "w": 820,
+      "fill": "gray",
+      "maxH": 844,
+      "text": "Row 5 · behaviour\n\n• These four are the assistant's own states. A photo is one of the day's assistant turns, so what stops the assistant stops a photo. The titles and bodies are the assistant's shipped words (describeAssistantNotice and ASSISTANT_CONSENT_CARD), so the two places can never disagree. One new line comes first on each, to say why a photo is answered with news about the assistant (choice 14).\n• Day limit and resting are known to the server only. They show after the shutter, in place of the reading state. The photo is dropped. The time and the date are samples: the app fills them from the server's answer, as the assistant does.\n• Switched off and consent needed are known on the phone. They show as soon as the camera button is pressed, and no photo is taken.\n• There is nothing to try again on day limit, resting and switched off, so Search instead is the main button and there is no second one.\n• Consent needed: Turn on gives the assistant's consent, exactly as it does in the assistant, and goes on to the camera. Not now returns to Log food. Privacy policy opens the policy, as it does today.\n• The consent card is the tallest thing in the flow. On a 390 x 844 phone it fits with a little to spare above the bottom inset. On a shorter phone the screen scrolls.\n• The two long titles break onto a second line, as the app would break them."
+    },
+    "tc": {
+      "x": 0,
+      "y": 6020,
+      "kind": "title1",
+      "maxW": 3520,
+      "text": "Components · the two screens the boards import, with their state and theme tweaks"
+    },
+    "about": {
+      "x": -720,
+      "y": 0,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 1100,
+      "text": "Ki-Lo photo logging: a photo of your food fills the plate (KEY-1143, design brief KEY-1170). Mobile only, 19 boards. Each board shows one phone at 390 x 844 twice, dark on the left and light on the right. Drawn on 7 December 2026 against the mobile code on main that day. Nothing here is approved yet. Every string is a proposal.\n\nRulings drawn (Zee, not reopened here)\n• The photo fills the plate. Nothing is logged until the person presses the plate's own Log foods button.\n• Every amount from a photo is an estimate and says so until the person changes it.\n• No calorie or nutrient number comes from the model. The photo gives the words and the grams, the catalogue gives every number on the boards.\n• A food the catalogue does not have is shown as not found, with a way to search for it. It is never guessed and never counted.\n• Camera only. No library button anywhere.\n• The way in is a camera button in Log food beside the barcode scanner. It is not in the assistant's chat.\n• One photo uses one of the day's assistant turns.\n• The photo is not kept, on the server or on the phone. It is not saved to the camera roll and no copy is written to the phone. It is held in memory while it is read and then dropped. No board shows a saved photo, a gallery thumbnail or a photo saved state.\n\nWhat one photo cannot know, and how the boards say so\n• Weight: the grams are a guess from the look of the food, rounded to 5 g. Each row says Estimate and the line above the rows says to check each one.\n• Which catalogue food: the model's words are matched to the catalogue, so the name on the row is the catalogue's, and the row opens to change the food's amount or unit as any plate row does.\n• What is hidden: oil, butter, a sauce under the food, what is in a drink. The boards make no promise about these. The not found row is the honest case of one of them.\n\nTwo boards are extra to the brief's list of 17 and are marked (extra) in the row titles: foods.search · photo-entry-with-plate and plate · from-photo-amount-changed.\n\nNot in these boards: the web twin, a photo from the library, logging without the plate, any number from the model, the Terms and Privacy text, and the optional portions row (choice 20).\n\nSample data is made up. It is ordinary UK food: grilled chicken breast 150 g, boiled basmati rice 180 g, boiled broccoli 80 g and a green sauce the catalogue does not have. The day before the plate is 1,039 kcal, protein 86 g, carbohydrate 129 g, fat 19 g, against 2,200, 160, 220 and 70."
+    },
+    "kit": {
+      "x": -720,
+      "y": 1264,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 1100,
+      "text": "Kit: reuse, extend or new\n\nReuse as shipped\n• SheetHeader. The sheet variant on Log food (Close, the title, the plate chip). The stack variant on the photo screen, exactly as the barcode scanner has it: Back to search, the title, Close.\n• SearchField in the dock, with its trailing slot. The slot takes one node, so the screen passes the two icon buttons in a row. No kit change.\n• IconButton ghost sm for the camera button, with the kit's Camera icon. The icon is already in the kit's set.\n• BottomSheet at content height for the first use notice, with Button primary lg and Button ghost lg.\n• The plate sheet, PlateChip, PlateRow, the totals card, TimeRow and the Log foods button, as shipped.\n• Badge outlined for the word Estimate, as the assistant's cards draw it.\n• AssistantNotice (accent) for the consent card, with the assistant's own words, link and two buttons.\n• Button primary lg, secondary lg and ghost lg. Icons from the kit's set: Camera, CameraOff, SearchX, CircleAlert, TriangleAlert, WifiOff, Clock, Moon, PowerOff, Sparkles, LoaderCircle, ChevronLeft, X.\n\nExtend\n• PlateRow: an optional Estimate badge under the amount field, and the amount field's name gains \", estimate from your photo\" while the badge shows.\n• The plate item in core: a flag for \"this amount came from a photo and has not been changed\". Changing the amount or the unit clears it.\n• CameraPermissionPrompt: today it lives inside BarcodeScanner, takes its words from CAMERA_PERMISSION (which speak of barcodes) and has one action. The photo needs its own two bodies and a quiet second action on the denied state. Either it takes its words and a second action as props, or the new PhotoResult below replaces it for both.\n• LookupProgress: a second line under the status line (This can take up to a minute.).\n\nNew\n• PhotoResult: the one pattern for every result. A 56 point tile with an icon, a title, one or two lines, a main action and an optional quiet action, centred, in the place the camera was. A danger tone for failed. EmptyState is close but draws md buttons and has no danger tile. ErrorState takes one action only.\n• ShutterButton: a 72 point round button, an accent ring around an accent disc, named Take photo.\n• PlateNotFoundRow: the words from the photo, the line Not found, so not on your plate with the SearchX icon, a Search for it button and a dismiss button.\n• The photo screen and its route, pushed over Log food as the scanner is.\n• The first use notice's content, and the place that remembers it was seen on this phone.\n\nNative\n• The iOS camera purpose string speaks of barcodes today and must name photos of food as well. That is a native change, so a new build, not an over the air update."
+    },
+    "new-strings": {
+      "x": -720,
+      "y": 2528,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 1100,
+      "text": "New strings (proposals), with their exact wording. They go to packages/core/src/copy/photoLog.ts when approved (KEY-1164).\n\nLog food\n• Take a photo of your food (the camera button's name, it has no visible words)\n\nFirst use notice\n• Where your photo goes\n• Your photo is sent to our AI provider to name the foods. Ki-Lo does not keep it. (Zee's sentence, unchanged)\n• Keep faces and anything private out of the shot.\n\nPhoto screen\n• Photo of your food (the title on every screen in the flow)\n• Camera view (the camera's name)\n• Hold the phone above your plate, with all the food in view\n• Take photo (the shutter's name)\n• Your photo (the still's name while it is read)\n• Reading your photo\n• This can take up to a minute.\n\nCamera permission\n• Ki-Lo uses the camera to take a photo of your food, so it can name the foods and put them on your plate.\n• Ki-Lo cannot take a photo without the camera. Open the settings, allow camera access for Ki-Lo, then come back to take your photo.\n\nPlate\n• Amounts are estimates from your photo. Check each one before you log.\n• , estimate from your photo (added to the amount field's name)\n• Not found, so not on your plate\n• Search for it (named Search for green sauce)\n• Dismiss green sauce (the name of the row's X)\n\nResults\n• Search instead\n• No food found in the photo\n• Take another photo with the food in view, or search for what you ate.\n• The photo was not clear enough\n• It may be blurred or too dark. Take another one in good light, with the food in focus.\n• The photo could not be read\n• Nothing was added to your plate. Take the photo again, or search for the food.\n• The photo is too large to send\n• Nothing was sent. Take the photo again.\n• Reading a photo needs a connection. Nothing was sent.\n• You can still search and fill your plate.\n• Each photo uses one of the assistant's turns.\n• Photos are read by the assistant.\n• Photos are read by the assistant, which is not turned on for your account.\n\nExisting words reused, unchanged: Log food, Log foods, Your plate, Clear plate, On your plate, Today with your plate, Time, Search for a food, Scan barcode, Back to search, Close, Camera access, Allow camera, Camera access is off, Open settings, Estimate, Try again, Cancel, Continue, Not now, You're offline, the three assistant notices and the whole consent card."
+    },
+    "differences": {
+      "x": -720,
+      "y": 3792,
+      "w": 620,
+      "fill": "gray",
+      "maxH": 1100,
+      "text": "Where older canvases and the shipped code disagree. The boards follow the code in every case.\n\nPlate canvas (LogSearchScreen) against apps/mobile today\n• The idle list on the canvas has Quick add only. The code has Quick add and Describe in one card, then the Favourites strip, then Recent. Drawn as the code.\n• The canvas dock is on the surface colour with 42 under the field. The code's dock is on the page background with a top border, 8 above the field and 12 plus the bottom inset under it.\n• The canvas header has 8 under it. The code has 12.\n• The canvas plate sheet is as tall as its content with 42 under the button. The code's sheet is a fixed 87 per cent of the screen. The rows and the totals scroll, and the Time row and the Log button are pinned, with 24 plus the bottom inset under them.\n• The canvas always says Log foods. The code says Log food for one food and Log foods for more.\n• Clear plate is 16 point on the canvas. In the code it is a small button at 14 on 20.\n• The canvas marks PlateChip and PlateRow as new. Both are shipped kit now.\n• The canvas board background is a raw hex. These boards use the border-strong token.\n\nAssistant canvas against the code\n• The consent card's first paragraph on the canvas is older than ASSISTANT_CONSENT_CARD. The card here uses the code's words.\n• The switched off notice's icon is Power on the canvas and PowerOff in the code.\n\nThe brief against the code\n• The brief says Add food. The screen's title is Log food (LOG_SEARCH.title). Add food is the diary's button that opens it.\n• CAMERA_PERMISSION's two bodies speak of barcodes, so the photo's permission boards need new bodies. The titles and buttons are reused.\n• warning-ink is the warning colour in dark and plain ink in light. So the not found line is orange in dark and ink in light, as the code draws warning words. The SearchX icon beside it keeps the warning colour in both.\n• The consent card's shipped words say Anthropic keeps what is sent to it for up to 30 days. The ruling says the photo is never kept. The card is drawn with the shipped words, unchanged. Whether it needs a line about photos belongs to the Terms and Privacy text, which is not in these boards.\n• KEY-1170 names docs/canvas/photo-log/ for the source. This folder is design-canvas-photo-log beside the other canvases, as the orchestrator asked."
+    }
+  },
+  "designSystems": []
+}

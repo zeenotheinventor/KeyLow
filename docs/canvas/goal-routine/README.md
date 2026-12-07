@@ -76,3 +76,13 @@ Four more were settled on the same day, after the first round:
 - There are six questions, as the app has.
 
 If code and a board disagree, the board wins unless Zee has ruled otherwise.
+
+## Decided after approval: Train's notice when Undo is refused (KEY-1160)
+
+The boards draw `train.routine-built` only with Undo available. When a press on Undo there is refused, Train follows choice H and the two built routine boards that draw it, so both screens say the same thing for the same event. Settled on 2026-12-07 by the orchestrator's recommendation, as Zee asked ([KEY-1160](https://linear.app/sojisoft/issue/KEY-1160)). Zee can change it.
+
+- The notice stays, with Edit routine. The Undo button goes and one line takes the place of the line under the title, and a screen reader hears that line.
+- The routine was edited, a workout is in progress, or the earlier routine is gone: drawn as `goals.routine-built · undo-unavailable`. The title stays Your routine is set, and the line is `BUILT_ROUTINE_SCREEN.undoUnavailable`.
+- Another routine was made active since the build: drawn as `goals.routine-built · undo-other-active`. The tile is the calendar in the secondary colour, the title is `describeBuiltFromGoal(name)`, and the line is `BUILT_ROUTINE_SCREEN.otherActive`.
+- Nothing to undo still removes the notice with no line. A failed or offline Undo is still the danger toast with Try again, as choice D says.
+- The notice still goes when the person leaves the Train tab or presses Edit routine.

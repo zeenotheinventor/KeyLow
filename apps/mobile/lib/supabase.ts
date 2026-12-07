@@ -4,7 +4,7 @@ import { AppState } from "react-native";
 import { installCryptoShim } from "./installCryptoShim";
 import { LargeSecureStore } from "./LargeSecureStore";
 import { createTimeoutFetch } from "./requestTimeout";
-import { authStorageKey, createStoredUserIdReader } from "./storedSession";
+import { authStorageKey, createStoredUserIdReader, createStoredUserReader } from "./storedSession";
 
 import type { Database } from "@keylow/api-client";
 
@@ -37,6 +37,9 @@ const storageKey = authStorageKey(supabaseUrl);
 
 /** Whose session is stored on the phone, or null. It answers at once, whatever the connection. */
 export const readStoredUserId = createStoredUserIdReader(authStorage, storageKey);
+
+/** Who is stored on the phone, with how they sign in, or null. Like `readStoredUserId`, it answers at once. */
+export const readStoredUser = createStoredUserReader(authStorage, storageKey);
 
 /** Removes the stored session, for a sign out that Supabase could not carry out (see `endSession`). */
 export const removeStoredSession = () => authStorage.removeItem(storageKey);

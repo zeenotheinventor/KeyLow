@@ -30,6 +30,7 @@ export type {
   PlateFoodItem,
   PlateFoodUnit,
   PlateItem,
+  PlateNotFound,
   PlateRecipeItem,
   PlateTime,
   PlateValues,

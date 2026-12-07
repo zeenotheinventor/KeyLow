@@ -39,13 +39,26 @@ function isSameDish(first: PlateItem, second: PlateItem): boolean {
   return false;
 }
 
+// The row after the person has changed it: it no longer reads as an estimate from a photo, and never will again.
+function withoutPhotoFlag(item: PlateItem): PlateItem {
+  if (item.kind !== "food" || item.fromPhoto === undefined) {
+    return item;
+  }
+  const changed = { ...item };
+  delete changed.fromPhoto;
+
+  return changed;
+}
+
 // Sums of two typed amounts, without the stray digits floating point adds ("0.30000000000000004").
 const sumOf = (first: number, second: number): number => Math.round((first + second) * 1e6) / 1e6;
 
 /**
  * Puts an item on the plate. The same food or recipe in the same unit adds its quantity to the row that is
  * already there, in place ("1 pot" and "1 pot" are "2 pots"), and a row whose amount is not valid takes the
- * added quantity as it is. Anything else is a new row at the end.
+ * added quantity as it is. The merged row is an estimate from a photo only when the added item is, so a photo
+ * food joins a row the person added as an estimate, and a food the person adds onto a photo row ends it.
+ * Anything else is a new row at the end.
  */
 export function addToPlate(items: readonly PlateItem[], added: PlateItem): PlateItem[] {
   const existing = items.find((item) => isSameDish(item, added));
@@ -54,27 +67,41 @@ export function addToPlate(items: readonly PlateItem[], added: PlateItem): Plate
   }
   const quantity = sumOf(existing.quantity, added.quantity);
 
-  return items.map((item) =>
-    item === existing ? { ...item, quantity, quantityText: String(quantity) } : item,
-  );
+  const merged = { ...withoutPhotoFlag(existing), quantity, quantityText: String(quantity) };
+  const mergedRow: PlateItem =
+    added.kind === "food" && added.fromPhoto === true && merged.kind === "food"
+      ? { ...merged, fromPhoto: true }
+      : merged;
+
+  return items.map((item) => (item === existing ? mergedRow : item));
 }
 
-/** Sets what a row's amount field holds. The row reads the text as the picker does, and is not valid while the text is not an amount. */
+/**
+ * Sets what a row's amount field holds. The row reads the text as the picker does, and is not valid while the
+ * text is not an amount. A text that differs from the row's own ends its photo estimate, and the text the row
+ * already holds leaves it alone.
+ */
 export const setPlateQuantity = (
   items: readonly PlateItem[],
   key: string,
   text: string,
 ): PlateItem[] =>
-  items.map((item) =>
-    item.key === key ? { ...item, quantityText: text, quantity: parsePlateQuantity(text) } : item,
-  );
+  items.map((item) => {
+    if (item.key !== key) {
+      return item;
+    }
+    const changed = text === item.quantityText ? item : withoutPhotoFlag(item);
 
-/** Swaps a row for another item in place, keeping the row's key. It never merges: a unit change through the picker is a change of that row. */
+    return { ...changed, quantityText: text, quantity: parsePlateQuantity(text) };
+  });
+
+/** Swaps a row for another item in place, keeping the row's key. It never merges: a unit change through the picker is a change of that row, so the row is no longer a photo estimate. */
 export const replacePlateItem = (
   items: readonly PlateItem[],
   key: string,
   replacement: PlateItem,
-): PlateItem[] => items.map((item) => (item.key === key ? { ...replacement, key } : item));
+): PlateItem[] =>
+  items.map((item) => (item.key === key ? { ...withoutPhotoFlag(replacement), key } : item));
 
 export const removePlateItem = (items: readonly PlateItem[], key: string): PlateItem[] =>
   items.filter((item) => item.key !== key);

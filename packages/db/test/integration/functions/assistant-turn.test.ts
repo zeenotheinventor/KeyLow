@@ -537,6 +537,15 @@ describe("the requests the model received", () => {
     }
   });
 
+  // The mock answers a request that is not a stream with JSON, as the photo and recipe calls need, so this is
+  // what notices a turn loop that quietly stopped streaming.
+  it("asks the model for a stream on every request of a turn", () => {
+    const requests = allRequests();
+
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.map((request) => request["stream"])).toEqual(requests.map(() => true));
+  });
+
   it("holds no MCP connector, beta, sampling or thinking-budget parameter", () => {
     const forbidden = ["mcp_servers", "betas", "temperature", "top_p", "top_k", "budget_tokens"];
     const keys = new Set(allRequests().flatMap(keysOf));

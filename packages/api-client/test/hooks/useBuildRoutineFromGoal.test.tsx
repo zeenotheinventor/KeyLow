@@ -224,6 +224,110 @@ describe("useBuildRoutineFromGoal build", () => {
   });
 });
 
+describe("useBuildRoutineFromGoal active routine entry", () => {
+  const readActiveRoutine = (queryClient: QueryClient) =>
+    queryClient.getQueryData(["training", "active-routine"]);
+
+  it("should hold the built routine as the active routine straight after build, with no request to read it", async () => {
+    const { fake, queryClient, result } = setup();
+
+    const built = await buildOk(result);
+    const requestsBefore = fake.requestCount;
+    const cached = readActiveRoutine(queryClient);
+
+    expect(cached).toMatchObject({ id: built.routine.id, name: built.routine.name });
+    expect(fake.requestCount).toBe(requestsBefore);
+  });
+
+  it("should hold the built routine with its days and the muscles of each exercise, as the active read returns them", async () => {
+    const { queryClient, result } = setup();
+
+    const built = await buildOk(result);
+
+    const cached = readActiveRoutine(queryClient);
+    expect(cached).toMatchObject({
+      days: built.routine.days.map((day) => ({
+        id: day.id,
+        name: day.name,
+        exercises: day.exercises.map((planned) => ({ exercise_id: planned.exercise_id })),
+      })),
+    });
+    expect(JSON.stringify(cached)).toContain('"muscles":[{');
+  });
+
+  it("should still mark the active routine stale so it is read again", async () => {
+    const { queryClient, isStale, result } = setup();
+
+    await buildOk(result);
+
+    expect(readActiveRoutine(queryClient)).not.toBeUndefined();
+    expect(isStale(["training", "active-routine"])).toBe(true);
+  });
+
+  it("should not let a read of the active routine that started before the build land afterwards and clear it", async () => {
+    const { queryClient, result } = setup();
+    let answerLate: () => void = () => undefined;
+    const lateRead = queryClient.query({
+      queryKey: ["training", "active-routine"],
+      queryFn: () =>
+        new Promise<null>((resolve) => {
+          answerLate = () => {
+            resolve(null);
+          };
+        }),
+    });
+    lateRead.catch(() => undefined);
+
+    const built = await buildOk(result);
+    answerLate();
+    await Promise.resolve();
+
+    expect(readActiveRoutine(queryClient)).toMatchObject({ id: built.routine.id });
+  });
+
+  it("should leave the entry as it was and still answer built when the read of the active routine fails", async () => {
+    const { fake, queryClient, result } = setup();
+    fake.failAfterNextActivation("active_routine", "XX000", 1);
+
+    const outcome = await act(() => result.current.build());
+
+    expect(outcome.kind).toBe("built");
+    expect(readActiveRoutine(queryClient)).toBeNull();
+  });
+
+  it("should hold no active routine straight after an undo with none before the build", async () => {
+    const { fake, queryClient, result } = setup();
+    await buildOk(result);
+
+    await act(() => result.current.undo());
+    const requestsBefore = fake.requestCount;
+
+    expect(readActiveRoutine(queryClient)).toBeNull();
+    expect(fake.requestCount).toBe(requestsBefore);
+  });
+
+  it("should hold the earlier routine straight after an undo, with no request to read it", async () => {
+    const { fake, queryClient, result } = setup({ routines: [earlierRoutine()] });
+    await buildOk(result);
+
+    await act(() => result.current.undo());
+    const requestsBefore = fake.requestCount;
+
+    expect(readActiveRoutine(queryClient)).toMatchObject({ id: EARLIER_ROUTINE_ID });
+    expect(fake.requestCount).toBe(requestsBefore);
+  });
+
+  it("should not touch the active routine when an undo is refused because a workout is open", async () => {
+    const { fake, queryClient, result } = setup();
+    const built = await buildOk(result);
+    fake.startSession();
+
+    await act(() => result.current.undo());
+
+    expect(readActiveRoutine(queryClient)).toMatchObject({ id: built.routine.id });
+  });
+});
+
 describe("useBuildRoutineFromGoal undo", () => {
   it("should answer nothing_to_undo before anything was built", async () => {
     const { fake, result } = setup();

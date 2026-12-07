@@ -1,24 +1,28 @@
-// The four routes of the `assistant` function, behind the sign-in check every function does itself:
+// The routes of the `assistant` function, behind the sign-in check every function does itself:
 //   GET  status         the notice that stops the assistant, or null, without using a turn
 //   POST turn           the access gates, then the turn's rows, then the turn loop, as a stream
 //   POST conversations  an empty conversation for the verified user
 //   POST undo           undo of the actions a card names
+//   GET  features       whether photo logging is on, from the function secrets alone (ADR 0006, Amendment 9)
+//   POST photo          a meal photo read into catalogue foods, one turn of the daily allowance
 // A gate failure on `turn` is a notice inside the stream, so the app has one way to read a turn. The
 // only JSON failures are a bad sign-in, a bad body and an unknown route. The log lines hold the user,
 // the route, the gate and the duration, never the message.
 import { z } from "zod";
 
 import { maxWritesPerTurn } from "../_shared/assistant/store.ts";
-import { assistantTurnRequestSchema } from "../_shared/core.ts";
+import { preparePhoto } from "../_shared/assistant/photoRead.ts";
+import { assistantTurnRequestSchema, photoFeaturesSchema } from "../_shared/core.ts";
 import { error, json } from "../_shared/http.ts";
 import { logLine } from "../_shared/log.ts";
 import { checkAccess } from "./gates.ts";
 import { createEventStream, endAsFailed, eventResponse, writeEvent } from "./sse.ts";
+import { isSwitchOn } from "./switches.ts";
 import { ConversationBusyError } from "./turnStore.ts";
 
 import type { UndoReason } from "../_shared/assistant/tool.ts";
 import type { UndoResult } from "../_shared/assistant/undo.ts";
-import type { AssistantNotice } from "../_shared/core.ts";
+import type { AssistantNotice, PhotoReadResult } from "../_shared/core.ts";
 import type { ReportError } from "../_shared/report.ts";
 import type { AccessStore } from "./gates.ts";
 import type { RunTurn } from "./runTurn.ts";
@@ -32,6 +36,12 @@ export type AssistantDependencies = {
   // Undo for the caller: acts under their JWT, so row-level security scopes it.
   undoWith(request: Request, userId: string): (actionId: string) => Promise<UndoResult>;
   runTurn: RunTurn;
+  // Reads a prepared photo for the caller: the image call, then the food choice, under the caller's JWT. The
+  // image is base64 with its metadata stripped, and the turn id is for the usage rows only.
+  readPhotoWith(
+    request: Request,
+    userId: string,
+  ): (input: { turnId: string; image: string }) => Promise<PhotoReadResult>;
   // Keeps the runtime alive until the turn settles, after the response has gone. A turn outlives its
   // connection (ADR 0006, Amendment 7). The promise never rejects.
   runInBackground(task: Promise<unknown>): void;
@@ -107,6 +117,45 @@ export function createAssistantHandler(
     }
     logRoute("undo", userId, "none", startedAt);
     return json({ results });
+  }
+
+  // From the function secrets alone, read on every request, with no gate and no query.
+  function features(): Response {
+    const killSwitchOff = (Deno.env.get("ASSISTANT_DISABLED") ?? "") === "";
+    return json(
+      photoFeaturesSchema.parse({
+        photo: isSwitchOn(Deno.env.get("ASSISTANT_PHOTO")) && killSwitchOff,
+      }),
+    );
+  }
+
+  // The checks come in the ADR's order, and nothing before `checkAccess` uses a turn. The log line holds the
+  // kind of the result and the time, never the photo or a word the model read from it.
+  async function photo(request: Request, userId: string, startedAt: number): Promise<Response> {
+    const answer = (result: PhotoReadResult): Response => {
+      logRoute("photo", userId, result.kind, startedAt);
+      return json(result);
+    };
+    if ((Deno.env.get("ASSISTANT_DISABLED") ?? "") !== "") {
+      return answer({ kind: "notice", notice: { code: "switched_off" } });
+    }
+    if (!isSwitchOn(Deno.env.get("ASSISTANT_PHOTO"))) {
+      return answer({ kind: "photo_off" });
+    }
+    const prepared = await preparePhoto(request);
+    if (!prepared.ok) {
+      if (prepared.kind === "invalid_request") {
+        logRoute("photo", userId, prepared.kind, startedAt);
+        return error("invalid_request", "That is not a valid photo request.");
+      }
+      return answer({ kind: prepared.kind });
+    }
+    const notice = await checkAccess({ userId, store: access, now: now() }, { spend: true });
+    if (notice !== null) {
+      return answer({ kind: "notice", notice });
+    }
+    const readPhoto = dependencies.readPhotoWith(request, userId);
+    return answer(await readPhoto({ turnId: crypto.randomUUID(), image: prepared.image }));
   }
 
   async function turn(request: Request, userId: string, startedAt: number): Promise<Response> {
@@ -207,7 +256,13 @@ export function createAssistantHandler(
     if (route === "status" && request.method === "GET") {
       return await status(user.id, startedAt);
     }
+    if (route === "features" && request.method === "GET") {
+      return features();
+    }
     if (request.method === "POST") {
+      if (route === "photo") {
+        return await photo(request, user.id, startedAt);
+      }
       if (route === "turn") {
         return await turn(request, user.id, startedAt);
       }

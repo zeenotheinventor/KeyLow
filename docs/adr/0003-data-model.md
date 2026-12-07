@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-09-22. Amendment 1 appended 2026-10-07. Amendment 2 appended 2026-10-15. Amendment 3 appended 2026-10-15. Amendment 4 appended 2026-10-15. Amendment 5 appended 2026-10-15. Amendment 6 appended 2026-10-15. Amendment 7 appended 2026-10-15. Amendment 8 appended 2026-10-16. Amendment 9 appended 2026-10-18. Amendment 10 appended 2026-10-23. Amendment 11 appended 2026-10-23. Amendment 12 appended 2026-10-23. Amendment 13 appended 2026-10-23. Amendment 14 appended 2026-10-26, with addenda of 2026-11-03 and 2026-11-07. Amendment 15 appended 2026-10-29. Amendment 16 appended 2026-11-10. Amendment 17 appended 2026-11-10. Amendment 18 appended 2026-11-10. Amendment 19 appended 2026-11-11. Amendment 20 appended 2026-11-11. Amendment 21 appended 2026-11-11. Amendment 22 appended 2026-11-13. Amendment 23 appended 2026-11-13. Amendment 24 appended 2026-11-13. Amendment 25 appended 2026-11-13. Amendment 26 appended 2026-11-19. Amendment 27 appended 2026-11-19. Amendment 28 appended 2026-11-24.
+Accepted, 2026-09-22. Amendment 1 appended 2026-10-07. Amendment 2 appended 2026-10-15. Amendment 3 appended 2026-10-15. Amendment 4 appended 2026-10-15. Amendment 5 appended 2026-10-15. Amendment 6 appended 2026-10-15. Amendment 7 appended 2026-10-15. Amendment 8 appended 2026-10-16. Amendment 9 appended 2026-10-18. Amendment 10 appended 2026-10-23. Amendment 11 appended 2026-10-23. Amendment 12 appended 2026-10-23. Amendment 13 appended 2026-10-23. Amendment 14 appended 2026-10-26, with addenda of 2026-11-03 and 2026-11-07. Amendment 15 appended 2026-10-29. Amendment 16 appended 2026-11-10. Amendment 17 appended 2026-11-10. Amendment 18 appended 2026-11-10. Amendment 19 appended 2026-11-11. Amendment 20 appended 2026-11-11. Amendment 21 appended 2026-11-11. Amendment 22 appended 2026-11-13. Amendment 23 appended 2026-11-13. Amendment 24 appended 2026-11-13. Amendment 25 appended 2026-11-13. Amendment 26 appended 2026-11-19. Amendment 27 appended 2026-11-19. Amendment 28 appended 2026-11-24. Amendment 29 appended 2026-12-07.
 
 ## Context
 
@@ -1982,6 +1982,7 @@ Decided by the author of this amendment on reading the tickets and the plan, 202
 | `created_at`                  | `timestamptz not null default now()`.                                                                                                                                                                                                                         |
 
 - One row per model call. A turn with three tool rounds writes four rows.
+- **The route check has been widened since.** Amendment 22 added `recipe_generate` and `plan_generate`, and Amendment 29 added `photo_read`. Amendment 29 holds the current list.
 - **Counts only.** No column can hold text beyond the route, the model id, the stop reason and the transport. A test lists the columns.
 - Indexes: `(user_id, created_at)` for the daily view and the cascade, and `(created_at)` for the monthly sum.
 
@@ -2686,7 +2687,7 @@ Everything in this amendment is health and habit data. A palate says what a pers
 Both widen a check that Amendment 14 set, in `20261113010000_assistant_check_widening.sql`. The migration changes no column, grant, policy or row, and it keeps each check's name.
 
 - `assistant_messages.role` gains `system`: `role in ('user', 'assistant', 'system')`. The hidden kitchen tool group of ADR 0006 stores a `tool_addition` message with that role, so the next turn replays the same addition. A client still cannot write a message, because the table has no insert grant for it.
-- `assistant_usage.route` gains `recipe_generate` and `plan_generate`: `route in ('describe_or_ask', 'compact', 'recipe_parse', 'recipe_generate', 'plan_generate')`. `recipe_generate` is the tool-less generation call for a recipe suggestion or an adjustment, and `plan_generate` is the one for a plan or a replan. Both have the `none` transport, which the transport check already allows, so the spend of the model for generation shows per job in `assistant_usage_daily` (ruling 1). `entitlements` is unchanged, because the plan quota is shared with chat turns (ruling 3).
+- `assistant_usage.route` gains `recipe_generate` and `plan_generate`: `route in ('describe_or_ask', 'compact', 'recipe_parse', 'recipe_generate', 'plan_generate')`. `recipe_generate` is the tool-less generation call for a recipe suggestion or an adjustment, and `plan_generate` is the one for a plan or a replan. Both have the `none` transport, which the transport check already allows, so the spend of the model for generation shows per job in `assistant_usage_daily` (ruling 1). `entitlements` is unchanged, because the plan quota is shared with chat turns (ruling 3). Amendment 29 later added `photo_read`.
 
 ### The `food_group` reading
 
@@ -2898,3 +2899,22 @@ The test has a completeness guard that reads the catalogue. Every foreign key to
 ### Consequences of Amendment 28
 
 The migration `20261124224114_account_deletion_purge.sql` inserts and deletes no row, so it applies to a database that holds any data and needs no reset. After it deploys, deleting a user in the Supabase dashboard also purges their rate limit buckets and audit log entries. Any further deviation from the frozen Decision, from Amendments 1 to 27 or from this amendment needs an Amendment 29 first.
+
+## Amendment 29 (Photo logging: `photo_read` joins the usage routes, 2026-12-07)
+
+### Status
+
+Recorded on 2026-12-07 under KEY-1163, part of KEY-1143 (the brief for photo logging), for ADR 0006, Amendment 9. The frozen Decision and Amendments 1 to 28 are unchanged.
+
+### The contract
+
+`assistant_usage.route` gains `photo_read`: `route in ('describe_or_ask', 'compact', 'recipe_parse', 'recipe_generate', 'plan_generate', 'photo_read')`. Both model calls of a photo, the image call and the call that picks each food, write a row with this route and the `none` transport, which the transport check already allows. No column, grant, policy, view or row changes.
+
+### Implemented by
+
+- The migration `20261207100000_assistant_usage_photo_route.sql`, which drops and adds `assistant_usage_route_check` under the same name. Adding a value to a check can never fail on existing rows, so it applies to a database that holds any data and needs no reset.
+- The pgTAP in `assistant_usage_photo_route.test.sql`, which proves that `photo_read` is accepted and that `photo_x` is refused. `assistant_check_widening.test.sql` pins the route list, so it now lists the six routes.
+
+### Consequences of Amendment 29
+
+`packages/db/src/types.gen.ts` does not change, because a check on a `text` column does not appear in the generated types. `assistant_usage_daily.turns` still counts `describe_or_ask` only. Any further deviation from the frozen Decision, from Amendments 1 to 28 or from this amendment needs an Amendment 30 first.

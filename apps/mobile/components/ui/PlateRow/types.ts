@@ -34,4 +34,10 @@ export type PlateRowProps = {
   autoFocus?: boolean | undefined;
   /** What is wrong with the amount, such as "Enter an amount above 0.". It is drawn under the row, across its width. */
   error?: string | undefined;
+  /**
+   * Marks the amount as an estimate that has not been changed, such as one read from a photo: `badge` is the word in
+   * the outlined badge under the amount field, and `amountNameSuffix` ends the field's accessible name, as
+   * ", estimate from your photo". Both come from core. Leave it out and the row is exactly as it was.
+   */
+  estimate?: { badge: string; amountNameSuffix: string } | undefined;
 };
