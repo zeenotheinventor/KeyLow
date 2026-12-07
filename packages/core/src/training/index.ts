@@ -498,5 +498,13 @@ export type {
   WeekResult,
   WeekSplit,
 } from "./buildWeekFromGoal";
-export { DAY_KINDS, DAYS_PER_WEEK, SPLIT_LEANS, WEEK_BUILD_PARAMS_V2 } from "./weekBuildParams";
+export {
+  DAY_KINDS,
+  DAYS_PER_WEEK,
+  SPLIT_LEANS,
+  WEEK_BUILD_PARAMS_V2,
+  WEEK_BUILD_PARAMS_V3,
+} from "./weekBuildParams";
+export { STAPLE_TIERS_V1 } from "./stapleExercises";
+export type { StapleTier } from "./stapleExercises";
 export type { DayKind, DaysPerWeek, SplitLean, WeekBuildParams } from "./weekBuildParams";
