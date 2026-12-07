@@ -10,10 +10,10 @@ import { MONTH_NAMES_LONG } from "./diaryDay";
  * The assistant's own consent has a version of its own, `ASSISTANT_CONSENT_VERSION`, which does not move
  * with this one unless the assistant's words change too.
  */
-export const TERMS_VERSION = "2026-11-07";
+export const TERMS_VERSION = "2026-12-07";
 
 /** The day the words of the two documents last changed. The "Last updated" line shows it. */
-export const LEGAL_TEXT_UPDATED = "2026-11-26";
+export const LEGAL_TEXT_UPDATED = "2026-12-07";
 
 /** The "Last updated" line under a document's title, from a version date such as `2026-10-15`. */
 export function describeLastUpdated(versionDate: string): string {
@@ -97,7 +97,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         "Your workouts: sessions, sets, loads and the exercises you create.",
         "Your routines and training goals.",
         "Your goals, your targets and your expenditure estimates.",
-        "If you turn the assistant on, your conversations with it, the list of changes it has made for you, and counts of how much you use it. The counts hold none of what you wrote.",
+        "If you turn the assistant on, your conversations with it, the list of changes it has made for you, and counts of how much you use it. The counts hold none of what you wrote. If you use photo logging, the photo you take of a meal is sent to the assistant and Ki-Lo does not keep it.",
       ],
     },
     {
@@ -105,6 +105,8 @@ export const PRIVACY_POLICY: LegalDocument = {
       paragraphs: [
         "Ki-Lo uses your information to run your food diary, your workout log and the adaptive engine. The engine estimates your energy expenditure and sets your targets.",
         "If you turn the assistant on, Ki-Lo also uses your messages and your information to answer your questions, including questions about your training, to log, copy and change your entries, to build and change your routines, and to change your training goals, custom exercises and workouts for you.",
+        "If you use photo logging, the assistant uses your photo of a meal to name the foods on it and suggest an amount for each. You check them before anything is logged.",
+        "A photo can show more than food, such as a face or a document on the table. Take the photo of your meal and nothing else.",
         "Your information is used for nothing else, apart from the error reports described under Who else handles your information.",
       ],
     },
@@ -114,7 +116,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         "UK GDPR says a lawful basis is needed to use your information.",
         "For your account and the service you signed up for, the basis is providing that service to you.",
         "Your weight, body fat, lean mass, food diary, body stats, workouts, routines and training goals are health data. For health data, the basis is your explicit consent. You give it when you tick the box at sign-up.",
-        "The assistant sends your messages and the health data it reads to Anthropic. For that, the basis is your explicit consent, which you give when you turn the assistant on. It is off until you do.",
+        "The assistant sends your messages, the health data it reads and any meal photo you take for photo logging to Anthropic. For that, the basis is your explicit consent, which you give when you turn the assistant on. It is off until you do.",
         "You can withdraw your consent for the assistant at any time by turning it off in More, under Assistant. You can withdraw your consent for the rest of Ki-Lo at any time by deleting your account. See how to do that under How to use your rights.",
       ],
     },
@@ -134,7 +136,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         "Vercel: hosts the web app.",
         "Expo: builds the mobile app and delivers app updates. When the app checks for updates, Expo sees the device's IP address and the app version. It never sees your diary or health data.",
         "Sentry: finds and fixes crashes and errors. When something goes wrong, it receives an error report: the app version, details of the device and app (such as the model, operating system, browser, language and time zone), the page or screen it happened on, the error's stack and your account ID. It never sees your diary, weigh-ins, body composition, body stats, workouts or training goals, and it does not keep your IP address. Sentry stores the reports in the EU, for 30 days.",
-        "Anthropic: runs the AI model behind the assistant, and only if you turn the assistant on. It receives your messages and the Ki-Lo data the assistant reads to answer you or make a change. It deletes them within 30 days, unless it must keep them longer to enforce its usage policy or the law requires it, and it does not use them to train its models. Anthropic is based in the United States, so this data is processed outside the UK. Ki-Lo's agreement with Anthropic includes the UK's approved safeguard for that, the International Data Transfer Addendum.",
+        "Anthropic: runs the AI model behind the assistant, and only if you turn the assistant on. It receives your messages, the Ki-Lo data the assistant reads to answer you or make a change, and any meal photo you take for photo logging. It deletes them within 30 days, unless it must keep them longer to enforce its usage policy or the law requires it, and it does not use them to train its models. Anthropic is based in the United States, so this data is processed outside the UK. Ki-Lo's agreement with Anthropic includes the UK's approved safeguard for that, the International Data Transfer Addendum.",
         "Google: only if you choose to sign in with Google. Google shares your account name, email address and a link to your profile picture with Ki-Lo.",
       ],
     },
@@ -147,13 +149,14 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: "What Ki-Lo never does",
       paragraphs: [
-        "Your health data is never sold. It is never used for advertising. It is never shared with anyone beyond the companies listed above. Anthropic receives your health data only while the assistant is on, and only what you tell it and what it reads to answer you or make a change.",
+        "Your health data is never sold. It is never used for advertising. It is never shared with anyone beyond the companies listed above. Anthropic receives your health data only while the assistant is on, and only what you tell it, the meal photos you take, and what it reads to answer you or make a change.",
       ],
     },
     {
       heading: "How long it is kept",
       paragraphs: [
         "Your information is kept until you delete your account. After that, it is deleted.",
+        "Ki-Lo does not keep meal photos. They are not stored in your account, your diary, Ki-Lo's database, its file storage, its logs, its analytics or its error reports. Anthropic keeps what the assistant sent it, photos included, for up to 30 days, with the same exceptions as under Who else handles your information.",
         "Your assistant conversations are kept until you delete them or delete your account. You can delete them in More, under Assistant. The list of changes the assistant has made for you is kept until you delete your account.",
         "The main exceptions are error reports, which Sentry keeps for 30 days, and what the assistant sent to Anthropic, which Anthropic keeps for up to 30 days. Both can outlast a deleted account, and Anthropic's copy can outlast a deleted conversation, by up to 30 days. Anthropic can keep its copy longer only to enforce its usage policy or where the law requires it.",
         "Supabase also keeps a record of each sign-up and sign-in in its own logs, including your email address and the IP address you used. That record can outlast a deleted account by up to 7 days, and Ki-Lo cannot remove it sooner.",
