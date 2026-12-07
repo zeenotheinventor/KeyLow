@@ -95,7 +95,7 @@ export function PlateRow({
           />
           {estimate === undefined ? null : (
             // Under the field, not beside it: at 390 points there is no room beside it without cutting the name.
-            <View className="mt-1 items-end">
+            <View className="mt-1 flex-row justify-end">
               <Badge outlined>{estimate.badge}</Badge>
             </View>
           )}

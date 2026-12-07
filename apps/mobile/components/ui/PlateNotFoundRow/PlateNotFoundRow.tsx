@@ -28,10 +28,11 @@ export function PlateNotFoundRow({
 
   return (
     <View className={isFirst ? "" : "border-t border-border"}>
-      <View className="flex-row items-center gap-2 py-2 pl-3 pr-1">
+      {/* The row wraps: at the largest text sizes the buttons drop under the words, to the right, rather than squeezing the words away. */}
+      <View className="flex-row flex-wrap items-center justify-end gap-2 py-2 pl-3 pr-1">
         {/* The buttons dim themselves when disabled, so only the words are dimmed here. */}
         <View
-          className={`min-h-[48px] min-w-0 flex-1 justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
+          className={`min-h-[48px] min-w-0 shrink grow basis-[120px] justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
         >
           <Text numberOfLines={1}>{words}</Text>
           <View className="flex-row items-start gap-1">
@@ -43,23 +44,25 @@ export function PlateNotFoundRow({
             </Text>
           </View>
         </View>
-        <Button
-          accessibilityLabel={searchName}
-          disabled={disabled}
-          size="sm"
-          variant="secondary"
-          onPress={onSearch}
-        >
-          {searchLabel}
-        </Button>
-        <IconButton
-          disabled={disabled}
-          icon="X"
-          label={dismissName}
-          tone="secondary"
-          variant="ghost"
-          onPress={onDismiss}
-        />
+        <View className="shrink-0 flex-row items-center gap-2">
+          <Button
+            accessibilityLabel={searchName}
+            disabled={disabled}
+            size="sm"
+            variant="secondary"
+            onPress={onSearch}
+          >
+            {searchLabel}
+          </Button>
+          <IconButton
+            disabled={disabled}
+            icon="X"
+            label={dismissName}
+            tone="secondary"
+            variant="ghost"
+            onPress={onDismiss}
+          />
+        </View>
       </View>
     </View>
   );

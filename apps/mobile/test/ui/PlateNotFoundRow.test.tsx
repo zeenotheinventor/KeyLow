@@ -1,5 +1,5 @@
 import { themes } from "@keylow/tokens";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { setUpTests } from "react-native-reanimated";
 
@@ -160,6 +160,40 @@ describe("PlateNotFoundRow", () => {
       await renderRow({}, "light");
 
       expect(iconsDrawn(14, themes.light.warning).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("at a large text size", () => {
+    it("should wrap, so the buttons drop under the words instead of squeezing them", async () => {
+      await renderRow();
+
+      expect(viewsDrawn({ flexWrap: "wrap", justifyContent: "flex-end" })).toHaveLength(1);
+    });
+
+    it("should give the words a 120 point basis they grow from, never below", async () => {
+      await renderRow();
+
+      const wordsBlocks = viewsDrawn({ flexBasis: 120, flexGrow: 1 }).filter(
+        (node) => within(node).queryByText("green sauce") !== null,
+      );
+
+      expect(wordsBlocks).toHaveLength(1);
+    });
+
+    it("should keep the two buttons together in a group that does not shrink", async () => {
+      await renderRow();
+
+      const group = viewsDrawn({
+        flexDirection: "row",
+        flexShrink: 0,
+        alignItems: "center",
+      }).filter(
+        (node) =>
+          within(node).queryByRole("button", { name: "Search for green sauce" }) !== null &&
+          within(node).queryByRole("button", { name: "Dismiss green sauce" }) !== null,
+      );
+
+      expect(group).toHaveLength(1);
     });
   });
 

@@ -1,5 +1,5 @@
 import { themes } from "@keylow/tokens";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { setUpTests } from "react-native-reanimated";
 
@@ -213,18 +213,57 @@ describe("PhotoResult", () => {
     });
   });
 
+  describe("when the text is too large to fit", () => {
+    const scrollViews = () => screen.root?.queryAll((node) => node.type === "RCTScrollView") ?? [];
+
+    it("should sit in a scroll view that does not bounce when the content fits", async () => {
+      await renderResult();
+
+      expect(scrollViews()).toHaveLength(1);
+      expect(scrollViews()[0]).toHaveProp("alwaysBounceVertical", false);
+    });
+
+    it("should keep the title, the lines and both buttons inside the scroll view", async () => {
+      await renderResult();
+
+      const holdingEverything = scrollViews().filter(
+        (node) =>
+          within(node).queryByRole("heading") !== null &&
+          within(node).queryByRole("button", { name: "Try again" }) !== null &&
+          within(node).queryByRole("button", { name: "Search instead" }) !== null,
+      );
+
+      expect(holdingEverything).toHaveLength(1);
+    });
+
+    it("should grow its content to fill the scroll view, centred, with the 96 point lift", async () => {
+      await renderResult();
+
+      expect(scrollViews()[0]).toHaveProp(
+        "contentContainerStyle",
+        expect.objectContaining({
+          flexGrow: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          paddingBottom: 96,
+          paddingLeft: 32,
+          paddingRight: 32,
+        }),
+      );
+    });
+  });
+
   describe("the layout", () => {
     it("should keep the words 32 points from each side and fill the space it is given", async () => {
       await renderResult();
 
-      const filling = viewsDrawn({ paddingLeft: 32, paddingRight: 32 });
+      const [scrollView] = screen.root?.queryAll((node) => node.type === "RCTScrollView") ?? [];
 
-      expect(filling).toHaveLength(1);
-      expect(filling[0]).toHaveStyle({
-        flexGrow: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      });
+      expect(scrollView).toHaveStyle({ flexGrow: 1 });
+      expect(scrollView).toHaveProp(
+        "contentContainerStyle",
+        expect.objectContaining({ paddingLeft: 32, paddingRight: 32, rowGap: 8 }),
+      );
     });
   });
 });

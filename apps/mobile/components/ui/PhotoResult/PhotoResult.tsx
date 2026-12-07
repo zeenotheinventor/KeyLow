@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { Button } from "../Button";
 import { Icon } from "../Icon";
@@ -31,8 +31,13 @@ export function PhotoResult({
   const look = tiles[tone];
 
   return (
-    // The 96 points under the words lift them above the centre, as the boards draw it.
-    <View className="min-h-0 flex-1 items-center justify-center gap-2 px-8 pb-[96px]">
+    // The content fills the space and sits in the middle of it, and scrolls when large text makes it taller. The
+    // 96 points under the words lift them above the centre, as the boards draw it.
+    <ScrollView
+      alwaysBounceVertical={false}
+      className="min-h-0 flex-1"
+      contentContainerClassName="grow items-center justify-center gap-2 px-8 pb-[96px]"
+    >
       <View
         aria-hidden
         className={`mb-2 h-[56px] w-[56px] items-center justify-center rounded-medium ${look.tileClassName}`}
@@ -65,6 +70,6 @@ export function PhotoResult({
           </Button>
         )}
       </View>
-    </View>
+    </ScrollView>
   );
 }

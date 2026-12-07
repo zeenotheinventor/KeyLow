@@ -88,7 +88,7 @@ describe("PlateRow with an estimate", () => {
       });
     });
 
-    it("should put the badge in the amount field's column, right-aligned with a gap above it", async () => {
+    it("should put the badge in the amount field's column, pushed to the right end with a gap above it", async () => {
       await renderRow({ estimate });
 
       const amountName = "Amount of Chicken breast, grilled, g, estimate from your photo";
@@ -99,7 +99,13 @@ describe("PlateRow with an estimate", () => {
       );
 
       expect(columnsWithAmountAndBadge).toHaveLength(1);
-      expect(holdingBadge(viewsDrawn({ alignItems: "flex-end", marginTop: 4 }))).toHaveLength(1);
+      // The badge sets its own align-self, which beats a parent's align-items, so the wrapper is a row
+      // that pushes the badge to the end along its main axis.
+      expect(
+        holdingBadge(
+          viewsDrawn({ flexDirection: "row", justifyContent: "flex-end", marginTop: 4 }),
+        ),
+      ).toHaveLength(1);
     });
 
     it("should keep the row's other names as they are", async () => {
