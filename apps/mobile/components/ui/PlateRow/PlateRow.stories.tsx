@@ -1,4 +1,4 @@
-import { PLATE } from "@keylow/core/copy";
+import { DIARY_PROBLEMS, PHOTO_PLATE, PLATE } from "@keylow/core/copy";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -86,6 +86,33 @@ export const Focused: Story = {
 // An empty or zero amount: the message under the row, across its width, and the field's border in danger.
 export const InvalidAmount: Story = {
   args: { amountText: "", energy: "0", error: "Enter an amount above 0." },
+};
+
+// A row read from a photo, as the `plate · from-photo` board draws it: the Estimate badge under the amount field,
+// and the field's name ending in ", estimate from your photo".
+export const Estimate: Story = {
+  args: {
+    name: "Chicken breast, grilled",
+    energy: "222",
+    macros: { protein: "48", carbs: "0", fat: "3.3", description: "" },
+    amountText: "150",
+    unitWord: "g",
+    unitsWord: "g",
+    estimate: {
+      badge: PHOTO_PLATE.estimateBadge,
+      amountNameSuffix: PHOTO_PLATE.estimateAmountNameSuffix,
+    },
+  },
+};
+
+// An estimate whose amount is cleared: the badge stays under the field and the message runs under the row.
+export const EstimateInvalidAmount: Story = {
+  args: {
+    ...Estimate.args,
+    amountText: "",
+    energy: "0",
+    error: DIARY_PROBLEMS.quantity,
+  },
 };
 
 // Offline: the name, which opens the picker for the unit, is dimmed. The field and the X still work.

@@ -4,6 +4,8 @@ export const storyStates = [
   "LongName",
   "Focused",
   "InvalidAmount",
+  "Estimate",
+  "EstimateInvalidAmount",
   "NameDisabled",
   "NameNotPressable",
   "Disabled",
