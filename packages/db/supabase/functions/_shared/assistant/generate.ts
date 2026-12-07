@@ -23,9 +23,11 @@
 // - Nothing here logs or reports data, a reply or a reason. A reported error is the SDK's or the database's.
 import Anthropic from "@anthropic-ai/sdk";
 
+import { photoModelTakesFallbacks } from "../core.ts";
 import { toStrictJsonSchema } from "./tool.ts";
 
 import type { ZodType } from "zod";
+import type { PhotoEffort, PhotoModel } from "../core.ts";
 import type { ReportError } from "../report.ts";
 
 export const GENERATION_MODEL = "claude-opus-5-5";
@@ -39,7 +41,7 @@ export const GENERATION_TIMEOUT_MILLISECONDS = 40_000;
 
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-export type GenerationRoute = "recipe_generate" | "plan_generate";
+export type GenerationRoute = "recipe_generate" | "plan_generate" | "photo_read";
 
 export type GenerationFailure = "generation_refused" | "generation_timeout" | "generation_failed";
 
@@ -56,6 +58,12 @@ export type GenerationRequest<Value> = {
   read(reply: unknown): Value | null;
   /** Defaults to `GENERATION_TIMEOUT_MILLISECONDS`. */
   timeoutMilliseconds?: number;
+  /** Defaults to `GENERATION_MODEL`. Only a model that takes server-side fallbacks is sent them (Opus 5.5). */
+  model?: PhotoModel;
+  /** Defaults to `low`. */
+  effort?: PhotoEffort;
+  /** Base64 JPEGs, sent as image blocks before the text. Never logged, never stored. */
+  images?: readonly string[];
 };
 
 /** `model` is the one that answered, which a fallback may have made a different one. */
@@ -119,12 +127,12 @@ type AttemptCounts = {
 // What each attempt was billed. `usage.iterations` is the per-attempt source of truth when it is present: a
 // declined hop is a `message` entry and the fallback that served is a `fallback_message` entry with its own model,
 // while the top-level `usage` covers only the attempt that produced the returned message.
-function attemptsOf(message: Anthropic.Beta.BetaMessage): AttemptCounts[] {
+function attemptsOf(message: Anthropic.Beta.BetaMessage, requested: string): AttemptCounts[] {
   const attempts = (message.usage.iterations ?? []).flatMap((iteration) =>
     iteration.type === "message" || iteration.type === "fallback_message"
       ? [
           {
-            model: iteration.model ?? GENERATION_MODEL,
+            model: iteration.model ?? requested,
             inputTokens: iteration.input_tokens,
             outputTokens: iteration.output_tokens,
             cacheReadInputTokens: iteration.cache_read_input_tokens,
@@ -144,6 +152,22 @@ function attemptsOf(message: Anthropic.Beta.BetaMessage): AttemptCounts[] {
           cacheCreationInputTokens: message.usage.cache_creation_input_tokens ?? 0,
         },
       ];
+}
+
+// The user message: the text alone, or the images and then the text.
+function contentOf(
+  request: GenerationRequest<unknown>,
+): Anthropic.Beta.Messages.BetaMessageContentParam {
+  if (request.images === undefined || request.images.length === 0) {
+    return request.userContent;
+  }
+  return [
+    ...request.images.map((data) => ({
+      type: "image" as const,
+      source: { type: "base64" as const, media_type: "image/jpeg" as const, data },
+    })),
+    { type: "text" as const, text: request.userContent },
+  ];
 }
 
 const isTimeout = (caught: unknown): boolean =>
@@ -168,42 +192,45 @@ export function createGenerationServices(dependencies: GenerationDependencies): 
         logLevel: "off",
       });
       const timeoutMilliseconds = request.timeoutMilliseconds ?? GENERATION_TIMEOUT_MILLISECONDS;
+      const model = request.model ?? GENERATION_MODEL;
       const startedAt = performance.now();
       let message: Anthropic.Beta.BetaMessage | null = null;
       let failure: unknown = null;
       try {
         message = await client.beta.messages.create(
           {
-            model: GENERATION_MODEL,
+            model,
             max_tokens: GENERATION_MAX_TOKENS,
-            betas: [FALLBACK_BETA],
-            fallbacks: "default",
+            // Haiku 5.5 takes neither the beta header nor `fallbacks`.
+            ...(photoModelTakesFallbacks(model)
+              ? { betas: [FALLBACK_BETA], fallbacks: "default" as const }
+              : {}),
             output_config: {
-              effort: "low",
+              effort: request.effort ?? "low",
               format: { type: "json_schema", schema: toStrictJsonSchema(request.format) },
             },
             system: request.system,
-            messages: [{ role: "user", content: request.userContent }],
+            messages: [{ role: "user", content: contentOf(request) }],
           },
           { timeout: timeoutMilliseconds, signal: AbortSignal.timeout(timeoutMilliseconds) },
         );
       } catch (caught) {
         failure = caught;
       }
-      const answeredBy = message?.model ?? GENERATION_MODEL;
+      const answeredBy = message?.model ?? model;
       const latencyMilliseconds = Math.round(performance.now() - startedAt);
       const attempts: AttemptCounts[] =
         message === null
           ? [
               {
-                model: GENERATION_MODEL,
+                model,
                 inputTokens: 0,
                 outputTokens: 0,
                 cacheReadInputTokens: 0,
                 cacheCreationInputTokens: 0,
               },
             ]
-          : attemptsOf(message);
+          : attemptsOf(message, model);
       // One row for each attempt that was billed, so a declined Opus hop is counted at Opus rates beside the
       // fallback that served. The last row holds the call's stop reason, and a hop before it was declined.
       for (const [index, attempt] of attempts.entries()) {

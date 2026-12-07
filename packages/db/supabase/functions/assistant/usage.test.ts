@@ -173,6 +173,17 @@ Deno.test(
   },
 );
 
+Deno.test("recordUsage writes route photo_read and transport none for a photo call", async () => {
+  const { client, operations } = fakeSupabase();
+
+  await recordUsage(client, { ...call, route: "photo_read" });
+
+  const values = operations[0]?.values;
+  const row = Array.isArray(values) ? {} : values;
+  assertEquals(row?.["route"], "photo_read");
+  assertEquals(row?.["transport"], "none");
+});
+
 // Opus 5.5 is $4 in, $20 out and $0.20 for cache reads per million tokens, and a cache write at 1.25x the
 // input rate, as the Haiku rates above treat it ($5), with no second rate card for a long prompt.
 Deno.test("costUsdMicros prices each token kind from the Opus 5.5 rates", () => {

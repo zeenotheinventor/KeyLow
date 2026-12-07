@@ -569,9 +569,15 @@ export {
   useAssistantConsent,
   useAssistantStatus,
   useAssistantTurn,
+  usePhotoLogAvailable,
+  usePhotoRead,
   useSetAssistantConsent,
 } from "./hooks";
+export { PHOTO_FEATURES_STALE_MS } from "./hooks";
+export type { PhotoReadOptions } from "./hooks";
 export { getAssistantConsent, getAssistantStatus, setAssistantConsent } from "./repos";
+export { getPhotoFeatures, readPhoto } from "./repos";
+export type { PhotoReadOutcome } from "./repos";
 export type { AssistantConsent, AssistantStatus } from "./repos";
 export {
   useAssistantChanges,

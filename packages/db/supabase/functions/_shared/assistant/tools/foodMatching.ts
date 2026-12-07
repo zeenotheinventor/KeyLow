@@ -37,7 +37,7 @@ export async function inBatches<Item, Result>(
 // The foods to offer for each food word: the hits of every search word of it, joined and cut in core. A word of
 // fewer than two characters has none. At most `SEARCHES_AT_ONCE` searches run together, across all the words.
 export async function candidatesOfWords(
-  ctx: ToolContext,
+  ctx: Pick<ToolContext, "caller">,
   foodWords: readonly (string | null)[],
 ): Promise<FoodHit[][]> {
   const cut = foodWords.map((word) => (word?.trim() ?? "").slice(0, SEARCH_TEXT_MAX_CHARACTERS));
@@ -67,7 +67,7 @@ export type FoodAndPortions = {
 
 // A food and its portions, or null when it is gone or deleted. Each id is read once, however many lines use it.
 export async function readFoodAndPortions(
-  ctx: ToolContext,
+  ctx: Pick<ToolContext, "caller">,
   foodId: string,
   cache: Map<string, Promise<FoodAndPortions | null>>,
 ): Promise<FoodAndPortions | null> {
