@@ -2,7 +2,8 @@ import { assertEquals, assertFalse, assertObjectMatch, assertStringIncludes } fr
 import * as Sentry from "@sentry/deno";
 import type { ErrorEvent } from "@sentry/deno";
 
-import { createReporter, scrubEvent, toSafeError } from "./report.ts";
+import { createReporter, labelled, scrubEvent, toSafeError } from "./report.ts";
+import type { ReportError } from "./report.ts";
 import { handle } from "./http.ts";
 
 const dsn = "https://publickey@o1.ingest.de.sentry.io/1";
@@ -326,4 +327,16 @@ Deno.test("toSafeError keeps the type and the frames and nothing else", () => {
     frames.every((line) => line.trimStart().startsWith("at ")),
     true,
   );
+});
+
+Deno.test("a labelled report files under its own label whatever label the caller passes", () => {
+  const reported: [string, string, unknown][] = [];
+  const record: ReportError = (functionName, code, caught) => {
+    reported.push([functionName, code, caught]);
+  };
+  const failure = new Error();
+
+  labelled(record, "photo")("mcp", "internal_error", failure);
+
+  assertEquals(reported, [["photo", "internal_error", failure]]);
 });

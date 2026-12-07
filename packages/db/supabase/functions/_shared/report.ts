@@ -132,6 +132,11 @@ export function createReporter(dependencies: ReporterDependencies): ReportError 
   };
 }
 
+/** `report` filing under `functionName`, whatever label the code that calls it passes. */
+export function labelled(report: ReportError, functionName: string): ReportError {
+  return (_inherited, code, caught) => report(functionName, code, caught);
+}
+
 export const reportError: ReportError = createReporter({
   readDsn: () => Deno.env.get("SENTRY_DSN"),
   loadSdk: () => import("@sentry/deno"),

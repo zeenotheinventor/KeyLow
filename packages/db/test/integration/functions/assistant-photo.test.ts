@@ -68,6 +68,38 @@ async function postPhoto(user: TestUser, image: string): Promise<PhotoAnswer> {
   return { status: response.status, body: JSON.parse(response.text) };
 }
 
+// The ways undici ends a request whose server answered and closed before the upload was done.
+function endedByEarlyClose(caught: unknown): boolean {
+  if (!(caught instanceof TypeError)) {
+    return false;
+  }
+  if (caught.message !== "terminated" && caught.message !== "fetch failed") {
+    return false;
+  }
+  const code = caught.cause instanceof Error && "code" in caught.cause ? caught.cause.code : null;
+  return code === "UND_ERR_SOCKET" || code === "ECONNRESET" || code === "EPIPE";
+}
+
+const hugePhotoAttempts = 3;
+
+/**
+ * The answer to a body over the request limit, or null when every attempt was closed early. The server refuses
+ * such a body from its length without reading it, so it can answer and close while the client is still
+ * uploading, and then the client sees a closed socket and no answer. Any other failure is thrown.
+ */
+async function postHugePhoto(user: TestUser): Promise<PhotoAnswer | null> {
+  for (let attempt = 0; attempt < hugePhotoAttempts; attempt += 1) {
+    try {
+      return await postPhoto(user, "A".repeat(2_100_000));
+    } catch (caught) {
+      if (!endedByEarlyClose(caught)) {
+        throw caught;
+      }
+    }
+  }
+  return null;
+}
+
 // One hit against a bucket whose limit is 1 is allowed only when the bucket was empty.
 async function bucketWasEmpty(user: TestUser): Promise<boolean> {
   const { data, error } = await adminClient()
@@ -158,20 +190,33 @@ describe("GET features", () => {
 });
 
 describe("a photo that is refused before it costs anything", () => {
-  it("is too_large for a huge body, not_a_photo for a PNG and too_large for a 2000 x 1500 JPEG, and uses no turn", async () => {
+  it("is not_a_photo for a PNG and too_large for a 2000 x 1500 JPEG, and uses no turn", async () => {
     const user = await newAssistantUser("assistant-photo");
     const marker = await scripted([answer("no_food", [])]);
 
-    const huge = await postPhoto(user, "A".repeat(2_100_000));
     const png = await postPhoto(user, bytesToBase64(PNG_HEADER));
     const wide = await postPhoto(user, photoHolding(marker, { width: 2000, height: 1500 }));
 
-    expect([huge, png, wide]).toEqual([
-      { status: 200, body: { kind: "too_large" } },
+    expect([png, wide]).toEqual([
       { status: 200, body: { kind: "not_a_photo" } },
       { status: 200, body: { kind: "too_large" } },
     ]);
     expect(await anthropicMock.requests(marker)).toEqual([]);
+    expect(await bucketWasEmpty(user)).toBe(true);
+  });
+
+  // The server does not read a body that says it is over the limit, so which side wins the race to close the
+  // connection is not ours to fix. The test holds whichever way it ends, and the server's side is checked either way.
+  it("is too_large for a huge body when the answer arrives, and writes no usage row and uses no turn either way", async () => {
+    const user = await newAssistantUser("assistant-photo");
+
+    const answered = await postHugePhoto(user);
+
+    if (answered !== null) {
+      expect(answered).toEqual({ status: 200, body: { kind: "too_large" } });
+    }
+    const photoRows = (await usageRowsOf(user)).filter((row) => row.route === "photo_read");
+    expect(photoRows).toEqual([]);
     expect(await bucketWasEmpty(user)).toBe(true);
   });
 

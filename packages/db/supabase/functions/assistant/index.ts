@@ -17,7 +17,7 @@ import { undoAction } from "../_shared/assistant/undo.ts";
 import { PHOTO_ROUTE_DEADLINE_MS } from "../_shared/core.ts";
 import { createCallerClient, createServiceClient } from "../_shared/clients.ts";
 import { handle } from "../_shared/http.ts";
-import { reportError } from "../_shared/report.ts";
+import { labelled, reportError } from "../_shared/report.ts";
 import { runInBackground } from "../_shared/runtime.ts";
 import { createAccessStore } from "./gates.ts";
 import { createAssistantHandler } from "./routes.ts";
@@ -75,8 +75,7 @@ Deno.serve(
           recordUsage(service, call);
         const foods = new Map<string, Promise<FoodAndPortions | null>>();
         // The two model calls report under their own label, not the `mcp` one they inherit from the kitchen.
-        const reportPhoto: typeof reportError = (_functionName, code, caught) =>
-          reportError("photo", code, caught);
+        const reportPhoto = labelled(reportError, "photo");
         const read = createPhotoReader({
           readEnv,
           generate: createGenerationServices({
