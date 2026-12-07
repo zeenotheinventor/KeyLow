@@ -63,6 +63,30 @@ describe("photo route", () => {
     resetPhotoRead();
   });
 
+  describe("in a build that is not a development build", () => {
+    beforeEach(() => {
+      Reflect.set(globalThis, "__DEV__", false);
+    });
+
+    afterEach(() => {
+      Reflect.set(globalThis, "__DEV__", true);
+    });
+
+    it("should send the person to Log food and show no photo screen", async () => {
+      await render(<PhotoRoute />, { wrapper: Providers });
+
+      expect(routerMock.redirect).toHaveBeenCalledWith("/foods");
+      expect(screen.queryByRole("button", { name: "Take photo" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    });
+
+    it("should never mount the camera", async () => {
+      await render(<PhotoRoute />, { wrapper: Providers });
+
+      expect(photoCamera.props).toBeUndefined();
+    });
+  });
+
   it("should go back to Log food on Back to search", async () => {
     const user = userEvent.setup();
     await render(<PhotoRoute />, { wrapper: Providers });
