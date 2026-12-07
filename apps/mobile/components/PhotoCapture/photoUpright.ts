@@ -1,6 +1,5 @@
 import {
   PHOTO_JPEG_QUALITY,
-  PHOTO_MAX_BASE64_CHARACTERS,
   base64ToBytes,
   planPhotoTurn,
   readJpeg,
@@ -28,12 +27,18 @@ type Disposable = { dispose: () => void };
  * Orientation tag in the camera's own bytes. Skia is handed a copy with the Exif removed, so it has no tag to apply
  * by itself, and core's turn is drawn exactly once. Nothing is written anywhere: the bytes live in memory only.
  */
-export async function makePhotoUpright(base64: string): Promise<string | undefined> {
+export async function makePhotoUpright(
+  base64: string,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   const bytes = base64ToBytes(base64);
-  const plan = bytes === null ? null : planPhotoTurn(bytes);
-  if (bytes === null || plan === null || plan.kind === "keep") {
-    const reading = bytes === null ? null : readJpeg(bytes);
-    if (reading?.ok === true) {
+  if (bytes === null) {
+    return base64;
+  }
+  const plan = planPhotoTurn(bytes);
+  if (plan.kind === "keep") {
+    const reading = readJpeg(bytes);
+    if (reading.ok) {
       sayWhatWasSent("as taken", reading.width, reading.height);
     }
     return base64;
@@ -41,6 +46,10 @@ export async function makePhotoUpright(base64: string): Promise<string | undefin
 
   // The reading board is already set. Waiting here lets it reach the screen before Skia holds the JavaScript thread.
   await new Promise((resolve) => setTimeout(resolve, PAINT_WAIT_MS));
+  // Cancelled during the wait: the caller ignores the answer, so Skia is not worth the thread.
+  if (signal?.aborted === true) {
+    return undefined;
+  }
   const upright = turnPhotoWithSkia(bytes, plan);
   if (upright !== undefined) {
     sayWhatWasSent("upright", plan.width, plan.height);
@@ -58,6 +67,8 @@ function sayWhatWasSent(how: "as taken" | "upright", width: number, height: numb
 
 /** Decodes the camera's JPEG without its Exif, draws core's turn onto a surface once and encodes a JPEG. Undefined on any failure. */
 export function turnPhotoWithSkia(bytes: Uint8Array, plan: Turn): string | undefined {
+  // Essential, not a precaution: the iOS Skia applies the Exif tag when it decodes, so the Exif is removed first and
+  // the turn is drawn once, by core's matrix.
   const withoutExif = stripJpegMetadata(bytes);
   if (withoutExif === null) {
     return undefined;
@@ -71,7 +82,8 @@ export function turnPhotoWithSkia(bytes: Uint8Array, plan: Turn): string | undef
       return undefined;
     }
     made.push(image);
-    // A decoder that had already turned the picture would be turned a second time. It cannot with no tag, and this is the proof.
+    // Catches a decoder that had turned the picture a quarter turn anyway (Orientation 5 to 8, where width and height
+    // swap). It cannot see a half turn or a mirror, which keep the size.
     if (image.width() !== plan.sourceWidth || image.height() !== plan.sourceHeight) {
       return undefined;
     }
@@ -87,16 +99,27 @@ export function turnPhotoWithSkia(bytes: Uint8Array, plan: Turn): string | undef
     made.push(snapshot);
     const encoded = encodeToBase64(snapshot);
 
-    return encoded === undefined || encoded.length > PHOTO_MAX_BASE64_CHARACTERS
-      ? undefined
-      : encoded;
+    // Size is not judged here: the api client answers too_large for a photo over the bound, with its own board.
+    return encoded;
   } catch {
     // No message and no error object: nothing of the photo may reach a log.
     return undefined;
   } finally {
     for (const thing of made.reverse()) {
-      thing.dispose();
+      disposeWithoutThrowing(thing);
     }
+  }
+}
+
+/**
+ * A dispose that throws must not replace the answer of the function, or stop the others being disposed. The turned
+ * photo is good whatever happened to an object that is no longer referenced, and nothing of the photo is kept by it.
+ */
+function disposeWithoutThrowing(thing: Disposable): void {
+  try {
+    thing.dispose();
+  } catch {
+    // Nothing to tell the person, and nothing to log.
   }
 }
 

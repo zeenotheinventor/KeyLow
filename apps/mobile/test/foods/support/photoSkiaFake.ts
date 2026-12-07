@@ -14,6 +14,8 @@ export const photoSkia = {
   decodedSizeOverride: undefined as { width: number; height: number } | undefined,
   surfaceCannotBeMade: false,
   encodeGivesNothing: false,
+  /** Every dispose is counted and then throws, as a native object that cannot be released might. */
+  disposeThrows: false,
   /** Set to make the call throw, by name. */
   throwsAt: undefined as
     "dataFromBytes" | "decode" | "makeSurface" | "drawImage" | "snapshot" | "encode" | undefined,
@@ -37,6 +39,7 @@ export function resetPhotoSkia(): void {
   photoSkia.decodedSizeOverride = undefined;
   photoSkia.surfaceCannotBeMade = false;
   photoSkia.encodeGivesNothing = false;
+  photoSkia.disposeThrows = false;
   photoSkia.throwsAt = undefined;
   photoSkia.encoded = turnedBase64;
   photoSkia.onDecode = undefined;
@@ -46,6 +49,12 @@ export function resetPhotoSkia(): void {
   photoSkia.concatenated = [];
   photoSkia.encodeCalls = [];
   photoSkia.disposed = { data: 0, image: 0, surface: 0, snapshot: 0 };
+}
+
+function failToDispose(): void {
+  if (photoSkia.disposeThrows) {
+    throw new Error("The fake Skia was told to fail a dispose");
+  }
 }
 
 function failAt(step: NonNullable<typeof photoSkia.throwsAt>): void {
@@ -76,6 +85,7 @@ const skiaFake = {
         bytes,
         dispose: () => {
           photoSkia.disposed.data += 1;
+          failToDispose();
         },
       };
     },
@@ -94,6 +104,7 @@ const skiaFake = {
         height: () => height,
         dispose: () => {
           photoSkia.disposed.image += 1;
+          failToDispose();
         },
       };
     },
@@ -126,11 +137,13 @@ const skiaFake = {
             },
             dispose: () => {
               photoSkia.disposed.snapshot += 1;
+              failToDispose();
             },
           };
         },
         dispose: () => {
           photoSkia.disposed.surface += 1;
+          failToDispose();
         },
       };
     },

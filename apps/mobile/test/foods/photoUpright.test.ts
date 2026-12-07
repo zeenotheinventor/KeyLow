@@ -77,6 +77,54 @@ describe("makePhotoUpright", () => {
 
       expect(photoSkia.disposed).toEqual({ data: 1, image: 1, surface: 1, snapshot: 1 });
     });
+
+    it("should hand back a turned photo longer than the server accepts, for the api client to judge", async () => {
+      const oversize = "A".repeat(PHOTO_MAX_BASE64_CHARACTERS + 4);
+      photoSkia.encoded = oversize;
+
+      expect(await makePhotoUpright(sidewaysPhoto)).toBe(oversize);
+    });
+  });
+
+  describe("a dispose that throws", () => {
+    it("should still send a good turned photo, and try to dispose of every object", async () => {
+      photoSkia.disposeThrows = true;
+
+      const upright = await makePhotoUpright(sidewaysPhoto);
+
+      expect(upright).toBe(turnedBase64);
+      expect(photoSkia.disposed).toEqual({ data: 1, image: 1, surface: 1, snapshot: 1 });
+    });
+
+    it("should not reject when the turn also failed", async () => {
+      photoSkia.disposeThrows = true;
+      photoSkia.decodeGivesNothing = true;
+
+      await expect(makePhotoUpright(sidewaysPhoto)).resolves.toBeUndefined();
+    });
+  });
+
+  describe("a photo cancelled while the board paints", () => {
+    it("should give nothing, and never call Skia, when the signal is already aborted", async () => {
+      const controller = new AbortController();
+      controller.abort();
+
+      const upright = await makePhotoUpright(sidewaysPhoto, controller.signal);
+
+      expect(upright).toBeUndefined();
+      expect(photoSkia.decodedBytes).toEqual([]);
+      expect(photoSkia.surfaceSizes).toEqual([]);
+    });
+
+    it("should give nothing when the signal is aborted during the wait", async () => {
+      const controller = new AbortController();
+
+      const pending = makePhotoUpright(sidewaysPhoto, controller.signal);
+      controller.abort();
+
+      expect(await pending).toBeUndefined();
+      expect(photoSkia.decodedBytes).toEqual([]);
+    });
   });
 
   describe("a photo that is passed through", () => {
@@ -139,13 +187,6 @@ describe("makePhotoUpright", () => {
         "the decoder reports a size other than the camera's",
         () => {
           photoSkia.decodedSizeOverride = { width: 30, height: 40 };
-        },
-        sidewaysPhoto,
-      ],
-      [
-        "the turned photo is longer than the server accepts",
-        () => {
-          photoSkia.encoded = "A".repeat(PHOTO_MAX_BASE64_CHARACTERS + 4);
         },
         sidewaysPhoto,
       ],

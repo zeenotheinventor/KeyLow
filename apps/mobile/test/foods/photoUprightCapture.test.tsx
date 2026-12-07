@@ -1,3 +1,4 @@
+import { PHOTO_MAX_BASE64_CHARACTERS } from "@keylow/core";
 import { PHOTO_RESULTS, PHOTO_SCREEN } from "@keylow/core/copy";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
@@ -204,5 +205,58 @@ describe("photo screen sends upright pixels", () => {
 
     expect(photoRead.read).not.toHaveBeenCalled();
     expect(takePhotoButton()).toBeOnTheScreen();
+  });
+
+  it("should not decode or encode when Cancel is pressed during the wait for the board to paint", async () => {
+    takeThisPhoto(sidewaysPhoto);
+    await renderPhotoScreen();
+
+    // No user event here, so nothing waits out the paint wait before Cancel.
+    await act(async () => {
+      await fireEvent.press(takePhotoButton());
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    expect(photoSkia.decodedBytes).toEqual([]);
+    expect(photoRead.read).not.toHaveBeenCalled();
+    expect(takePhotoButton()).toBeOnTheScreen();
+  });
+
+  it("should show the failed board, and a working shutter after Try again, when a dispose throws and the turn fails", async () => {
+    photoSkia.disposeThrows = true;
+    photoSkia.decodeGivesNothing = true;
+    takeThisPhoto(sidewaysPhoto);
+    const { user } = await renderPhotoScreen();
+
+    await user.press(takePhotoButton());
+
+    expect(await failedHeading()).toBeOnTheScreen();
+    expect(photoRead.read).not.toHaveBeenCalled();
+
+    photoSkia.disposeThrows = false;
+    photoSkia.decodeGivesNothing = false;
+    await user.press(screen.getByRole("button", { name: "Try again" }));
+    await act(() => {
+      photoCamera.props?.onCameraReady?.();
+    });
+    await user.press(takePhotoButton());
+    await noFoodHeading();
+
+    expect(photoRead.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("should hand a turned photo longer than the server accepts to read unchanged", async () => {
+    const oversize = "A".repeat(PHOTO_MAX_BASE64_CHARACTERS + 4);
+    photoSkia.encoded = oversize;
+    takeThisPhoto(sidewaysPhoto);
+    const { user } = await renderPhotoScreen();
+
+    await user.press(takePhotoButton());
+    await noFoodHeading();
+
+    expect(photoRead.read.mock.calls[0]?.[0]).toBe(oversize);
   });
 });
