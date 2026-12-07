@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted when the pull request that carries it merges. Written on 2026-10-26 under KEY-662, part of KEY-185 (the M8 brief). The tables, columns and functions it needs are in ADR 0003, Amendment 14. Every M8 migration waits for both documents. Amended on 2026-11-07 under KEY-883, part of KEY-881 (the brief for weight training): see Amendment 1, Amendment 2, Amendment 3, Amendment 4, Amendment 5 and Amendment 6 at the end. Two decisions in it were taken by the orchestrator while Zee was away, for his review, and are marked as such.
+Accepted when the pull request that carries it merges. Written on 2026-10-26 under KEY-662, part of KEY-185 (the M8 brief). The tables, columns and functions it needs are in ADR 0003, Amendment 14. Every M8 migration waits for both documents. Amended on 2026-11-07 under KEY-883, part of KEY-881 (the brief for weight training): see Amendment 1, Amendment 2, Amendment 3, Amendment 4, Amendment 5 and Amendment 6 at the end. Amended on 2026-12-07 under KEY-1163, part of KEY-1143 (the brief for photo logging): see Amendment 9, which brings photo logging into scope. Two decisions in it were taken by the orchestrator while Zee was away, for his review, and are marked as such.
 
 ## Context
 
@@ -10,7 +10,7 @@ M8 adds an assistant to Ki-Lo. A person types what they ate, asks about their ow
 
 Sources, in authority order: KEY-185 with its Amendment 1 (2026-10-23) and Amendment 2 (2026-10-25, sections A to H, which overrides Amendment 1 where they conflict), Zee's answers to Q1 to Q13 on KEY-662 (2026-10-25), ADR 0003 (Amendment 13 is the layout Amendment 14 copies), ADR 0004 (scrubbing), `AGENTS.md`, the M8 plan, and the API reference files the tickets cite. Where a lower source disagrees with a higher one, the higher one is followed.
 
-Out of scope for M8: photo logging, voice input, push notifications or proactive messages, a general chat app or any other external client as a user of Ki-Lo's tools, fine-tuning, coaching features for other people, billing, and web assistant screens (they belong to the MWEB milestone). The coaching tools and the Opus 5.5 route wait for M6 and are not part of this ADR's build. Weight training is in scope from Amendment 1, which also says what stays out.
+Out of scope for M8: voice input, push notifications or proactive messages, a general chat app or any other external client as a user of Ki-Lo's tools, fine-tuning, coaching features for other people, billing, and web assistant screens (they belong to the MWEB milestone). The coaching tools and the Opus 5.5 route wait for M6 and are not part of this ADR's build. Weight training is in scope from Amendment 1, which also says what stays out. Photo logging was on this list and is in scope from Amendment 9, which also says what stays out.
 
 ## Decision
 
@@ -604,3 +604,50 @@ Recorded on 2026-11-19 under KEY-1099. It follows Zee's request of 2026-11-19: "
 ### Implemented by
 
 - KEY-1099: the `MODEL` constant, `COMPACTION_MODEL`, the tests that name the models, the comments and this amendment.
+
+## Amendment 9 to this ADR: photo logging (2026-12-07)
+
+### Status
+
+Recorded on 2026-12-07 under KEY-1163, part of KEY-1143 (the brief for photo logging). It follows Zee's ruling on KEY-1143 of 2026-12-05 ("yea amend"), which brings photo logging into scope and states the route, the quota and that the photo is not kept. The data side is ADR 0003, Amendment 29, one value in one check. The ADR is accepted when the pull request that carries it merges. Zee's rulings are the scope, the entry point in Add food, camera only, the quota, the one-time first use notice (a screen, owned by the screen tickets) and that the photo is not kept. The brief's constraints put photo logging behind the assistant consent and the kill switch, with its own usage route. Everything else below was decided by the tech lead under "Left to the tech lead" on KEY-1143 and is for Zee's review, above all that a person's own recipes are not matched from a photo. It adds no table or column, and no app change. The screens follow the approved boards of KEY-1170, and the web twin is KEY-1173 in the MWEB milestone.
+
+### Context
+
+A person takes a photo of a meal, Ki-Lo names the foods it sees and estimates an amount for each, and the foods land on the existing plate, where the person corrects anything before logging. It is a faster way to start a log and is never presented as an exact reading. The rule of ADR 0006 and KEY-216 holds: the model proposes, core computes. Sources, in authority order: KEY-1143 with Zee's rulings of 2026-12-05, KEY-1163 and its numbered rules, this ADR as it stands, ADR 0003 Amendments 14, 22 and 28, and the code of the `assistant` function.
+
+### Decision
+
+- **Scope.** Photo logging leaves the out of scope list of this ADR. Reading a nutrition label or a menu, several photos of one meal, video, a reference object for scale, a photo library and storing photos with diary entries stay out, and so does attaching a photo inside the assistant chat.
+- **Where it lives.** Two routes on the existing `assistant` Edge Function, not a function of its own: `POST photo` and `GET features`. The function already holds the Anthropic key, the kill switch, the gates, the usage accounting and the deploy, so a second function would copy all five.
+- **The request.** `POST photo` takes `{ image }`, one JPEG as base64, and nothing else. There is no date, no time and no text from the person. The contract is the core schemas of KEY-1164 (`packages/core/src/photoLog/`).
+- **The order of checks.** Sign-in, then the kill switch (`ASSISTANT_DISABLED`, notice `switched_off`), then the photo switch (`ASSISTANT_PHOTO`, result `photo_off`), then the photo itself (`too_large`, `not_a_photo`), then consent (`consent_needed`), entitlement (`plus`), the daily turn (`day_limit`) and the monthly spend (`resting`). The last four are the existing `checkAccess`, which runs them in that order. A request stopped before the consent check uses no turn.
+- **Quota.** One photo is one turn of `consume_rate_limit('assistant:turns:<user id>', limit, 86400)`. A person on the `unlimited` plan has no daily cap for photos, as for chat. `checkAccess` consumes it before any model call and it is kept whatever the outcome: no food, unclear, refused, timed out and failed all use it, as a failed chat turn does. A request stopped at `resting` has used it too, because `checkAccess` reads the monthly spend after it consumes the turn. The monthly cap is the same `assistant_spend_this_month()` sum. The `status` route counts `assistant_turns` rows, which a photo does not write, so its preview can say a turn is left when photos used it. The photo route stays the authority. This is the same approximation the code already documents for `turnsStartedSince`.
+- **The model proposes, core computes.** One tool-less structured-output call with the image reads the photo, through `_shared/assistant/generate.ts`, generalised so that the module which makes the Opus calls of generation also makes this one. It answers only the kind of photo (`food`, `no_food` or `unclear`) and, for each food, plain words and an estimated weight in grams (grams even for a drink or a soup). No nutrient number ever comes from a model. Each food's words then go through the food choice of the recipe import. `candidatesOfWords` searches the catalogue under the caller's JWT, and the tool-less Haiku 5.5 pick call (`pickFoods` in `recipeParse.ts`) chooses a position in each list or none. There is no second matcher. A food with no candidates, no pick or a food that is gone is `not_found` and is never guessed. The matcher searches foods (CoFID, the USDA additions, Open Food Facts and the person's own foods) and does not search recipes, so a person's own recipe is not offered from a photo. KEY-1143 says a food is matched to the person's own foods and recipes, and this amendment narrows that to foods. Core turns the matched foods and amounts into plate items with the functions the portion picker already uses.
+- **The model is chosen by eval.** The model and the effort of the photo call are parameters: the function secrets `ASSISTANT_PHOTO_MODEL` and `ASSISTANT_PHOTO_EFFORT`, each read per request against an allow list (`claude-opus-5-5` and `claude-haiku-5-5`, `low` and `medium`), with a code default. The default is Opus 5.5 at effort `low` only until the eval run of KEY-1169 chooses, from weighed meal photos, by identification rate, portion error and cost per photo. That ticket records the choice and the measured figures as an addendum to this amendment. Server-side `fallbacks` are sent only to a model that takes them (Opus 5.5), never to Haiku 5.5.
+- **Usage.** Every model call of a photo, the image call and the pick call, writes one `assistant_usage` row with route `photo_read`, transport `none`, and the same id in `turn_id`. That id is a fresh uuid made for the photo. It is stored nowhere else and names no `assistant_turns` row, because the column has no foreign key (ADR 0003, Amendment 14). The cost of one photo is the sum of its rows. `assistant_usage_daily.turns` still counts `describe_or_ask` only and does not change. The route is added to the check by ADR 0003, Amendment 29.
+- **The photo is not kept.** It is never written to the database, to storage, to a log line, to an error report, to a Sentry event or to analytics. The metadata segments (APP1 to APP15 and COM, which hold EXIF and any location) are stripped in core before the image is sent. The words the model reads from a photo are health data under the rules of "Health data and logs". The photo reaches Anthropic as the processor the Privacy Policy already names, with the retention that policy states.
+- **The switch.** `ASSISTANT_PHOTO` is a function secret read per request, as `ASSISTANT_KITCHEN` is read per turn (Amendment 5). `1` or `true` (trimmed, any case) is on, and unset, empty or anything else is off. It is unset in every environment, so the feature merges dark. `GET features` answers `{ photo: boolean }`, true only when `ASSISTANT_PHOTO` is on and `ASSISTANT_DISABLED` is empty. The app shows the camera button only when `features` says true and the installed build carries the new camera purpose string (KEY-1172 adds `extra.photoCapture` to the Expo config with the string, and a development build shows the button regardless). Zee turns the feature on with `supabase secrets set ASSISTANT_PHOTO=1` on the production project and off with `supabase secrets unset ASSISTANT_PHOTO`. No deploy is needed either way. The kill switch still wins, and both move to a feature flag when Ki-Lo has flags.
+- **Limits.** The figures live in core as named constants with literal tests: at most 1,500,000 bytes of JPEG, a long edge of at most 1,600 px, the app aiming for a long edge of 1,280 px at quality 0.7, a request body of at most 2,100,000 bytes, at most 12 foods a photo and at most 2,000 g a food. The server allows 30 s for the image call, 10 s for the pick call and 45 s for the whole route after the checks. That is inside the 60 s bound the app puts on a request to an Edge Function (`FUNCTIONS_REQUEST_TIMEOUT_MS`, KEY-1153).
+- **Failures are typed.** The route answers JSON with one result kind: `foods`, `no_food`, `unclear`, `notice` (carrying the existing `AssistantNotice`), `photo_off`, `too_large`, `not_a_photo`, `refused`, `timed_out` or `failed`. A malformed body is the existing `invalid_request` edge error. Offline and camera permission belong to the app and never reach the server.
+- **Evals.** The photo eval runs on a laptop only, from photos kept outside the repository and read through an environment variable. It never runs in the `assistant-evals` workflow, because the repository is public and Zee decides whether a photo may ever be committed. No pull request test needs a real photo or a real model call.
+
+### Consequences
+
+- The kill switch, consent, the entitlement, the daily turns and the monthly cap all apply to a photo with no new gate, because the route calls the existing `checkAccess`.
+- A photo costs one turn and, through the cost of its two calls, a share of the monthly cap. The cost per photo is measured by the eval run and reported to Zee before the feature is switched on in production (KEY-1174).
+- The camera purpose string on iOS says the camera is for barcodes only. Changing it is a native config change that moves the Expo fingerprint, so it needs new store and APK builds (KEY-1172). That is why the switch exists and why the app also checks the build.
+- The Privacy Policy names the photo and the terms version moves on (KEY-1171). Every account is asked again, as Amendment 1 and the first release of this ADR did.
+- `UsageRoute` in `usage.ts` gains `photo_read` in the server ticket (KEY-1165), which also writes the rows.
+
+### Implemented by
+
+- KEY-1163: this amendment, ADR 0003 Amendment 29 and the migration that adds `photo_read` to the route check.
+- KEY-1164: the core contract, the schemas, the limits and the plate items.
+- KEY-1165: the `photo` and `features` routes, the switch, the photo call and the usage rows.
+- KEY-1166: the api-client.
+- KEY-1168: the photo eval harness.
+- KEY-1169: the model choice and its addendum to this amendment.
+- KEY-1171: the Privacy Policy and the terms version.
+- KEY-1172: the camera purpose string and the new builds.
+- KEY-1174: switching the feature on in production.
+- The screen tickets follow the approved boards of KEY-1170. The web twin is KEY-1173.

@@ -5,6 +5,11 @@ import * as apiClient from "../src";
 describe("the package index", () => {
   it.each([
     "MIN_SEARCH_LENGTH",
+    "usePhotoLogAvailable",
+    "usePhotoRead",
+    "getPhotoFeatures",
+    "readPhoto",
+    "PHOTO_FEATURES_STALE_MS",
     "useBuildRoutineFromGoal",
     "buildRoutineFromGoal",
     "checkUndoRoutineFromGoal",

@@ -317,6 +317,59 @@ describe("AuthGate", () => {
     });
   });
 
+  describe("the achievement sync and celebration mounted for the signed in account", () => {
+    beforeEach(() => {
+      Object.assign(AppState, { currentState: "active" });
+      mockSupabaseClient.auth.getSession.mockResolvedValue({
+        data: { session: fakeSession },
+        error: null,
+      });
+      routerMock.segments = ["(tabs)", "more"];
+    });
+
+    it("should not make React warn about two children with the same key", async () => {
+      const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+      let duplicateKeyWarnings: unknown[][] = [];
+      try {
+        await renderGate();
+        duplicateKeyWarnings = consoleError.mock.calls.filter((call) =>
+          call.some((part) => String(part).includes("two children with the same key")),
+        );
+      } finally {
+        consoleError.mockRestore();
+      }
+      expect(duplicateKeyWarnings).toEqual([]);
+    });
+
+    it("should close a celebration on screen when the account changes with no sign-out between", async () => {
+      await renderGate();
+      await act(() => {
+        recordCelebrations(
+          {
+            entries: [{ id: "month-strong", isNew: true }],
+            extras: null,
+            notification: null,
+            backfillSummary: null,
+          },
+          true,
+        );
+      });
+      expect(await screen.findByRole("heading", { name: "Month Strong" })).toBeOnTheScreen();
+
+      await act(() => {
+        emitAuthStateChange("SIGNED_IN", {
+          ...fakeSession,
+          user: { ...fakeSession.user, id: "another-user-id" },
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.queryByRole("heading", { name: "Month Strong" })).not.toBeOnTheScreen();
+      });
+    });
+  });
+
   describe("the reminders when nobody is signed in", () => {
     const scheduleOurs = () => {
       for (const identifier of ["keylow-reminder:train:1", "someone-else:1"]) {

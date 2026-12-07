@@ -1,11 +1,12 @@
-import type { PlateItem, PlateTime, PlateTotals } from "@keylow/core/plate";
+import type { PhotoReadItem } from "@keylow/core/photoLog";
+import type { PlateItem, PlateNotFound, PlateTime, PlateTotals } from "@keylow/core/plate";
 
 /** Builds the item a screen adds, given the key the plate has minted for its row. */
 export type PlateItemBuilder = (key: string) => PlateItem;
 
 export type PlateContextValue = {
   items: readonly PlateItem[];
-  /** How many rows are on the plate. */
+  /** How many food rows are on the plate. A food not found is never one of them. */
   count: number;
   totals: PlateTotals;
   /** Whether Log foods can be pressed: online, the profile's zone known, a row, every amount valid, and not logging. */
@@ -28,6 +29,19 @@ export type PlateContextValue = {
   isLogged: boolean;
   /** Goes up on every `add`, from any screen, so the search can clear its field when the person comes back from the picker. */
   addCount: number;
+  /** The foods a photo named that the catalogue does not have. They are shown on the plate, never counted and never logged. */
+  notFound: readonly PlateNotFound[];
+  /** Goes up on every `addFromPhoto`, so the search can open the plate when a photo has filled it. */
+  photoAddCount: number;
+  /**
+   * Puts what a photo found on the plate: the foods as estimates, after the rows already there, and the foods
+   * the catalogue did not have as not found rows. It is the only way a photo row is made. Pass the items of a
+   * `foods` result as they came.
+   */
+  addFromPhoto: (items: readonly PhotoReadItem[]) => void;
+  dismissNotFound: (key: string) => void;
+  /** Takes every not found row away, for a plate with no food that is closing: nothing would be left to reach them. */
+  dismissAllNotFound: () => void;
 };
 
 /** What `useLogPlate` holds the plate with while it logs. Screens do not use it. */

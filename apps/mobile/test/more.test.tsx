@@ -18,7 +18,12 @@ import {
   showGoldenProgram,
   showProgramWithoutSnapshot,
 } from "./support/programBackend";
-import { emailAccount, googleOnlyAccount, signInAs } from "./support/sessionUser";
+import {
+  emailAccount,
+  googleOnlyAccount,
+  signInAs,
+  signInAsWhileOffline,
+} from "./support/sessionUser";
 import { mockSupabaseClient, resetSupabaseMock } from "./support/supabaseMock";
 import { storedGoalRow } from "./support/trainingGoalsRead";
 import { installVirtualClock } from "./support/virtualClock";
@@ -61,10 +66,11 @@ jest.mock(
   () =>
     jest.requireActual<{ default: unknown }>("react-native-safe-area-context/jest/mock").default,
 );
-jest.mock("../lib/supabase", () => ({
-  supabase: jest.requireActual<{ mockSupabaseClient: unknown }>("./support/supabaseMock")
-    .mockSupabaseClient,
-}));
+jest.mock("../lib/supabase", () => {
+  const support =
+    jest.requireActual<typeof import("./support/supabaseMock")>("./support/supabaseMock");
+  return { supabase: support.mockSupabaseClient, readStoredUser: support.mockReadStoredUser };
+});
 
 // Shows the theme the screen has set, which the segments alone do not prove.
 function ThemeProbe() {
@@ -1023,6 +1029,13 @@ describe("the More screen", () => {
       await user.press(row);
 
       expect(routerMock.push).toHaveBeenCalledTimes(1);
+    });
+
+    it("should still be there when the session cannot be refreshed offline", async () => {
+      signInAsWhileOffline("sam.taylor@example.com", emailAccount);
+      await renderMore();
+
+      expect(await screen.findByRole("button", { name: "Change password" })).toBeOnTheScreen();
     });
 
     it("should be left out for an account that signed in with Google only", async () => {

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Photo of your food: the camera, the permission states, reading and every result</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/834923a4d42a884fa5a55d0a4b7941b9">
+<link rel="stylesheet" href="/_blob/0dc39d6d72b31c13257e3191d46afa1e">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" data-screen="PhotoScreen" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); background: var(--background); color: var(--text-primary)">
+
+<header data-kilo="SheetHeader stack" style="flex-shrink: 0; display: flex; align-items: center; gap: var(--space-2); padding: 56px var(--space-4) var(--space-2)">
+<button data-kilo="IconButton ghost" type="button" aria-label="Back to search" style="width: var(--touch-target); height: var(--control-height-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; border-radius: var(--radius-medium); color: var(--text-primary)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+<h1 class="t-bs" style="flex: 1; min-width: 0; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Photo of your food</h1>
+<button data-kilo="IconButton ghost" type="button" aria-label="Close" style="width: var(--touch-target); height: var(--control-height-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; border-radius: var(--radius-medium); color: var(--text-primary)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</header>
+
+<sc-if value="{{camera}}" hint-placeholder-val="{{ true }}">
+<div data-kilo="Camera view (CameraView, no barcode frame)" role="img" aria-label="{{cameraAria}}" style="flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--camera)">
+<svg data-kilo="Placeholder for the camera picture (drawn, not a photograph)" aria-hidden="true" viewBox="0 0 390 540" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+<rect width="390" height="540" style="fill: var(--tier-enamel-edge)"></rect>
+<g style="stroke: var(--tier-locked); stroke-width: 1; opacity: 0.55"><path d="M0 64h390"></path><path d="M0 196h390"></path><path d="M0 352h390"></path><path d="M0 486h390"></path></g>
+<rect x="282" y="318" width="132" height="176" rx="6" transform="rotate(7 348 406)" style="fill: var(--tier-locked)"></rect>
+<g transform="rotate(7 348 406)" style="fill: none; stroke: var(--tier-silver-mid); stroke-width: 5; stroke-linecap: round"><path d="M344 392v84"></path><path d="M332 340v30a12 12 0 0 0 24 0v-30"></path><path d="M344 340v28"></path></g>
+<circle cx="184" cy="284" r="158" style="fill: var(--camera); opacity: 0.4"></circle>
+<circle cx="178" cy="274" r="156" style="fill: var(--tier-silver-hi)"></circle>
+<circle cx="178" cy="274" r="120" style="fill: none; stroke: var(--tier-silver-mid); stroke-width: 1.5; opacity: 0.8"></circle>
+<path d="M92 306c-12-38 20-70 58-64 36 5 58 30 50 62-8 34-48 50-78 40-16-6-25-20-30-38z" style="fill: var(--tier-bronze-hi)"></path>
+<g style="fill: none; stroke: var(--tier-bronze-mid); stroke-width: 5; stroke-linecap: round; opacity: 0.85"><path d="M116 276l34 44"></path><path d="M138 262l38 48"></path><path d="M162 256l30 38"></path></g>
+<g style="fill: color-mix(in srgb, var(--tier-gold-hi) 60%, var(--tier-silver-mid))"><ellipse cx="214" cy="206" rx="52" ry="38"></ellipse><ellipse cx="244" cy="232" rx="40" ry="30"></ellipse><ellipse cx="186" cy="196" rx="34" ry="26"></ellipse></g>
+<g style="fill: none; stroke: var(--tier-silver-hi); stroke-width: 3; stroke-linecap: round; opacity: 0.9"><path d="M190 190l8 4"></path><path d="M214 182l7 5"></path><path d="M236 204l8 3"></path><path d="M204 212l8 3"></path><path d="M228 228l7 4"></path><path d="M252 238l7 3"></path><path d="M182 208l7 4"></path><path d="M246 216l6 4"></path></g>
+<g style="fill: color-mix(in srgb, var(--tier-plat-a) 50%, var(--tier-enamel))"><circle cx="232" cy="318" r="22"></circle><circle cx="258" cy="302" r="20"></circle><circle cx="262" cy="332" r="21"></circle><circle cx="238" cy="346" r="18"></circle></g>
+<g style="fill: color-mix(in srgb, var(--tier-plat-a) 72%, var(--tier-enamel))"><circle cx="228" cy="312" r="9"></circle><circle cx="256" cy="298" r="8"></circle><circle cx="264" cy="328" r="9"></circle><circle cx="240" cy="342" r="7"></circle></g>
+<path d="M106 196c8-18 34-24 48-12 10 9 4 24-12 28-16 5-40 0-36-16z" style="fill: color-mix(in srgb, var(--tier-plat-a) 62%, var(--tier-bronze-lo))"></path>
+</svg>
+<sc-if value="{{reading}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; background: var(--viewfinder-dim)"></div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{capture}}" hint-placeholder-val="{{ true }}">
+<div style="flex-shrink: 0; box-sizing: border-box; min-height: 196px; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-4) 42px; background: var(--surface-sheet); border-top: 1px solid var(--border)">
+<p class="t-body" style="margin: 0; text-align: center">Hold the phone above your plate, with all the food in view</p>
+<button data-kilo="ShutterButton (new)" type="button" aria-label="Take photo" style="width: 72px; height: 72px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border: 3px solid var(--accent); border-radius: 50%; background: transparent"><span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: var(--accent)"></span></button>
+</div>
+</sc-if>
+
+<sc-if value="{{reading}}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; box-sizing: border-box; min-height: 196px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) 42px; background: var(--surface-sheet); border-top: 1px solid var(--border)">
+<div data-kilo="LookupProgress (spinner and status line)" role="status" aria-live="polite" style="display: flex; flex-direction: column; align-items: center; gap: var(--space-1)">
+<span style="display: flex; align-items: center; gap: var(--space-2)"><span aria-hidden="true" style="display: flex; color: var(--accent-ink)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg></span><span class="t-bs">Reading your photo</span></span>
+<span class="t-body c-sec" style="text-align: center">This can take up to a minute.</span>
+</div>
+<button data-kilo="Button secondary lg" type="button" class="kl-btn kl-secondary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">Cancel</button>
+</div>
+</sc-if>
+
+<sc-if value="{{message.show}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="{{message.kit}}" style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-8) 96px; text-align: center">
+<span aria-hidden="true" style="width: 56px; height: 56px; margin-bottom: var(--space-2); display: flex; align-items: center; justify-content: center; border-radius: var(--radius-medium); background: {{message.tileBg}}; color: {{message.iconColor}}">
+<sc-if value="{{icCamera}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg></sc-if>
+<sc-if value="{{icCameraOff}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.564 14.558a3 3 0 1 1-4.122-4.121"></path><path d="m2 2 20 20"></path><path d="M20 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 .819-.175"></path><path d="M9.695 4.024A2 2 0 0 1 10.004 4h3.993a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v7.344"></path></svg></sc-if>
+<sc-if value="{{icSearchX}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m13.5 8.5-5 5"></path><path d="m8.5 8.5 5 5"></path><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></sc-if>
+<sc-if value="{{icCircleAlert}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg></sc-if>
+<sc-if value="{{icTriangleAlert}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+<sc-if value="{{icWifiOff}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path><path d="M5 12.859a10 10 0 0 1 5.17-2.69"></path><path d="M19 12.859a10 10 0 0 0-2.007-1.523"></path><path d="M2 8.82a15 15 0 0 1 4.177-2.643"></path><path d="M22 8.82a15 15 0 0 0-11.288-3.764"></path><path d="m2 2 20 20"></path></svg></sc-if>
+<sc-if value="{{icClock}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></sc-if>
+<sc-if value="{{icMoon}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></sc-if>
+<sc-if value="{{icPowerOff}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64A9 9 0 0 1 20.77 15"></path><path d="M6.16 6.16a9 9 0 1 0 12.68 12.68"></path><path d="M12 2v4"></path><path d="m2 2 20 20"></path></svg></sc-if>
+</span>
+<div role="{{message.role}}" style="display: flex; flex-direction: column; align-items: center; gap: var(--space-2)">
+<h2 class="t-h2" style="margin: 0">{{message.title}}</h2>
+<sc-for list="{{message.paras}}" as="p" hint-placeholder-count="1">
+<p class="t-body c-sec" style="margin: 0">{{p.t}}</p>
+</sc-for>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4)">
+<button data-kilo="Button primary lg" type="button" class="kl-btn kl-primary" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">{{message.main}}</button>
+<sc-if value="{{message.hasQuiet}}" hint-placeholder-val="{{ true }}"><button data-kilo="Button ghost lg" type="button" class="kl-btn kl-ghost" style="width: 100%; height: var(--control-height-lg); padding: 0 var(--space-5)">{{message.quiet}}</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{consent}}" hint-placeholder-val="{{ false }}">
+<div data-kilo="ScrollView" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) var(--space-4) 34px">
+<p class="t-body c-sec" style="flex-shrink: 0; margin: 0; padding: 0 var(--space-1)">Photos are read by the assistant, which is not turned on for your account.</p>
+<section data-kilo="AssistantNotice accent: consent card (the assistant's own words)" style="flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-large)">
+<div role="status" style="display: flex; flex-direction: column; gap: var(--space-3)">
+<div style="display: flex; align-items: center; gap: var(--space-3)"><span aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-small); background: var(--accent-muted); color: var(--accent-ink)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><span class="t-bs" style="flex: 1; min-width: 0">Turn on the assistant</span></div>
+<p class="t-body c-sec" style="margin: 0">The assistant answers questions about your diary, weight, targets and training. It logs, copies and changes entries for you, builds and changes your routines, and changes your training goals, custom exercises and past workouts. Every change shows as a card with Undo.</p>
+<p class="t-body c-sec" style="margin: 0">To do this, your messages and the Ki-Lo data the assistant reads are sent to Anthropic, the company that runs its AI model, as Ki-Lo's processor. Anthropic keeps them for up to 30 days. Ki-Lo keeps your conversations until you delete them.</p>
+</div>
+<button data-kilo="AssistantNotice link" type="button" style="align-self: flex-start; min-height: var(--touch-target); margin: -10px calc(-1 * var(--space-2)); padding: 0 var(--space-2); display: flex; align-items: center; background: transparent; border: 0; font-family: var(--font-sans)"><span class="t-bs c-ink" style="text-decoration: underline">Privacy policy</span></button>
+<p class="t-cap c-mut" style="margin: 0">The assistant's answers are not medical advice. Speak to a doctor before you make big changes to your diet, your weight or your training. You can turn the assistant off in More, Assistant.</p>
+<div style="display: flex; flex-direction: column; gap: var(--space-2)">
+<button data-kilo="Button primary md" type="button" class="kl-btn kl-primary" style="width: 100%">Turn on</button>
+<button data-kilo="Button ghost md" type="button" class="kl-btn kl-ghost" style="width: 100%">Not now</button>
+</div>
+</section>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screenState":{"editor":"enum","options":["capture","permission-ask","permission-denied","reading","no-food","unclear","failed","too-large","offline","day-limit","resting","consent-needed","switched-off"],"default":"capture"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Photo logging (KEY-1143, design brief KEY-1170). One screen pushed over Log food, as the barcode scanner is: the stack
+    // header (Back to search, the title, Close), then the camera, or what stands in its place. Every state that is not the camera
+    // or the reading state is one pattern: a tile, a title, one or two plain lines, a main action and a quiet second action.
+    // Colours, type, spacing and radius come from the Ki-Lo token stylesheet. data-theme picks dark or light.
+    const theme = this.props.theme === 'light' ? 'light' : 'dark';
+    const st = this.props.screenState ?? 'capture';
+    const neutral = { tileBg: 'var(--surface-raised)', iconColor: 'var(--text-muted)' };
+    const danger = { tileBg: 'var(--danger-muted)', iconColor: 'var(--danger)' };
+    const TRY = 'Try again';
+    const SEARCH = 'Search instead';
+    // The first line of the three assistant notices is new. The title and the rest are the assistant's own words
+    // (describeAssistantNotice in packages/core/src/copy/assistantNotices.ts), with a sample time and date.
+    const M = {
+      'permission-ask': { kit: 'CameraPermissionPrompt (ask)', icon: 'Camera', role: 'status', title: 'Camera access', paras: ['Ki-Lo uses the camera to take a photo of your food, so it can name the foods and put them on your plate.'], main: 'Allow camera' },
+      'permission-denied': { kit: 'CameraPermissionPrompt (denied, extended: quiet second action)', icon: 'CameraOff', role: 'status', title: 'Camera access is off', paras: ['Ki-Lo cannot take a photo without the camera. Open the settings, allow camera access for Ki-Lo, then come back to take your photo.'], main: 'Open settings', quiet: SEARCH },
+      'no-food': { kit: 'PhotoResult (new): no food', icon: 'SearchX', role: 'status', title: 'No food found in the photo', paras: ['Take another photo with the food in view, or search for what you ate.'], main: TRY, quiet: SEARCH },
+      'unclear': { kit: 'PhotoResult (new): unclear', icon: 'CircleAlert', role: 'status', title: 'The photo was not clear enough', paras: ['It may be blurred or too dark. Take another one in good light, with the food in focus.'], main: TRY, quiet: SEARCH },
+      'failed': { kit: 'PhotoResult (new): failed, refused, timed out, not a photo', icon: 'TriangleAlert', tone: danger, role: 'alert', title: 'The photo could not be read', paras: ['Nothing was added to your plate. Take the photo again, or search for the food.'], main: TRY, quiet: SEARCH },
+      'too-large': { kit: 'PhotoResult (new): too large', icon: 'CircleAlert', role: 'status', title: 'The photo is too large to send', paras: ['Nothing was sent. Take the photo again.'], main: TRY, quiet: SEARCH },
+      'offline': { kit: 'PhotoResult (new): offline', icon: 'WifiOff', role: 'status', title: "You're offline", paras: ['Reading a photo needs a connection. Nothing was sent.', 'You can still search and fill your plate.'], main: TRY, quiet: SEARCH },
+      'day-limit': { kit: 'PhotoResult (new): day limit, the assistant’s words', icon: 'Clock', role: 'status', title: "You have used today's turns", paras: ["Each photo uses one of the assistant's turns.", 'The assistant is back at midnight. Logging, search and quick add work as normal.'], main: SEARCH },
+      'resting': { kit: 'PhotoResult (new): monthly cap, the assistant’s words', icon: 'Moon', role: 'status', title: 'The assistant is resting until 1 January', paras: ['Photos are read by the assistant.', "It has reached this month's limit. Your conversations are kept. Everything else in Ki-Lo works as normal."], main: SEARCH },
+      'switched-off': { kit: 'PhotoResult (new): switched off, the assistant’s words', icon: 'PowerOff', role: 'status', title: 'The assistant is switched off for now', paras: ['Photos are read by the assistant.', 'Try again later. Everything else in Ki-Lo works as normal.'], main: SEARCH }
+    };
+    const m = M[st];
+    const tone = (m && m.tone) || neutral;
+    const ic = (name) => !!m && m.icon === name;
+    const camera = st === 'capture' || st === 'reading';
+    return {
+      theme,
+      camera,
+      capture: st === 'capture',
+      reading: st === 'reading',
+      cameraAria: st === 'reading' ? 'Your photo' : 'Camera view',
+      consent: st === 'consent-needed',
+      message: {
+        show: !!m,
+        kit: m ? m.kit : '',
+        role: m ? m.role : 'status',
+        title: m ? m.title : '',
+        paras: m ? m.paras.map((t) => ({ t })) : [],
+        main: m ? m.main : '',
+        hasQuiet: !!(m && m.quiet),
+        quiet: m && m.quiet ? m.quiet : '',
+        tileBg: tone.tileBg,
+        iconColor: tone.iconColor
+      },
+      icCamera: ic('Camera'),
+      icCameraOff: ic('CameraOff'),
+      icSearchX: ic('SearchX'),
+      icCircleAlert: ic('CircleAlert'),
+      icTriangleAlert: ic('TriangleAlert'),
+      icWifiOff: ic('WifiOff'),
+      icClock: ic('Clock'),
+      icMoon: ic('Moon'),
+      icPowerOff: ic('PowerOff')
+    };
+  }
+}
+</script>
+</body>
+</html>

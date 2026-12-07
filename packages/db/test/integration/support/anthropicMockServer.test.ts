@@ -133,10 +133,34 @@ describe("POST /anthropic/v1/messages", () => {
     expect((await postMessages(own)).text).toContain("Noted.");
   });
 
-  it("refuses a request that is not a stream, as the function never sends one", async () => {
-    const response = await postMessages(marker(), { stream: false });
+  it("answers a request that is not a stream with one JSON message, naming the model it asked for", async () => {
+    const own = marker();
+    await client.script(own, [
+      { blocks: [{ type: "text", text: '{"ok":true}' }], stopReason: "end_turn" },
+    ]);
 
-    expect(response.status).toBe(400);
+    const response = await postMessages(own, { stream: false });
+
+    expect(response.status).toBe(200);
+    expect(response.contentType).toContain("application/json");
+    expect(JSON.parse(response.text)).toMatchObject({
+      type: "message",
+      model: "claude-haiku-5-5",
+      content: [{ type: "text", text: '{"ok":true}' }],
+      stop_reason: "end_turn",
+    });
+  });
+
+  it("holds a reply back for its delay", async () => {
+    const own = marker();
+    await client.script(own, [
+      { blocks: [{ type: "text", text: "Late." }], stopReason: "end_turn", delayMilliseconds: 150 },
+    ]);
+    const startedAt = performance.now();
+
+    await postMessages(own, { stream: false });
+
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(140);
   });
 
   it("takes the API key as a bearer token too, which is how the SDK sends it", async () => {

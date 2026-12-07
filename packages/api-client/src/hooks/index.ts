@@ -310,6 +310,9 @@ export type {
 } from "./useSuggestionCard";
 export { useAssistantConsent } from "./useAssistantConsent";
 export { useAssistantStatus } from "./useAssistantStatus";
+export { PHOTO_FEATURES_STALE_MS, usePhotoLogAvailable } from "./usePhotoLogAvailable";
+export { usePhotoRead } from "./usePhotoRead";
+export type { PhotoReadOptions } from "./usePhotoRead";
 export { useAssistantTurn } from "./useAssistantTurn";
 export { useAssistantChat } from "./useAssistantChat";
 export type { UseAssistantChatInput } from "./useAssistantChat";

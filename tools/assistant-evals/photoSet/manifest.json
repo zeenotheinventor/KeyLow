@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "photos": [
+    {
+      "file": "photos/001.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cauliflower",
+          "aliases": ["roasted cauliflower"],
+          "grams": 77,
+          "visible": true
+        },
+        {
+          "name": "steak",
+          "aliases": ["beef", "beef steak", "roast beef", "sliced steak"],
+          "grams": 118,
+          "visible": true
+        },
+        {
+          "name": "chicken",
+          "aliases": ["chicken breast", "grilled chicken", "roast chicken", "diced chicken"],
+          "grams": 63,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1557862783, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/002.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "yam",
+          "aliases": ["sweet potato", "roasted sweet potato"],
+          "grams": 110,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558031133, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/003.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "almonds",
+          "aliases": ["almond", "whole almonds"],
+          "grams": 50,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558113477, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/004.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "grapes",
+          "aliases": ["red grapes", "grape"],
+          "grams": 77,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558458496, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/005.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cherry tomatoes",
+          "aliases": ["tomatoes", "tomato", "grape tomatoes", "baby tomatoes"],
+          "grams": 116,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558463362, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/006.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "apple",
+          "aliases": ["apples"],
+          "grams": 154,
+          "visible": true
+        },
+        {
+          "name": "corn on the cob",
+          "aliases": ["corn", "sweetcorn", "corn cob"],
+          "grams": 112,
+          "visible": true
+        },
+        {
+          "name": "cherry tomatoes",
+          "aliases": ["tomatoes", "tomato", "grape tomatoes", "baby tomatoes"],
+          "grams": 89,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558631932, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/007.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cherry tomatoes",
+          "aliases": ["tomatoes", "tomato", "grape tomatoes", "baby tomatoes"],
+          "grams": 23,
+          "visible": true
+        },
+        {
+          "name": "apple",
+          "aliases": ["apples"],
+          "grams": 116,
+          "visible": true
+        },
+        {
+          "name": "cantaloupe",
+          "aliases": ["melon", "cantaloupe melon"],
+          "grams": 95,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558640705, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/008.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "carrot",
+          "aliases": ["carrots", "roasted carrots", "cooked carrots"],
+          "grams": 93,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558723671, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/009.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "brussels sprouts",
+          "aliases": ["sprouts", "brussel sprouts", "roasted brussels sprouts"],
+          "grams": 94,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1558725353, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/010.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "bacon",
+          "aliases": ["streaky bacon", "bacon rashers"],
+          "grams": 23,
+          "visible": true
+        },
+        {
+          "name": "carrot",
+          "aliases": ["carrots", "roasted carrots", "cooked carrots"],
+          "grams": 64,
+          "visible": true
+        },
+        {
+          "name": "eggs",
+          "aliases": ["scrambled eggs", "scrambled egg", "egg"],
+          "grams": 181,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559149719, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/011.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "sweet potato",
+          "aliases": ["roasted sweet potato", "yam", "sweet potatoes"],
+          "grams": 96,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559319971, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/012.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "eggs",
+          "aliases": ["scrambled eggs", "scrambled egg", "egg"],
+          "grams": 122,
+          "visible": true
+        },
+        {
+          "name": "berries",
+          "aliases": [
+            "mixed berries",
+            "blackberries",
+            "strawberries",
+            "blueberries",
+            "raspberries"
+          ],
+          "grams": 66,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559751744, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/013.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "strawberries",
+          "aliases": ["strawberry"],
+          "grams": 77,
+          "visible": true
+        },
+        {
+          "name": "pears",
+          "aliases": ["pear"],
+          "grams": 200,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559844063, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/014.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "strawberries",
+          "aliases": ["strawberry"],
+          "grams": 77,
+          "visible": true
+        },
+        {
+          "name": "pears",
+          "aliases": ["pear"],
+          "grams": 200,
+          "visible": true
+        },
+        {
+          "name": "mandarin oranges",
+          "aliases": ["mandarin", "clementine", "satsuma", "tangerine", "orange"],
+          "grams": 54,
+          "visible": true
+        },
+        {
+          "name": "almonds",
+          "aliases": ["almond", "whole almonds"],
+          "grams": 25,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559844113, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/015.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "potatoes",
+          "aliases": ["roast potatoes", "roasted potatoes", "potato", "fried potatoes"],
+          "grams": 86,
+          "visible": true
+        },
+        {
+          "name": "grapes",
+          "aliases": ["red grapes", "grape"],
+          "grams": 81,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559844657, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/016.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "potatoes",
+          "aliases": ["roast potatoes", "roasted potatoes", "potato", "fried potatoes"],
+          "grams": 86,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559845290, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/017.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "grapes",
+          "aliases": ["red grapes", "grape"],
+          "grams": 78,
+          "visible": true
+        },
+        {
+          "name": "pears",
+          "aliases": ["pear"],
+          "grams": 201,
+          "visible": true
+        },
+        {
+          "name": "mandarin oranges",
+          "aliases": ["mandarin", "clementine", "satsuma", "tangerine", "orange"],
+          "grams": 53,
+          "visible": true
+        },
+        {
+          "name": "almonds",
+          "aliases": ["almond", "whole almonds"],
+          "grams": 61,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1559849537, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/018.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "sausage",
+          "aliases": ["sausages", "pork sausage", "chicken sausage", "breakfast sausage"],
+          "grams": 49,
+          "visible": true
+        },
+        {
+          "name": "scrambled eggs",
+          "aliases": ["scrambled egg", "eggs", "egg"],
+          "grams": 131,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1560360055, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/019.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "yogurt",
+          "aliases": ["yoghurt", "plain yoghurt", "greek yoghurt", "natural yoghurt"],
+          "grams": 149,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1560442450, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/020.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "pizza",
+          "aliases": ["cheese pizza", "pizza slice", "flatbread"],
+          "grams": 37,
+          "visible": true
+        },
+        {
+          "name": "broccoli",
+          "aliases": ["roasted broccoli", "steamed broccoli"],
+          "grams": 36,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1560799277, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/021.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cream cheese",
+          "aliases": ["soft cheese"],
+          "grams": 14,
+          "visible": true
+        },
+        {
+          "name": "bagels",
+          "aliases": ["bagel", "toasted bagel"],
+          "grams": 57,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1560961012, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/022.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "chickpeas",
+          "aliases": ["chickpea salad", "garbanzo beans", "chick peas"],
+          "grams": 139,
+          "visible": true
+        },
+        {
+          "name": "corn on the cob",
+          "aliases": ["corn", "sweetcorn", "corn cob"],
+          "grams": 49,
+          "visible": true
+        },
+        {
+          "name": "pizza",
+          "aliases": ["cheese pizza", "pizza slice", "flatbread"],
+          "grams": 40,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1561665706, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/023.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "mushroom",
+          "aliases": ["mushrooms"],
+          "grams": 34,
+          "visible": true
+        },
+        {
+          "name": "bok choy",
+          "aliases": ["pak choi", "pak choy", "chinese cabbage"],
+          "grams": 262,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1562872182, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/024.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "pineapple",
+          "aliases": ["pineapple chunks"],
+          "grams": 73,
+          "visible": true
+        },
+        {
+          "name": "berries",
+          "aliases": [
+            "mixed berries",
+            "blackberries",
+            "strawberries",
+            "blueberries",
+            "raspberries"
+          ],
+          "grams": 117,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1562947409, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/025.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cream cheese",
+          "aliases": ["soft cheese"],
+          "grams": 23,
+          "visible": true
+        },
+        {
+          "name": "bagels",
+          "aliases": ["bagel", "toasted bagel"],
+          "grams": 92,
+          "visible": true
+        },
+        {
+          "name": "cucumbers",
+          "aliases": ["cucumber", "sliced cucumber"],
+          "grams": 15,
+          "visible": true
+        },
+        {
+          "name": "mozzarella cheese",
+          "aliases": ["mozzarella", "string cheese", "cheese stick", "cheese"],
+          "grams": 26,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1563464670, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/026.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cantaloupe",
+          "aliases": ["melon", "cantaloupe melon"],
+          "grams": 74,
+          "visible": true
+        },
+        {
+          "name": "scrambled eggs",
+          "aliases": ["scrambled egg", "eggs", "egg"],
+          "grams": 112,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1563555100, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/027.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "olive oil",
+          "aliases": [],
+          "grams": 3,
+          "visible": false
+        },
+        {
+          "name": "pizza",
+          "aliases": ["cheese pizza", "pizza slice", "flatbread"],
+          "grams": 57,
+          "visible": true
+        },
+        {
+          "name": "bok choy",
+          "aliases": ["pak choi", "pak choy", "chinese cabbage"],
+          "grams": 116,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1563563492, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/028.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cantaloupe",
+          "aliases": ["melon", "cantaloupe melon"],
+          "grams": 88,
+          "visible": true
+        },
+        {
+          "name": "olive oil",
+          "aliases": [],
+          "grams": 2,
+          "visible": false
+        },
+        {
+          "name": "sweet potato",
+          "aliases": ["roasted sweet potato", "yam", "sweet potatoes"],
+          "grams": 89,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1563897369, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/029.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "scrambled eggs",
+          "aliases": ["scrambled egg", "eggs", "egg"],
+          "grams": 149,
+          "visible": true
+        },
+        {
+          "name": "chicken apple sausage",
+          "aliases": ["sausage", "sausages", "chicken sausage"],
+          "grams": 172,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1563984729, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/030.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cheese pizza",
+          "aliases": ["pizza", "pizza slice", "margherita pizza", "flatbread"],
+          "grams": 49,
+          "visible": true
+        },
+        {
+          "name": "corn on the cob",
+          "aliases": ["corn", "sweetcorn", "corn cob"],
+          "grams": 82,
+          "visible": true
+        },
+        {
+          "name": "caesar salad",
+          "aliases": ["salad", "romaine lettuce", "lettuce"],
+          "grams": 99,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1564086658, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/031.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "scrambled eggs",
+          "aliases": ["scrambled egg", "eggs", "egg"],
+          "grams": 86,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565107066, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/032.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "kale",
+          "aliases": ["cooked kale", "greens"],
+          "grams": 39,
+          "visible": true
+        },
+        {
+          "name": "chard",
+          "aliases": ["swiss chard", "greens"],
+          "grams": 39,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565119642, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/033.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "kale",
+          "aliases": ["cooked kale", "greens"],
+          "grams": 39,
+          "visible": true
+        },
+        {
+          "name": "zucchini",
+          "aliases": ["courgette", "squash", "yellow squash", "summer squash"],
+          "grams": 76,
+          "visible": true
+        },
+        {
+          "name": "chard",
+          "aliases": ["swiss chard", "greens"],
+          "grams": 39,
+          "visible": true
+        },
+        {
+          "name": "chayote squash",
+          "aliases": ["chayote", "squash"],
+          "grams": 76,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565119669, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/034.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "olive oil",
+          "aliases": [],
+          "grams": 3,
+          "visible": false
+        },
+        {
+          "name": "chicken apple sausage",
+          "aliases": ["sausage", "sausages", "chicken sausage"],
+          "grams": 23,
+          "visible": true
+        },
+        {
+          "name": "sweet potato",
+          "aliases": ["roasted sweet potato", "yam", "sweet potatoes"],
+          "grams": 100,
+          "visible": true
+        },
+        {
+          "name": "bacon",
+          "aliases": ["streaky bacon", "bacon rashers"],
+          "grams": 38,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565195436, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/035.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "sweet potato",
+          "aliases": ["roasted sweet potato", "yam", "sweet potatoes"],
+          "grams": 70,
+          "visible": true
+        },
+        {
+          "name": "olive oil",
+          "aliases": [],
+          "grams": 2,
+          "visible": false
+        },
+        {
+          "name": "egg whites",
+          "aliases": ["egg white", "scrambled egg whites"],
+          "grams": 189,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565627800, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/036.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "cheese pizza",
+          "aliases": ["pizza", "pizza slice", "margherita pizza", "flatbread"],
+          "grams": 92,
+          "visible": true
+        },
+        {
+          "name": "asparagus",
+          "aliases": ["asparagus spears"],
+          "grams": 47,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565641885, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/037.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "spinach",
+          "aliases": ["baby spinach", "raw spinach", "spinach leaves"],
+          "grams": 64,
+          "visible": true
+        },
+        {
+          "name": "chicken",
+          "aliases": ["chicken breast", "grilled chicken", "roast chicken", "diced chicken"],
+          "grams": 149,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1565987054, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/038.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "chicken",
+          "aliases": ["chicken breast", "grilled chicken", "roast chicken", "diced chicken"],
+          "grams": 167,
+          "visible": true
+        },
+        {
+          "name": "cherry tomatoes",
+          "aliases": ["tomatoes", "tomato", "grape tomatoes", "baby tomatoes"],
+          "grams": 36,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1566328745, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/039.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "caesar salad",
+          "aliases": ["salad", "romaine lettuce", "lettuce"],
+          "grams": 74,
+          "visible": true
+        },
+        {
+          "name": "cheese pizza",
+          "aliases": ["pizza", "pizza slice", "margherita pizza", "flatbread"],
+          "grams": 103,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1566419546, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/040.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "avocado",
+          "aliases": ["sliced avocado"],
+          "grams": 47,
+          "visible": true
+        },
+        {
+          "name": "parmesan cheese",
+          "aliases": ["parmesan", "shaved parmesan", "cheese"],
+          "grams": 36,
+          "visible": true
+        },
+        {
+          "name": "mixed greens",
+          "aliases": ["salad leaves", "mixed salad", "mixed leaves", "lettuce", "salad"],
+          "grams": 70,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1566849269, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/041.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "mixed greens",
+          "aliases": ["salad leaves", "mixed salad", "mixed leaves", "lettuce", "salad"],
+          "grams": 91,
+          "visible": true
+        },
+        {
+          "name": "olives",
+          "aliases": ["black olives", "kalamata olives"],
+          "grams": 91,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1566931519, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/042.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "olives",
+          "aliases": ["black olives", "kalamata olives"],
+          "grams": 40,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1567023110, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/043.jpg",
+      "kind": "food",
+      "items": [
+        {
+          "name": "onions",
+          "aliases": ["red onion", "onion"],
+          "grams": 36,
+          "visible": true
+        },
+        {
+          "name": "avocado",
+          "aliases": ["sliced avocado"],
+          "grams": 64,
+          "visible": true
+        },
+        {
+          "name": "mixed greens",
+          "aliases": ["salad leaves", "mixed salad", "mixed leaves", "lettuce", "salad"],
+          "grams": 61,
+          "visible": true
+        }
+      ],
+      "notes": "Nutrition5k dish_1568060697, overhead rig photo, enlarged from 640 x 480 to 1280 x 960. CC BY 4.0."
+    },
+    {
+      "file": "photos/044.jpg",
+      "kind": "unclear",
+      "items": [],
+      "notes": "Nutrition5k dish_1560441311, blurred on purpose until no food can be made out. CC BY 4.0."
+    },
+    {
+      "file": "photos/045.jpg",
+      "kind": "unclear",
+      "items": [],
+      "notes": "Nutrition5k dish_1565021104, blurred on purpose until no food can be made out. CC BY 4.0."
+    }
+  ]
+}

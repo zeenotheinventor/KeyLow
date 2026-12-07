@@ -246,6 +246,8 @@ export {
 export { confirmPlannedDay } from "./plannedDay";
 export { getAssistantConsent, getAssistantStatus, setAssistantConsent } from "./assistant";
 export type { AssistantConsent, AssistantStatus } from "./assistant";
+export { getPhotoFeatures, readPhoto } from "./photoLog";
+export type { PhotoReadOutcome } from "./photoLog";
 export {
   assistantTargetSources,
   createAssistantConversation,

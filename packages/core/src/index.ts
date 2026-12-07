@@ -10,6 +10,7 @@ export * from "./foods";
 export * from "./format";
 export * from "./nutrition";
 export * from "./palate";
+export * from "./photoLog";
 export * from "./plate";
 // Only what the assistant's plan tool needs. The rest of the planner is read through `@keylow/core/plans`.
 export {
