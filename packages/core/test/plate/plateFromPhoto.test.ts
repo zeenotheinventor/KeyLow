@@ -211,6 +211,27 @@ describe("plateReducer, a photo on the plate", () => {
       expect(plateReducer(cleared, { type: "restore" }).notFound).toEqual([greenSauce]);
     });
 
+    it("should keep the foods an earlier clear took when a later clear takes only not found entries", () => {
+      const clearedFoods = plateReducer(withPhoto(), { type: "clear" });
+      const withRedSauce = plateReducer(clearedFoods, {
+        type: "addFromPhoto",
+        items: [],
+        notFound: [redSauce],
+      });
+
+      const clearedAgain = plateReducer(withRedSauce, { type: "clear" });
+      const restored = plateReducer(clearedAgain, { type: "restore" });
+
+      expect(keysOf(restored.items)).toEqual(["a", "b"]);
+      expect(restored.notFound).toEqual([greenSauce, redSauce]);
+    });
+
+    it("should leave the counts alone when a photo adds nothing", () => {
+      const before = withPhoto();
+
+      expect(plateReducer(before, { type: "addFromPhoto", items: [], notFound: [] })).toBe(before);
+    });
+
     it("should stay a no-op when there is nothing at all", () => {
       const empty = startingPlate(NOW);
 

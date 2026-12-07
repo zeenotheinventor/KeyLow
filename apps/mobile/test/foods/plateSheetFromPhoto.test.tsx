@@ -214,6 +214,16 @@ describe("the plate after a photo", () => {
       expect(screen.queryByLabelText(yourPlate)).not.toBeOnTheScreen();
     });
 
+    it("should not open the plate, or clear the search, when a photo gives nothing to add", async () => {
+      const { user } = await renderSearch([]);
+      await fireEvent.changeText(screen.getByLabelText("Search foods"), "oat");
+
+      await user.press(screen.getByRole("button", { name: "Fill the plate from a photo" }));
+
+      expect(screen.queryByLabelText(yourPlate)).not.toBeOnTheScreen();
+      expect(screen.getByLabelText("Search foods")).toHaveDisplayValue("oat");
+    });
+
     it("should not open the plate on a first render, even when a photo filled it before the search was drawn", async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const view = await render(<SearchWithPhoto isSearchShown={false} photo={twoFoodsAndSauce} />);

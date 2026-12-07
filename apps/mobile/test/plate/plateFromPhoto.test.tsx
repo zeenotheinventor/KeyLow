@@ -107,6 +107,35 @@ describe("the plate a photo fills", () => {
       expect(result.current.totals.kcal).toBe(0);
     });
 
+    it("should not be possible to log a plate of only not found foods, though one with a food is", async () => {
+      const { result } = await renderPlate();
+      await act(() => {
+        result.current.addFromPhoto(photoMatchedItems.slice(0, 1));
+      });
+      expect(result.current.canLog).toBe(true);
+
+      await act(() => {
+        result.current.clear();
+      });
+      await act(() => {
+        result.current.addFromPhoto(photoAllNotFound);
+      });
+
+      expect(result.current.notFound).toHaveLength(1);
+      expect(result.current.canLog).toBe(false);
+    });
+
+    it("should leave the plate and the photo count alone when a photo gives nothing", async () => {
+      const { result } = await renderPlate();
+
+      await act(() => {
+        result.current.addFromPhoto([]);
+      });
+
+      expect(result.current.photoAddCount).toBe(0);
+      expect(result.current.addCount).toBe(0);
+    });
+
     it("should put the photo's foods after the foods already there", async () => {
       const { result } = await renderPlate();
       await act(() => {

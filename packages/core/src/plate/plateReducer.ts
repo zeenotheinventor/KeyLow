@@ -53,13 +53,16 @@ export function plateReducer(state: PlateState, action: PlateAction): PlateState
         addCount: state.addCount + 1,
       };
     case "addFromPhoto":
-      return {
-        ...state,
-        items: action.items.reduce(addToPlate, state.items),
-        notFound: [...state.notFound, ...action.notFound],
-        addCount: state.addCount + 1,
-        photoAddCount: state.photoAddCount + 1,
-      };
+      // A photo that gave nothing to add changes nothing, so it does not count as an add.
+      return action.items.length === 0 && action.notFound.length === 0
+        ? state
+        : {
+            ...state,
+            items: action.items.reduce(addToPlate, state.items),
+            notFound: [...state.notFound, ...action.notFound],
+            addCount: state.addCount + 1,
+            photoAddCount: state.photoAddCount + 1,
+          };
     case "dismissNotFound":
       return { ...state, notFound: state.notFound.filter((entry) => entry.key !== action.key) };
     case "setQuantity":
@@ -69,15 +72,23 @@ export function plateReducer(state: PlateState, action: PlateAction): PlateState
     case "remove":
       return { ...state, items: removePlateItem(state.items, action.key) };
     case "clear":
-      // An empty plate has nothing to clear, so a second clear does not lose what the first one kept.
-      return state.items.length === 0 && state.notFound.length === 0
-        ? state
-        : {
-            ...state,
-            ...clearPlate(state.items),
-            notFound: [],
-            clearedNotFound: state.notFound,
-          };
+      if (state.items.length === 0) {
+        // Only not found entries to take: what an earlier clear kept stays, so one Undo brings back all of it.
+        return state.notFound.length === 0
+          ? state
+          : {
+              ...state,
+              notFound: [],
+              clearedNotFound: [...state.clearedNotFound, ...state.notFound],
+            };
+      }
+
+      return {
+        ...state,
+        ...clearPlate(state.items),
+        notFound: [],
+        clearedNotFound: state.notFound,
+      };
     case "restore":
       return {
         ...state,
