@@ -190,6 +190,26 @@ describe("readManifest", () => {
     },
   );
 
+  // Each of these passes the rule on slashes, backslashes and `..`, so only the control-character rule refuses it.
+  it.each([
+    ["a NUL", "bad\u0000name.jpg"],
+    ["a newline", "bad\nname.jpg"],
+    ["a DEL", "bad\u007fname.jpg"],
+    ["a C1 control (U+0085)", "bad\u0085name.jpg"],
+  ])("should refuse a file name with %s, and not echo it", async (_name, file) => {
+    const folder = await validFolder();
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [{ ...manifest.photos[0], file }],
+    }));
+
+    const reading = await readManifest(folder);
+
+    expect(!reading.ok && reading.errors).toHaveLength(1);
+    expect(!reading.ok && reading.errors[0]).toContain("file: must be a plain file name");
+    expect(!reading.ok && reading.errors.join("")).not.toContain(file);
+  });
+
   it("should accept a bare file name that is in the photos folder", async () => {
     const folder = await validFolder();
     await rewrite(folder, (manifest) => ({

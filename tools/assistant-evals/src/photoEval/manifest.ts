@@ -65,7 +65,8 @@ function photoLabelOf(raw: unknown, index: number): string {
   const photo: unknown = Array.isArray(photos) ? photos[index] : undefined;
   const file = isRecord(photo) ? photo["file"] : undefined;
 
-  if (typeof file !== "string" || file === "") {
+  // A name with a control character is named by its position, so the control character never reaches an error line.
+  if (typeof file !== "string" || file === "" || hasControlCharacter(file)) {
     return `photos[${index}]`;
   }
 
