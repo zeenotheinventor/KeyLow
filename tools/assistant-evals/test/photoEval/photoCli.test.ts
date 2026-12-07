@@ -15,6 +15,7 @@ import {
 import {
   DEFAULT_BUDGET_USD,
   DEFAULT_PHOTO_EVAL_DIR,
+  MAXIMUM_BUDGET_USD,
   runPhotoCli,
 } from "../../src/photoEval/photoCli.ts";
 
@@ -50,6 +51,10 @@ describe("the defaults", () => {
 
   it("should spend at most USD 3", () => {
     expect(DEFAULT_BUDGET_USD).toBe(3);
+  });
+
+  it("should cap the budget at USD 5, the largest choice of the workflow", () => {
+    expect(MAXIMUM_BUDGET_USD).toBe(5);
   });
 });
 
@@ -209,6 +214,9 @@ describe("runPhotoCli options", () => {
     [["--effort", "extreme"], "--effort must be one of low, medium"],
     [["--budget-usd", "0"], "--budget-usd must be a number above 0"],
     [["--budget-usd", "lots"], "--budget-usd must be a number above 0"],
+    [["--budget-usd=-1"], "--budget-usd must be a number above 0"],
+    [["--budget-usd", "5.01"], "--budget-usd must be at most USD 5"],
+    [["--budget-usd", "100"], "--budget-usd must be at most USD 5"],
     [["--nonsense"], "Unknown or incomplete option"],
   ])("should refuse %j with a message and open nothing", async (args, message) => {
     const output = await runPhotoCli(args, {}, { openSession: openNothing, now: at });
@@ -238,6 +246,40 @@ describe("runPhotoCli options", () => {
     );
 
     expect(output.exitCode).toBe(0);
+  });
+
+  it("should accept a budget of exactly the cap", async () => {
+    const folder = await validFolder();
+    const { session } = fakeSession();
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low", "--budget-usd", "5"],
+      {},
+      { openSession: () => Promise.resolve(session), now: at },
+    );
+
+    expect(output.exitCode).toBe(0);
+  });
+
+  it("should refuse a budget above the cap before any session opens or photo is read", async () => {
+    const folder = await temporaryFolder();
+    const openSession = vi.fn(openNothing);
+
+    const output = await runPhotoCli(
+      ["--dir", folder, "--effort", "low", "--budget-usd", "6"],
+      {},
+      { openSession, now: at },
+    );
+
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr).toContain("at most USD 5");
+    expect(openSession).not.toHaveBeenCalled();
+  });
+
+  it("should name the cap in its help", async () => {
+    const output = await runPhotoCli(["--help"], {}, { openSession: openNothing, now: at });
+
+    expect(output.stdout).toContain("at most USD 5");
   });
 
   it("should print its help and exit 0", async () => {

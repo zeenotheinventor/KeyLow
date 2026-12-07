@@ -37,7 +37,7 @@ The same workflow scores one photo model candidate on the public photo set of `p
 # Validate-only: builds the set and checks the manifest. No model, no key, no cost.
 gh workflow run assistant-evals.yml --ref <branch> -f photoValidateOnly=true
 
-# One candidate. photoModel is claude-opus-5-5 or claude-haiku-5-5, photoEffort is low or medium, photoBudgetUsd is 1, 3 or 5 (the run stops before the next photo once it has cost more, so it can overshoot by one photo).
+# One candidate. photoModel is claude-opus-5-5 or claude-haiku-5-5, photoEffort is low or medium, photoBudgetUsd is 1, 3 or 5 (the command behind it, `check:photos --budget-usd`, refuses anything above USD 5 and exits 1 before it reads a photo, and the cap in `src/photoEval/photoCli.ts` and the choices in the workflow must move together; the run stops before the next photo once it has cost more, so it can overshoot by one photo).
 gh workflow run assistant-evals.yml --ref <branch> -f photoModel=claude-opus-5-5 -f photoEffort=low -f photoBudgetUsd=3
 ```
 
