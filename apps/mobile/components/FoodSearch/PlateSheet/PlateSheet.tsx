@@ -24,12 +24,20 @@ const SNAP_POINTS = ["87%"];
  * would take Android's back press and close itself unseen. It comes back with the row updated when the picker
  * goes.
  */
-export function PlateSheet({ open: isOpen, onClose, context }: PlateSheetProps) {
-  const { isLogging, count, setTime } = usePlate();
+export function PlateSheet({ open: isOpen, onClose, onSearch, context }: PlateSheetProps) {
+  const { isLogging, count, notFound, setTime, dismissAllNotFound } = usePlate();
   const { time, isNow } = usePlateClockTime();
   const isFocused = useIsFocused();
   const open = isOpen && isFocused;
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+
+  // With no food the chip is not drawn, so a not found row left behind could never be reached again.
+  function closeSheet() {
+    if (count === 0) {
+      dismissAllNotFound();
+    }
+    onClose();
+  }
 
   // The picker goes with the sheet it was opened from.
   if (!open && isTimePickerOpen) {
@@ -45,18 +53,19 @@ export function PlateSheet({ open: isOpen, onClose, context }: PlateSheetProps) 
         snapPoints={SNAP_POINTS}
         onClose={() => {
           if (!isLogging) {
-            onClose();
+            closeSheet();
           }
         }}
       >
-        {/* Without a food there is nothing to show, so the sheet closing on its last food never reads "0 foods". */}
-        {count === 0 ? null : (
+        {/* Without a row of either kind there is nothing to show, so the sheet closing on its last row never reads "0 foods". */}
+        {count === 0 && notFound.length === 0 ? null : (
           <PlateSheetContent
             context={context}
             isNow={isNow}
             isTimePickerOpen={isTimePickerOpen}
             time={time}
-            onClose={onClose}
+            onClose={closeSheet}
+            onSearch={onSearch}
             onOpenTime={() => {
               setIsTimePickerOpen(true);
             }}
