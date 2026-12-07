@@ -73,3 +73,31 @@ export function messageStreamOf(reply: ScriptedReply, index: number): string {
     event("message_stop", {}),
   ].join("");
 }
+
+const contentBlockOf = (block: ScriptedBlock): Record<string, unknown> =>
+  block.type === "text"
+    ? { type: "text", text: block.text }
+    : { type: "tool_use", id: block.id, name: block.name, input: block.input };
+
+/**
+ * The whole reply as the Messages API answers a request that did not ask for a stream (the recipe parse, the
+ * food pick and the generation calls). `model` is the one the request named, so a test sees which model a call used.
+ */
+export function messageOf(reply: ScriptedReply, index: number, model: string) {
+  const usage = reply.usage ?? {};
+  return {
+    id: `msg_mock_${index}`,
+    type: "message",
+    role: "assistant",
+    model,
+    content: reply.blocks.map(contentBlockOf),
+    stop_reason: reply.stopReason,
+    stop_sequence: null,
+    usage: {
+      input_tokens: usage.input ?? DEFAULT_INPUT_TOKENS,
+      output_tokens: usage.output ?? DEFAULT_OUTPUT_TOKENS,
+      cache_read_input_tokens: usage.cacheRead ?? 0,
+      cache_creation_input_tokens: usage.cacheCreation ?? 0,
+    },
+  };
+}

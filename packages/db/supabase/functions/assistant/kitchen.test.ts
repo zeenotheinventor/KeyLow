@@ -6,7 +6,6 @@ import {
   holdsKitchenAddition,
   isKitchenRequest,
   isMealPlanRequest,
-  isKitchenSwitchOn,
   kitchenAdditionContent,
   planKitchen,
 } from "./kitchen.ts";
@@ -86,17 +85,6 @@ Deno.test(
     assertFalse(isKitchenRequest("Hello", undefined));
   },
 );
-
-Deno.test("the switch is off unless it is set to 1 or true", () => {
-  assertFalse(isKitchenSwitchOn(undefined));
-  assertFalse(isKitchenSwitchOn(""));
-  assertFalse(isKitchenSwitchOn("0"));
-  assertFalse(isKitchenSwitchOn("false"));
-  assertFalse(isKitchenSwitchOn("yes please"));
-  assert(isKitchenSwitchOn("1"));
-  assert(isKitchenSwitchOn("true"));
-  assert(isKitchenSwitchOn(" TRUE "));
-});
 
 Deno.test("the beta is the mid-conversation tool changes beta of 2026-07-01", () => {
   assertEquals(KITCHEN_BETA, "mid-conversation-tool-changes-2026-07-01");

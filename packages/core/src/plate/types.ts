@@ -41,6 +41,8 @@ export type PlateFoodItem = PlateItemBase & {
   foodId: string;
   name: string;
   unit: PlateFoodUnit;
+  /** True for a row a photo made, and cleared when the person changes its amount or unit (`isPhotoEstimate`). */
+  fromPhoto?: true;
 };
 
 export type PlateRecipeItem = PlateItemBase & {

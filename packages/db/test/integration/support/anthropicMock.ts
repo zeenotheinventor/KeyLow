@@ -17,6 +17,8 @@ export type ScriptedReply = {
     cacheRead?: number;
     cacheCreation?: number;
   };
+  /** Holds the answer back, so a test can outlast a timeout. */
+  delayMilliseconds?: number;
 };
 
 export type ModelRequestBody = Record<string, unknown>;
@@ -59,7 +61,9 @@ export function isScriptedReplyList(value: unknown): value is ScriptedReply[] {
         Array.isArray(reply["blocks"]) &&
         reply["blocks"].every(isScriptedBlock) &&
         stopReasons.includes(reply["stopReason"]) &&
-        (reply["usage"] === undefined || isRecord(reply["usage"])),
+        (reply["usage"] === undefined || isRecord(reply["usage"])) &&
+        (reply["delayMilliseconds"] === undefined ||
+          typeof reply["delayMilliseconds"] === "number"),
     )
   );
 }
