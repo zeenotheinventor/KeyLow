@@ -41,15 +41,16 @@ export function PhotoResult({
       </View>
       <View
         accessible
-        aria-live={announce === "alert" ? undefined : "polite"}
+        aria-live={announce === "alert" ? "assertive" : "polite"}
         className="items-center gap-2"
         role={announce}
       >
         <Text className="text-center" role="heading" variant="h2">
           {title}
         </Text>
-        {lines.map((line) => (
-          <Text key={line} className="text-center" tone="secondary">
+        {/* The lines are fixed for the life of the screen and never reordered, so the index is a stable key. */}
+        {lines.map((line, index) => (
+          <Text key={index} className="text-center" tone="secondary">
             {line}
           </Text>
         ))}

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { setUpTests } from "react-native-reanimated";
 
@@ -86,6 +86,20 @@ describe("PlateRow with an estimate", () => {
       expect(screen.getByText("Estimate")).toHaveStyle({
         color: resolvedColor("dark", "text-secondary"),
       });
+    });
+
+    it("should put the badge in the amount field's column, right-aligned with a gap above it", async () => {
+      await renderRow({ estimate });
+
+      const amountName = "Amount of Chicken breast, grilled, g, estimate from your photo";
+      const holdingBadge = (nodes: ReturnType<typeof viewsDrawn>) =>
+        nodes.filter((node) => within(node).queryByText("Estimate") !== null);
+      const columnsWithAmountAndBadge = holdingBadge(viewsDrawn({ width: 112 })).filter(
+        (node) => within(node).queryByLabelText(amountName) !== null,
+      );
+
+      expect(columnsWithAmountAndBadge).toHaveLength(1);
+      expect(holdingBadge(viewsDrawn({ alignItems: "flex-end", marginTop: 4 }))).toHaveLength(1);
     });
 
     it("should keep the row's other names as they are", async () => {

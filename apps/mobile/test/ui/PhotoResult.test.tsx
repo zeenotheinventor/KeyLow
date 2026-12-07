@@ -97,6 +97,12 @@ describe("PhotoResult", () => {
       expect(screen.queryByRole("status")).not.toBeOnTheScreen();
     });
 
+    it("should be an assertive live region when it is an alert, so TalkBack announces it", async () => {
+      await renderResult({ announce: "alert" });
+
+      expect(screen.getByRole("alert")).toHaveProp("aria-live", "assertive");
+    });
+
     it("should keep the buttons outside the announcement, where a screen reader can reach them", async () => {
       await renderResult({ announce: "alert" });
 
@@ -178,6 +184,32 @@ describe("PhotoResult", () => {
       await renderResult({ tone: undefined });
 
       expect(tile()[0]).toHaveStyle({ backgroundColor: resolvedColor("dark", "surface-raised") });
+    });
+  });
+
+  describe("the icon", () => {
+    // The icon is a decoration with no role, so it is found by its size and stroke colour.
+    function iconsDrawn(color: string) {
+      return (
+        screen.root?.queryAll(
+          (node) =>
+            typeof node.type === "string" && node.props.width === 32 && node.props.stroke === color,
+        ) ?? []
+      );
+    }
+
+    it("should be drawn in the danger colour in the danger tone", async () => {
+      await renderResult({ tone: "danger" });
+
+      expect(iconsDrawn(themes.dark.danger).length).toBeGreaterThan(0);
+      expect(iconsDrawn(themes.dark["text-muted"])).toHaveLength(0);
+    });
+
+    it("should be drawn in the muted text colour in the neutral tone", async () => {
+      await renderResult({ tone: "neutral" });
+
+      expect(iconsDrawn(themes.dark["text-muted"]).length).toBeGreaterThan(0);
+      expect(iconsDrawn(themes.dark.danger)).toHaveLength(0);
     });
   });
 

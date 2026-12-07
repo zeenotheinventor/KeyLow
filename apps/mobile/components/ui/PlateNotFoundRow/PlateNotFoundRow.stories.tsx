@@ -52,7 +52,7 @@ export const LongWords: Story = {
   args: sampleArgs("a herby green sauce with garlic and a little lemon from the side of the plate"),
 };
 
-// While the plate is being logged: the whole row at 40 percent, and nothing responds.
+// While the plate is being logged: the words dim to 40 percent and the two buttons dim themselves, the hairline above stays at full strength, and nothing responds.
 export const Disabled: Story = { args: { disabled: true } };
 
 // The row inside the plate's sheet, as the board draws it.
