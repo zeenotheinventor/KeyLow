@@ -629,7 +629,7 @@ A person takes a photo of a meal, Ki-Lo names the foods it sees and estimates an
 - **The switch.** `ASSISTANT_PHOTO` is a function secret read per request, as `ASSISTANT_KITCHEN` is read per turn (Amendment 5). `1` or `true` (trimmed, any case) is on, and unset, empty or anything else is off. It is unset in every environment, so the feature merges dark. `GET features` answers `{ photo: boolean }`, true only when `ASSISTANT_PHOTO` is on and `ASSISTANT_DISABLED` is empty. The app shows the camera button only when `features` says true and the installed build carries the new camera purpose string (KEY-1172 adds `extra.photoCapture` to the Expo config with the string, and a development build shows the button regardless). Zee turns the feature on with `supabase secrets set ASSISTANT_PHOTO=1` on the production project and off with `supabase secrets unset ASSISTANT_PHOTO`. No deploy is needed either way. The kill switch still wins, and both move to a feature flag when Ki-Lo has flags.
 - **Limits.** The figures live in core as named constants with literal tests: at most 1,500,000 bytes of JPEG, a long edge of at most 1,600 px, the app aiming for a long edge of 1,280 px at quality 0.7, a request body of at most 2,100,000 bytes, at most 12 foods a photo and at most 2,000 g a food. The server allows 30 s for the image call, 10 s for the pick call and 45 s for the whole route after the checks. That is inside the 60 s bound the app puts on a request to an Edge Function (`FUNCTIONS_REQUEST_TIMEOUT_MS`, KEY-1153).
 - **Failures are typed.** The route answers JSON with one result kind: `foods`, `no_food`, `unclear`, `notice` (carrying the existing `AssistantNotice`), `photo_off`, `too_large`, `not_a_photo`, `refused`, `timed_out` or `failed`. A malformed body is the existing `invalid_request` edge error. Offline and camera permission belong to the app and never reach the server.
-- **Evals.** The photo eval runs on a laptop only, from photos kept outside the repository and read through an environment variable. It never runs in the `assistant-evals` workflow, because the repository is public and Zee decides whether a photo may ever be committed. No pull request test needs a real photo or a real model call.
+- **Evals.** The photo eval runs on a laptop only, from photos kept outside the repository and read through an environment variable. It never runs in the `assistant-evals` workflow, because the repository is public and Zee decides whether a photo may ever be committed. No pull request test needs a real photo or a real model call. Superseded on 2026-12-07, see the addendum of KEY-1169 below.
 
 ### Consequences
 
@@ -651,3 +651,61 @@ A person takes a photo of a meal, Ki-Lo names the foods it sees and estimates an
 - KEY-1172: the camera purpose string and the new builds.
 - KEY-1174: switching the feature on in production.
 - The screen tickets follow the approved boards of KEY-1170. The web twin is KEY-1173.
+
+### Addendum of 2026-12-07 (KEY-1169): model choice
+
+The model and effort of the photo call were chosen by eval. Three candidates ran in the `assistant-evals` workflow on 2026-12-07, one after another, each over the same 45 public Nutrition5k photos with weighed portions (CC BY 4.0), which the runner rebuilds from the dataset on each run and which are never committed. Every run was complete (43 food photos, no no food photo and 2 unclear photos) and none was partial. The runs are [claude-opus-5-5 at low](https://github.com/zeenotheinventor/KeyLow/actions/runs/47908708280), [claude-opus-5-5 at medium](https://github.com/zeenotheinventor/KeyLow/actions/runs/47909883165) and [claude-haiku-5-5 at low](https://github.com/zeenotheinventor/KeyLow/actions/runs/47910781183).
+
+- **Opus 5.5 at `low`** is the code default today, so it is the one to beat or keep.
+- **Opus 5.5 at `medium`** asks whether more thinking buys better portions.
+- **Haiku 5.5 at `low`** is the cheap model the repository already uses for parsing and picks, so it asks whether the cheap model is enough.
+
+The figures below are copied from the Markdown report of each run. The portion figures use the model's grams before the plate's 5 g step.
+
+| Figure                                                  | Opus 5.5, low        | Opus 5.5, medium     | Haiku 5.5, low       |
+| ------------------------------------------------------- | -------------------- | -------------------- | -------------------- |
+| Recall of visible items                                 | 94.6% (87 of 92)     | 94.6% (87 of 92)     | 91.3% (84 of 92)     |
+| Precision of proposed items                             | 79.1% (87 of 110)    | 79.8% (87 of 109)    | 77.8% (84 of 108)    |
+| Portion error, median                                   | 31.3% over 87 pairs  | 29.3% over 87 pairs  | 67.2% over 84 pairs  |
+| Portion error, mean                                     | 41.0%                | 40.0%                | 84.6%                |
+| Portions within 25 percent                              | 42.5%                | 44.8%                | 23.8%                |
+| Plate calorie error, median                             | 19.9% over 34 photos | 16.7% over 33 photos | 49.1% over 31 photos |
+| Food photos with no calorie figure                      | 9 of 43              | 10 of 43             | 12 of 43             |
+| No food and unclear photos answered rightly             | 100.0% (2 of 2)      | 100.0% (2 of 2)      | 100.0% (2 of 2)      |
+| Catalogue match rate (indicative, not used by the rule) | 54.5% (60 of 110)    | 53.2% (58 of 109)    | 55.6% (60 of 108)    |
+| Cost per photo, mean (USD)                              | 0.0109               | 0.0115               | 0.0005               |
+| Cost per photo, 90th percentile (USD)                   | 0.0117               | 0.0139               | 0.0007               |
+| Cost of the run (USD)                                   | 0.4927               | 0.5153               | 0.0247               |
+| Wall time, 50th percentile                              | 2510 ms              | 2393 ms              | 1796 ms              |
+| Wall time, 95th percentile                              | 5716 ms              | 4361 ms              | 2501 ms              |
+| Photos served by a fallback model                       | 0                    | 0                    | 0                    |
+
+The catalogue match rate is indicative only. The runner's seeded catalogue is not the production catalogue, so the rate says little about what a person will see, and the choice rule does not read it. The cost of a photo is the sum of its `assistant_usage` rows (the image call and the Haiku pick call), priced by the function's own price table in `usage.ts`.
+
+**The rule.** It was fixed before the scored runs and lives in `tools/assistant-evals/src/photoEval/choice.ts` as six named constants with literal tests, applied by the pure `choosePhotoModel`. A candidate is out when its run was partial, when a fallback model read any photo, when a figure is missing, or when any one of four limits is broken: recall of visible items below 0.75, median plate calorie error above 35 percent, accuracy on the no food and unclear photos below 0.75, or wall time at the 95th percentile above 25,000 ms. Of the candidates that are in, the best is the one with the lowest median plate calorie error. The choice is the cheapest by mean cost per photo among those within both margins of the best, which are 5 percentage points of median plate calorie error and 0.05 of recall.
+
+**The result.**
+
+- Opus 5.5 at `low` is in.
+- Opus 5.5 at `medium` is in. It is the best, with the lowest median plate calorie error (16.7 percent).
+- Haiku 5.5 at `low` is out for one reason: its median plate calorie error of 49.1 percent is above the limit of 35.
+
+Opus 5.5 at `low` is 3.2 percentage points worse than the best on median plate calorie error (19.9 against 16.7 percent), which is inside the margin of 5. Its recall is the same (94.6 percent), and it is cheaper by mean cost per photo (USD 0.0109 against USD 0.0115). So the cheapest within both margins is `low`.
+
+**The choice is `claude-opus-5-5` at effort `low`.** It is already the code default (`DEFAULT_PHOTO_MODEL` and `DEFAULT_PHOTO_EFFORT` in `packages/core/src/photoLog/model.ts`), so no line of core or of the function changes and no secret needs setting.
+
+**What the figures rest on.** They rest on 45 photos in all, so they are a guide and not a measurement of every meal.
+
+- The no food and unclear figure rests on 2 unclear photos. The set has no photo of the no food kind, so that limit is barely tested.
+- The median plate calorie error leaves out the food photos that had no calorie figure (9, 10 and 12 of 43 for the three candidates), because a plate with a food that was not matched has no total to compare. It is read over 34, 33 and 31 photos.
+- The effort is as told to the route and is not checked from the usage rows. The reports say so. The model is checked.
+- Wall time is the whole route call on a GitHub runner, not a phone on a mobile network.
+- There was one run for each candidate, so no figure has a spread.
+
+**Cost.** The choice costs USD 0.0109 a photo on average (USD 0.0117 at the 90th percentile). The monthly cap default (`ASSISTANT_MONTHLY_CAP_USD_MICROS`, 10,000,000, which is USD 10) buys 913 photos at the unrounded mean of USD 0.010949911, if photos were all a person used. The daily limit is 15 turns, so a person on it could take at most 465 photos in a 31 day month, about USD 5.09. Zee decides at switch-on (KEY-1174) whether the cap changes. This addendum changes no cap.
+
+**Where the eval runs.** The "Evals" bullet of Amendment 9 above said the photo eval runs on a laptop only and never in the `assistant-evals` workflow. Zee's rulings of 2026-12-07, recorded in KEY-1186 and KEY-1169, supersede that. The eval key is already stored in GitHub and evals run in the pipeline. The photos are rebuilt on the runner from the public dataset on each run and are never committed. Committing a photo still needs a new ruling.
+
+### Implemented by
+
+- KEY-1169: the three scored runs, the choice, this addendum and a comment fix in `choice.ts`.

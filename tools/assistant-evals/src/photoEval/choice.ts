@@ -157,9 +157,9 @@ const verdictOf = (report: CandidateReport): CandidateVerdict => {
  * Applies the choice rule to the reports of the candidates, in the order given. It says for each candidate
  * whether it is out and every reason, and which one is chosen, or that none is. Edges the rule leaves open:
  * a figure exactly on a limit or a margin is in, a PARTIAL run, a run in which a fallback model read a photo
- * (or whose count of those is missing) or a missing figure puts a candidate out with its own reason, a tie on cost goes to the lower median calorie error and then to the order given, and the
- * best is the lowest median calorie error among the candidates that are in, a tie going to the higher recall
- * and then to the order given.
+ * (or whose count of those is missing) or a missing figure puts a candidate out with its own reason, a tie on
+ * cost goes to the lower median calorie error and then to the order given, and the best is the lowest median
+ * calorie error among the candidates that are in, a tie going to the higher recall and then to the order given.
  */
 export function choosePhotoModel(reports: readonly CandidateReport[]): ChoiceResult {
   const candidates = reports.map(verdictOf);
