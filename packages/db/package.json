@@ -22,6 +22,7 @@
     "import:exercises": "node --experimental-strip-types scripts/run-typescript.ts scripts/import-exercises.ts",
     "verify:form-videos": "node --experimental-strip-types scripts/run-typescript.ts scripts/verify-form-videos.ts",
     "curate:exercises": "node --experimental-strip-types scripts/run-typescript.ts scripts/curate-exercises.ts",
+    "mock:serve": "node --experimental-strip-types scripts/run-typescript.ts scripts/serve-dev-mock.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
