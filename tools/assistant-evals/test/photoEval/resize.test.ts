@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { solidJpeg } from "./support.ts";
-import { resizePhoto } from "../../src/photoEval/resize.ts";
+import { PhotoResizeError, resizePhoto } from "../../src/photoEval/resize.ts";
 
 const sizeOf = (bytes: Uint8Array) => {
   const reading = readJpeg(bytes);
@@ -44,12 +44,30 @@ describe("resizePhoto", () => {
       .withExif({ IFD0: { Copyright: "Test owner" } })
       .jpeg()
       .toBuffer();
-    expect(stripJpegMetadata(withExif).length).toBeLessThan(withExif.length);
+    const stripped = stripJpegMetadata(withExif);
+    expect(stripped).not.toBeNull();
+    expect(stripped?.length).toBeLessThan(withExif.length);
 
     const resized = await resizePhoto(withExif);
 
     expect(stripJpegMetadata(resized)).toStrictEqual(resized);
     expect(Buffer.from(resized).includes("Exif")).toBe(false);
+  });
+
+  it("should refuse a photo whose stripped bytes core cannot walk, and send nothing", async () => {
+    const source = await solidJpeg(640, 480);
+
+    const failure = await resizePhoto(source, () => null).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(PhotoResizeError);
+    expect(failure).toHaveProperty("name", "PhotoResizeError");
+    expect(failure).toHaveProperty(
+      "message",
+      "the photo could not be turned into a JPEG that is free of metadata",
+    );
   });
 
   it("should encode at quality 70, which is smaller than the same picture at 80", async () => {
