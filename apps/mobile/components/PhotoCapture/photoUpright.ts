@@ -1,13 +1,13 @@
 import {
   PHOTO_JPEG_QUALITY,
   base64ToBytes,
-  planPhotoTurn,
+  planPhotoDraw,
   readJpeg,
   stripJpegMetadata,
 } from "@keylow/core";
 import { ImageFormat, Skia } from "@shopify/react-native-skia";
 
-import type { PhotoTurnPlan } from "@keylow/core";
+import type { PhotoDrawPlan } from "@keylow/core";
 
 /** Skia's JPEG encoder takes a whole number from 0 to 100 where the contract's quality is a fraction of 1. */
 const SKIA_JPEG_QUALITY = Math.round(PHOTO_JPEG_QUALITY * 100);
@@ -15,17 +15,19 @@ const SKIA_JPEG_QUALITY = Math.round(PHOTO_JPEG_QUALITY * 100);
 /** Long enough for two frames at 60 frames a second, so the reading board is on the screen before the turn holds the thread. */
 const PAINT_WAIT_MS = 32;
 
-type Turn = Extract<PhotoTurnPlan, { kind: "turn" }>;
+type Draw = Extract<PhotoDrawPlan, { kind: "draw" }>;
 
-/** The disposable things a turn makes, so one `finally` lets go of all of them whatever step ended it. */
+/** The disposable things a draw makes, so one `finally` lets go of all of them whatever step ended it. */
 type Disposable = { dispose: () => void };
 
 /**
- * The photo the server should be sent: pixels that are upright with no Orientation tag, as base64, or undefined when
- * they could not be made so. A photo that needs no turn (no Exif, Orientation 1, a value outside 1 to 8, or bytes that
- * are not a JPEG) comes back as the same string, and Skia is not touched. The turn is decided by core from the
- * Orientation tag in the camera's own bytes. Skia is handed a copy with the Exif removed, so it has no tag to apply
- * by itself, and core's turn is drawn exactly once. Nothing is written anywhere: the bytes live in memory only.
+ * The photo the server should be sent: pixels that are upright with no Orientation tag and no longer than core's
+ * size to send, as base64, or undefined when they could not be made so. A photo that needs no turn (no Exif,
+ * Orientation 1, a value outside 1 to 8, or bytes that are not a JPEG) and no shrink (its long edge is within the
+ * target) comes back as the same string, and Skia is not touched. The turn and the shrink are decided by core, in
+ * one matrix, from the Orientation tag and the size in the camera's own bytes. Skia is handed a copy with the Exif
+ * removed, so it has no tag to apply by itself, and core's matrix is drawn exactly once. Nothing is written
+ * anywhere: the bytes live in memory only.
  */
 export async function makePhotoUpright(
   base64: string,
@@ -35,7 +37,7 @@ export async function makePhotoUpright(
   if (bytes === null) {
     return base64;
   }
-  const plan = planPhotoTurn(bytes);
+  const plan = planPhotoDraw(bytes);
   if (plan.kind === "keep") {
     const reading = readJpeg(bytes);
     if (reading.ok) {
@@ -50,23 +52,27 @@ export async function makePhotoUpright(
   if (signal?.aborted === true) {
     return undefined;
   }
-  const upright = turnPhotoWithSkia(bytes, plan);
-  if (upright !== undefined) {
-    sayWhatWasSent("upright", plan.width, plan.height);
+  const drawn = drawPhotoWithSkia(bytes, plan);
+  if (drawn !== undefined) {
+    sayWhatWasSent(plan.change, plan.width, plan.height);
   }
 
-  return upright;
+  return drawn;
 }
 
 /** A development line with the size that went to the server. Never the bytes, and nothing at all in production. */
-function sayWhatWasSent(how: "as taken" | "upright", width: number, height: number): void {
+function sayWhatWasSent(how: "as taken" | Draw["change"], width: number, height: number): void {
   if (__DEV__) {
     console.log(`Photo sent ${how}, ${width} x ${height}`);
   }
 }
 
-/** Decodes the camera's JPEG without its Exif, draws core's turn onto a surface once and encodes a JPEG. Undefined on any failure. */
-export function turnPhotoWithSkia(bytes: Uint8Array, plan: Turn): string | undefined {
+/**
+ * Decodes the camera's JPEG without its Exif, draws it onto a surface once with core's matrix (the turn and the shrink
+ * together) and encodes a JPEG. Undefined on any failure, so a photo that could not be made the right way up and the
+ * right size is never sent in its place.
+ */
+export function drawPhotoWithSkia(bytes: Uint8Array, plan: Draw): string | undefined {
   // Essential, not a precaution: the iOS Skia applies the Exif tag when it decodes, so the Exif is removed first and
   // the turn is drawn once, by core's matrix.
   const withoutExif = stripJpegMetadata(bytes);
@@ -99,7 +105,8 @@ export function turnPhotoWithSkia(bytes: Uint8Array, plan: Turn): string | undef
     made.push(snapshot);
     const encoded = encodeToBase64(snapshot);
 
-    // Size is not judged here: the api client answers too_large for a photo over the bound, with its own board.
+    // The pixel size is core's, so it is not judged here. The bytes still can be over the limit, and the api client
+    // answers too_large for those, with its own board.
     return encoded;
   } catch {
     // No message and no error object: nothing of the photo may reach a log.

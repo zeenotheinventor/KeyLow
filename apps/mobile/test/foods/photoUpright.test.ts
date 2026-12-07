@@ -86,6 +86,129 @@ describe("makePhotoUpright", () => {
     });
   });
 
+  describe("a photo bigger than the size to send", () => {
+    // A phone camera's own 12 megapixels, with and without a sideways Orientation.
+    const bigPhoto = jpegBase64({ width: 4_032, height: 3_024 });
+    const bigSidewaysPhoto = jpegBase64({ width: 4_032, height: 3_024, orientation: 6 });
+
+    it("should draw one with no Orientation at 1,280 x 960, in one draw and one encode", async () => {
+      const sent = await makePhotoUpright(bigPhoto);
+
+      expect(sent).toBe(turnedBase64);
+      expect(photoSkia.surfaceSizes).toEqual([{ width: 1_280, height: 960 }]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.concatenated).toEqual([[1_280 / 4_032, 0, 0, 0, 960 / 3_024, 0, 0, 0, 1]]);
+      expect(photoSkia.encodeCalls).toEqual([{ format: SKIA_JPEG_FORMAT, quality: SKIA_QUALITY }]);
+    });
+
+    it("should turn and shrink one with Orientation 6 to 960 x 1,280 in one draw and one encode", async () => {
+      const sent = await makePhotoUpright(bigSidewaysPhoto);
+
+      expect(sent).toBe(turnedBase64);
+      expect(photoSkia.surfaceSizes).toEqual([{ width: 960, height: 1_280 }]);
+      expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+      expect(photoSkia.encodeCalls).toHaveLength(1);
+    });
+
+    it("should hand the decoder bytes with no Exif, so a decoder that honours the tag cannot turn it twice", async () => {
+      await makePhotoUpright(bigSidewaysPhoto);
+
+      const [decoded] = photoSkia.decodedBytes;
+      expect(photoSkia.decodedBytes).toHaveLength(1);
+      expect(readJpegOrientation(decoded ?? new Uint8Array())).toBeNull();
+    });
+
+    it("should dispose of everything it made", async () => {
+      await makePhotoUpright(bigPhoto);
+
+      expect(photoSkia.disposed).toEqual({ data: 1, image: 1, surface: 1, snapshot: 1 });
+    });
+
+    it("should shrink one whose Orientation is 1, and one whose Orientation is outside 1 to 8", async () => {
+      await makePhotoUpright(jpegBase64({ width: 4_032, height: 3_024, orientation: 1 }));
+      await makePhotoUpright(jpegBase64({ width: 4_032, height: 3_024, orientation: 9 }));
+
+      expect(photoSkia.surfaceSizes).toEqual([
+        { width: 1_280, height: 960 },
+        { width: 1_280, height: 960 },
+      ]);
+    });
+
+    it("should send a photo exactly at the long edge target as it came, and never touch Skia", async () => {
+      const atTarget = jpegBase64({ width: 1_280, height: 720 });
+
+      expect(await makePhotoUpright(atTarget)).toBe(atTarget);
+      expect(wasNothingDecoded()).toBe(true);
+      expect(photoSkia.surfaceSizes).toEqual([]);
+    });
+
+    it("should give nothing when the decoder reports another size than the camera's", async () => {
+      photoSkia.decodedSizeOverride = { width: 3_024, height: 4_032 };
+
+      expect(await makePhotoUpright(bigPhoto)).toBeUndefined();
+    });
+
+    it.each([
+      [
+        "the metadata cannot be stripped",
+        () => undefined,
+        jpegBase64({ width: 4_032, height: 3_024, withoutScan: true }),
+      ],
+      [
+        "the decoder gives nothing",
+        () => {
+          photoSkia.decodeGivesNothing = true;
+        },
+        bigPhoto,
+      ],
+      [
+        "the surface cannot be made",
+        () => {
+          photoSkia.surfaceCannotBeMade = true;
+        },
+        bigPhoto,
+      ],
+      [
+        "drawing throws",
+        () => {
+          photoSkia.throwsAt = "drawImage";
+        },
+        bigPhoto,
+      ],
+      [
+        "the encoder gives nothing",
+        () => {
+          photoSkia.encodeGivesNothing = true;
+        },
+        bigPhoto,
+      ],
+      [
+        "encoding throws",
+        () => {
+          photoSkia.throwsAt = "encode";
+        },
+        bigPhoto,
+      ],
+    ])(
+      "should give nothing, never the oversized photo, when %s",
+      async (_name, breakIt, base64) => {
+        breakIt();
+
+        expect(await makePhotoUpright(base64)).toBeUndefined();
+      },
+    );
+
+    it("should give nothing, and never call Skia, when cancelled during the wait", async () => {
+      const controller = new AbortController();
+
+      const pending = makePhotoUpright(bigPhoto, controller.signal);
+      controller.abort();
+
+      expect(await pending).toBeUndefined();
+      expect(photoSkia.decodedBytes).toEqual([]);
+    });
+  });
+
   describe("a dispose that throws", () => {
     it("should still send a good turned photo, and try to dispose of every object", async () => {
       photoSkia.disposeThrows = true;
@@ -306,6 +429,14 @@ describe("makePhotoUpright", () => {
 
       expect(log).toHaveBeenCalledTimes(1);
       expect(log).toHaveBeenCalledWith("Photo sent upright, 30 x 40");
+    });
+
+    it("should say the size that was sent for a photo that was shrunk, and for one turned and shrunk", async () => {
+      await makePhotoUpright(jpegBase64({ width: 4_032, height: 3_024 }));
+      await makePhotoUpright(jpegBase64({ width: 4_032, height: 3_024, orientation: 6 }));
+
+      expect(log).toHaveBeenNthCalledWith(1, "Photo sent smaller, 1280 x 960");
+      expect(log).toHaveBeenNthCalledWith(2, "Photo sent upright and smaller, 960 x 1280");
     });
 
     it("should say the size of a photo that was passed through", async () => {

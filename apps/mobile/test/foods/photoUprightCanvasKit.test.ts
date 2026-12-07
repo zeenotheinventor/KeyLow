@@ -3,7 +3,7 @@
  */
 import { base64ToBytes, bytesToBase64, readJpeg, readJpegOrientation } from "@keylow/core";
 import "@shopify/react-native-skia/jestSetup.js";
-import { AlphaType, ColorType, Skia } from "@shopify/react-native-skia";
+import { AlphaType, ColorType, ImageFormat, Skia } from "@shopify/react-native-skia";
 
 import { makePhotoUpright } from "../../components/PhotoCapture/photoUpright";
 
@@ -110,4 +110,65 @@ describe("makePhotoUpright with a real Skia", () => {
       expect([pixelColour(bytes, first), pixelColour(bytes, second)]).toEqual(colours);
     },
   );
+
+  // A 2,000 x 1,000 picture made in memory by the same Skia: red on the left half, blue on the right half, with no
+  // Exif. Nothing is written and no photo is kept.
+  function bigRedLeftBlueRight(): string {
+    const surface = Skia.Surface.Make(2_000, 1_000);
+    const canvas = surface?.getCanvas();
+    const paint = Skia.Paint();
+    paint.setColor(Skia.Color("red"));
+    canvas?.drawRect(Skia.XYWHRect(0, 0, 1_000, 1_000), paint);
+    paint.setColor(Skia.Color("blue"));
+    canvas?.drawRect(Skia.XYWHRect(1_000, 0, 1_000, 1_000), paint);
+
+    return surface?.makeImageSnapshot().encodeToBase64(ImageFormat.JPEG, 90) ?? "";
+  }
+
+  // One big endian Exif segment whose only entry is the Orientation, put straight after the start of image marker.
+  function withExifOrientation(bytes: Uint8Array, orientation: number): Uint8Array {
+    // prettier-ignore
+    const exif = [
+      0xff, 0xe1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+      0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+      0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientation, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00,
+    ];
+
+    return Uint8Array.from([...bytes.subarray(0, 2), ...exif, ...bytes.subarray(2)]);
+  }
+
+  it("should shrink a 2,000 x 1,000 photo to 1,280 x 640 with the picture kept whole", async () => {
+    const big = bigRedLeftBlueRight();
+    expect(readJpeg(base64ToBytes(big) ?? new Uint8Array())).toEqual({
+      ok: true,
+      width: 2_000,
+      height: 1_000,
+    });
+
+    const sent = await makePhotoUpright(big);
+
+    const bytes = base64ToBytes(sent ?? "") ?? new Uint8Array();
+    expect(readJpeg(bytes)).toEqual({ ok: true, width: 1_280, height: 640 });
+    expect(readJpegOrientation(bytes)).toBeNull();
+    expect([pixelColour(bytes, [100, 320]), pixelColour(bytes, [1_180, 320])]).toEqual([
+      "red",
+      "blue",
+    ]);
+  });
+
+  it("should turn and shrink a 2,000 x 1,000 photo with Orientation 6 to 640 x 1,280 in one draw", async () => {
+    const big = base64ToBytes(bigRedLeftBlueRight()) ?? new Uint8Array();
+    const tagged = bytesToBase64(withExifOrientation(big, 6));
+    expect(readJpegOrientation(base64ToBytes(tagged) ?? new Uint8Array())).toBe(6);
+
+    const sent = await makePhotoUpright(tagged);
+
+    const bytes = base64ToBytes(sent ?? "") ?? new Uint8Array();
+    expect(readJpeg(bytes)).toEqual({ ok: true, width: 640, height: 1_280 });
+    expect([pixelColour(bytes, [320, 100]), pixelColour(bytes, [320, 1_180])]).toEqual([
+      "red",
+      "blue",
+    ]);
+  });
 });
