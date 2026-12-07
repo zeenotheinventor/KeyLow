@@ -14,8 +14,10 @@ export function CameraPermissionPrompt({
   canAskAgain,
   onAllowCamera,
   onOpenSettings,
+  words,
+  secondaryAction,
 }: CameraPermissionPromptProps) {
-  const copy = canAskAgain ? CAMERA_PERMISSION.ask : CAMERA_PERMISSION.denied;
+  const copy = words ?? (canAskAgain ? CAMERA_PERMISSION.ask : CAMERA_PERMISSION.denied);
 
   return (
     <View className="flex-1 items-center justify-center gap-2 px-8 pb-[96px]">
@@ -36,6 +38,11 @@ export function CameraPermissionPrompt({
       >
         {copy.action}
       </Button>
+      {secondaryAction === undefined ? null : (
+        <Button fullWidth size="lg" variant="ghost" onPress={secondaryAction.onPress}>
+          {secondaryAction.label}
+        </Button>
+      )}
     </View>
   );
 }
