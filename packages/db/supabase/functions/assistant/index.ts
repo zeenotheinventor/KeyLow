@@ -74,19 +74,22 @@ Deno.serve(
         const recordPhotoUsage = (call: Parameters<typeof recordUsage>[1]) =>
           recordUsage(service, call);
         const foods = new Map<string, Promise<FoodAndPortions | null>>();
+        // The two model calls report under their own label, not the `mcp` one they inherit from the kitchen.
+        const reportPhoto: typeof reportError = (_functionName, code, caught) =>
+          reportError("photo", code, caught);
         const read = createPhotoReader({
           readEnv,
           generate: createGenerationServices({
             readEnv,
             recordUsage: recordPhotoUsage,
-            report: reportError,
+            report: reportPhoto,
             hasPrice,
           }).generate,
           pickFoods: createFoodPickService({
             route: "photo_read",
             readEnv,
             recordUsage: recordPhotoUsage,
-            report: reportError,
+            report: reportPhoto,
           }).pickFoods,
           candidatesOf: (words) => candidatesOfWords({ caller }, words),
           readFood: (foodId) => readFoodAndPortions({ caller }, foodId, foods),

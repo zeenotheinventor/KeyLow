@@ -45,6 +45,14 @@ async function startMessagesApi(replies: Reply[]) {
   };
 }
 
+// A parsed value that must be an object, narrowed rather than asserted.
+function recordOf(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Expected an object");
+  }
+  return Object.fromEntries(Object.entries(value));
+}
+
 const message = (text: string, overrides: Record<string, unknown> = {}) => ({
   id: "msg_1",
   type: "message",
@@ -136,9 +144,9 @@ Deno.test("the request is tool-less Opus 5.5 at effort low, with refusal fallbac
     assertEquals(body?.["max_tokens"], 3_000);
     assertEquals(body?.["fallbacks"], "default");
     assertEquals(body?.["system"], "You propose a recipe.");
-    const outputConfig = body?.["output_config"] as Record<string, unknown>;
+    const outputConfig = recordOf(body?.["output_config"]);
     assertEquals(outputConfig["effort"], "low");
-    assertEquals((outputConfig["format"] as Record<string, unknown>)["type"], "json_schema");
+    assertEquals(recordOf(outputConfig["format"])["type"], "json_schema");
     for (const key of [
       "tools",
       "tool_choice",
@@ -168,7 +176,7 @@ Deno.test(
       async ({ services, api }) => {
         await services.generate(suggestionRequest);
 
-        const outputConfig = api.bodies[0]?.["output_config"] as Record<string, unknown>;
+        const outputConfig = recordOf(api.bodies[0]?.["output_config"]);
         const schema = JSON.stringify(outputConfig["format"]);
         for (const field of ["name", "servings", "ingredients", "grams", "steps"]) {
           assertStringIncludes(schema, `"${field}"`);
@@ -575,8 +583,8 @@ Deno.test("a recipe generation sends the same request body as before the photo c
       system: "You propose a recipe.",
       messages: [{ role: "user", content: suggestionRequest.userContent }],
     });
-    assertEquals(Object.keys(outputConfig as Record<string, unknown>), ["effort", "format"]);
-    assertEquals((outputConfig as Record<string, unknown>)["effort"], "low");
+    assertEquals(Object.keys(recordOf(outputConfig)), ["effort", "format"]);
+    assertEquals(recordOf(outputConfig)["effort"], "low");
   });
 });
 
@@ -613,7 +621,7 @@ Deno.test(
         await services.generate({ ...photoRequest, effort: "medium" });
 
         assertEquals(usage[0]?.route, "photo_read");
-        const outputConfig = api.bodies[0]?.["output_config"] as Record<string, unknown>;
+        const outputConfig = recordOf(api.bodies[0]?.["output_config"]);
         assertEquals(outputConfig["effort"], "medium");
       },
     );

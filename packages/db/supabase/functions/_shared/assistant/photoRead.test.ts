@@ -121,6 +121,20 @@ Deno.test("a JPEG that ends before its frame is not_a_photo", async () => {
   assertEquals(await preparePhoto(postBytes(truncated)), { ok: false, kind: "not_a_photo" });
 });
 
+Deno.test("a JPEG with a frame and no scan, or with no end of image, is not_a_photo", async () => {
+  for (const options of [
+    { withScan: false },
+    { withEnd: false },
+    { withScan: false, withEnd: false },
+  ]) {
+    assertEquals(
+      await preparePhoto(postBytes(jpegOf(options))),
+      { ok: false, kind: "not_a_photo" },
+      JSON.stringify(options),
+    );
+  }
+});
+
 Deno.test("a JPEG over the byte limit is too_large", async () => {
   const large = jpegOf({ entropy: new Array(PHOTO_MAX_BYTES + 1).fill(0x11) });
 
@@ -216,6 +230,7 @@ type SetupOptions = {
   found?: { id: string; name: string }[][];
   pick?: FoodPickOutcome | "throw";
   gone?: string[];
+  readFails?: string[];
   searchFails?: boolean;
   deadlineMilliseconds?: number;
 };
@@ -276,11 +291,16 @@ function setup(options: SetupOptions = {}): Setup {
       );
     },
     readFood: (foodId) =>
-      Promise.resolve(
-        gone.includes(foodId)
-          ? null
-          : { food: foodRow(foodId, `Food ${foodId.slice(-2)}`), portions: [portionRow(foodId)] },
-      ),
+      options.readFails?.includes(foodId) === true
+        ? Promise.reject(new Error("database said: Test beans row"))
+        : Promise.resolve(
+            gone.includes(foodId)
+              ? null
+              : {
+                  food: foodRow(foodId, `Food ${foodId.slice(-2)}`),
+                  portions: [portionRow(foodId)],
+                },
+          ),
     report: (_function, _code, caught) => reported.push(caught),
     deadlineMilliseconds: options.deadlineMilliseconds ?? 5_000,
   };
@@ -450,6 +470,56 @@ Deno.test("a pick that throws ends as failed, reported once", async () => {
   assertEquals(await read(reader), { kind: "failed" });
   assertEquals(reported.length, 1);
 });
+
+Deno.test(
+  "a pick that names a position the item was not offered is not_found, whatever the position",
+  async () => {
+    for (const position of [1, 5, -1, 0.5]) {
+      const { reader } = setup({
+        pick: {
+          ok: true,
+          picks: [
+            { line: 0, position: 0 },
+            { line: 1, position },
+          ],
+        },
+      });
+
+      const result = await read(reader);
+
+      assert(result.kind === "foods");
+      assertEquals(
+        result.items.map((item) => item.status),
+        ["matched", "not_found"],
+        String(position),
+      );
+    }
+  },
+);
+
+Deno.test(
+  "a food that cannot be read is not_found beside the others, with one code-only log line",
+  async () => {
+    const spy = spyOnConsole();
+    try {
+      const { reader, reported } = setup({ readFails: [beansId] });
+
+      const result = await read(reader);
+
+      assert(result.kind === "foods");
+      assertEquals(
+        result.items.map((item) => item.status),
+        ["matched", "not_found"],
+      );
+      assertEquals(spy.lines.length, 1);
+      assertStringIncludes(spy.lines[0] ?? "", "code=food_read_failed");
+      assertFalse(spy.lines.join("\n").includes("Test beans"));
+      assertEquals(reported, []);
+    } finally {
+      spy.restore();
+    }
+  },
+);
 
 Deno.test("a food that is gone is not_found", async () => {
   const { reader } = setup({ gone: [beansId] });

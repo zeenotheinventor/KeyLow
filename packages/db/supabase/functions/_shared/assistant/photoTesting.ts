@@ -24,6 +24,10 @@ type JpegOptions = {
   withExif?: boolean;
   /** Extra entropy bytes, to make the file large. */
   entropy?: readonly number[];
+  /** False leaves out the start of scan and its data, which a reader that finds only the frame accepts. */
+  withScan?: boolean;
+  /** False leaves out the end of image. */
+  withEnd?: boolean;
 };
 
 /** SOI, JFIF, optional Exif, a table, the frame, a scan, its entropy data and EOI. */
@@ -32,6 +36,8 @@ export function jpegOf({
   height = 480,
   withExif = false,
   entropy = [0x12, 0x34, 0x56],
+  withScan = true,
+  withEnd = true,
 }: JpegOptions = {}): Uint8Array {
   return Uint8Array.from([
     0xff,
@@ -40,10 +46,8 @@ export function jpegOf({
     ...(withExif ? segment(0xe1, [...text("Exif"), 0, 0, ...exifBytes]) : []),
     ...segment(0xdb, [0, ...Array.from({ length: 64 }, () => 16)]),
     ...frameOf(width, height),
-    ...segment(0xda, [1, 1, 0x00, 0, 63, 0]),
-    ...entropy,
-    0xff,
-    0xd9,
+    ...(withScan ? [...segment(0xda, [1, 1, 0x00, 0, 63, 0]), ...entropy] : []),
+    ...(withEnd ? [0xff, 0xd9] : []),
   ]);
 }
 

@@ -90,7 +90,7 @@ function jsonOf(bytes: Uint8Array): unknown {
  */
 export async function preparePhoto(
   request: Request,
-  { strip = stripJpegMetadata }: { strip?: (bytes: Uint8Array) => Uint8Array } = {},
+  { strip = stripJpegMetadata }: { strip?: (bytes: Uint8Array) => Uint8Array | null } = {},
 ): Promise<PreparedPhoto> {
   const body = await readBodyUpTo(request, PHOTO_MAX_REQUEST_BYTES);
   if (body === null) {
@@ -114,8 +114,13 @@ export async function preparePhoto(
   if (Math.max(reading.width, reading.height) > PHOTO_MAX_LONG_EDGE_PX) {
     return { ok: false, kind: "too_large" };
   }
+  // Null is a file with no scan or no end of image, which `readJpeg` alone accepts: it is refused here, before a
+  // turn is spent.
   const stripped = strip(bytes);
-  // A file with a frame and no scan reads as a JPEG, so the stripped file must read the same size.
+  if (stripped === null) {
+    return { ok: false, kind: "not_a_photo" };
+  }
+  // The stripped file must read the same size.
   const again = readJpeg(stripped);
   if (!again.ok || again.width !== reading.width || again.height !== reading.height) {
     return { ok: false, kind: "not_a_photo" };
@@ -233,8 +238,17 @@ export function createPhotoReader(
       return { kind: image };
     }
     const foodIds = await chosenFoodIds(input, items);
+    // A food that cannot be read is not found, as one that is gone is, and the other items keep their matches. The
+    // failure is neither reported nor logged beyond a code, because its message could quote the row.
     const found = await Promise.all(
-      foodIds.map((foodId) => (foodId === null ? null : readFood(foodId))),
+      foodIds.map((foodId) =>
+        foodId === null
+          ? null
+          : readFood(foodId).catch(() => {
+              logLine("warn", "photo food read failed", { code: "food_read_failed" });
+              return null;
+            }),
+      ),
     );
     const checked = photoReadResultSchema.safeParse({
       kind: "foods",

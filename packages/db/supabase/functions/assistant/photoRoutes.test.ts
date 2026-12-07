@@ -208,6 +208,22 @@ Deno.test("a photo that is too large, not a photo or not a request uses no turn"
 });
 
 Deno.test(
+  "a JPEG with no scan or no end of image is not_a_photo, with no turn used and no model call",
+  async () => {
+    await withEnvironment(on, async () => {
+      for (const options of [{ withScan: false }, { withEnd: false }]) {
+        const { handler, consumed, read } = fake();
+
+        const response = await handler(photoRequest(base64Of(jpegOf(options))));
+
+        assertEquals(await response.json(), { kind: "not_a_photo" });
+        assertEquals([consumed, read], [[], []]);
+      }
+    });
+  },
+);
+
+Deno.test(
   "a person who has not consented gets consent_needed and the model is not reached",
   async () => {
     await withEnvironment(on, async () => {

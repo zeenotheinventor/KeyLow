@@ -18,6 +18,16 @@ import { readJpeg, stripJpegMetadata } from "../../src/photoLog";
 
 const bytesOf = (...parts: number[][]) => Uint8Array.from(parts.flat());
 
+// The stripped bytes of a file the test knows is whole.
+function strippedOf(bytes: Uint8Array): Uint8Array {
+  const stripped = stripJpegMetadata(bytes);
+  if (stripped === null) {
+    throw new Error("The JPEG was not whole");
+  }
+
+  return stripped;
+}
+
 describe("readJpeg", () => {
   it("should read the size from the start of frame", () => {
     expect(readJpeg(buildJpeg({ frame: frameSegment(1280, 720) }))).toEqual({
@@ -138,7 +148,7 @@ describe("stripJpegMetadata", () => {
   });
 
   it("should leave nothing of the Exif words in the bytes", () => {
-    const stripped = stripJpegMetadata(withMetadata);
+    const stripped = strippedOf(withMetadata);
     const asText = String.fromCharCode(...stripped);
 
     expect(asText).not.toContain("Exif");
@@ -147,7 +157,7 @@ describe("stripJpegMetadata", () => {
   });
 
   it("should read the same size before and after", () => {
-    expect(readJpeg(stripJpegMetadata(withMetadata))).toEqual(readJpeg(withMetadata));
+    expect(readJpeg(strippedOf(withMetadata))).toEqual(readJpeg(withMetadata));
   });
 
   it("should give back the same bytes for a JPEG with no metadata", () => {
@@ -158,7 +168,7 @@ describe("stripJpegMetadata", () => {
   });
 
   it("should keep the JFIF segment, the tables, the frame and the entropy data", () => {
-    const stripped = stripJpegMetadata(withMetadata);
+    const stripped = strippedOf(withMetadata);
 
     expect([...stripped].slice(SOI.length, SOI.length + jfifSegment.length)).toEqual(jfifSegment);
     expect([...stripped].slice(-(entropyData.length + EOI.length))).toEqual([
@@ -207,18 +217,31 @@ describe("stripJpegMetadata", () => {
     expect(stripJpegMetadata(withTrailer)).toEqual(withoutMetadata);
   });
 
-  it("should keep the entropy data of a JPEG cut short, with no metadata in it", () => {
-    const cut = withMetadata.slice(0, withMetadata.length - 5);
-    const stripped = stripJpegMetadata(cut);
-
-    expect(String.fromCharCode(...stripped)).not.toContain("Exif");
-    expect(readJpeg(stripped)).toMatchObject({ ok: true, width: 1280, height: 720 });
+  it("should give back null for a JPEG cut short, with no end of image", () => {
+    expect(stripJpegMetadata(withMetadata.slice(0, withMetadata.length - 5))).toBeNull();
   });
 
-  it("should keep none of the bytes it cannot read as segments", () => {
+  it("should give back null for a JPEG with its end of image removed", () => {
+    expect(stripJpegMetadata(withMetadata.slice(0, withMetadata.length - EOI.length))).toBeNull();
+  });
+
+  it("should give back null for a JPEG with a frame and no scan", () => {
+    expect(
+      stripJpegMetadata(bytesOf(SOI, jfifSegment, tableSegment, frameSegment(640, 480), EOI)),
+    ).toBeNull();
+  });
+
+  it("should end the stripped bytes with the end of image and hold a scan", () => {
+    const stripped = [...strippedOf(withMetadata)];
+
+    expect(stripped.slice(-EOI.length)).toEqual(EOI);
+    expect(stripped.join(",")).toContain(scanSegment.join(","));
+  });
+
+  it("should give back null for bytes it cannot read as segments before the end of image", () => {
     const garbled = bytesOf(SOI, jfifSegment, [0x12, 0x34], exifSegment, EOI);
 
-    expect(stripJpegMetadata(garbled)).toEqual(bytesOf(SOI, jfifSegment));
+    expect(stripJpegMetadata(garbled)).toBeNull();
   });
 
   it("should not change the bytes it is given", () => {

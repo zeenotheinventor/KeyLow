@@ -150,9 +150,16 @@ const isMetadata = (marker: number): boolean =>
  * removed. The JFIF segment, the tables, the frame, the scans and their entropy data stay as they were, so a
  * JPEG with none of them comes back equal. Anything after the end of image is dropped, because a trailer can
  * hold metadata, and so are bytes that are not a segment. Give it bytes `readJpeg` accepted.
+ * It gives back null for a file with no start of scan or no end of image reached by the walk (a frame and nothing
+ * more, a file cut short, or bytes that stop being segments), so the bytes it returns always hold a scan and end
+ * in the end of image. `readJpeg` alone accepts a file with a frame and no scan.
  */
-export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
-  const kept = walkSegments(bytes).segments.filter(({ marker }) => !isMetadata(marker));
+export function stripJpegMetadata(bytes: Uint8Array): Uint8Array | null {
+  const { segments, stoppedAt } = walkSegments(bytes);
+  if (stoppedAt !== "end_of_image" || !segments.some(({ marker }) => marker === START_OF_SCAN)) {
+    return null;
+  }
+  const kept = segments.filter(({ marker }) => !isMetadata(marker));
   const stripped = new Uint8Array(kept.reduce((total, { start, end }) => total + end - start, 0));
   let offset = 0;
   for (const { start, end } of kept) {
