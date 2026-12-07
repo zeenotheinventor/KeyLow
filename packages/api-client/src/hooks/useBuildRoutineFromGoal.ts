@@ -8,7 +8,7 @@ import {
   checkUndoRoutineFromGoal,
   undoRoutineFromGoal,
 } from "../repos/goalRoutine";
-import { putRoutineInCache, refreshTraining } from "../routineCache";
+import { putActiveRoutineInCache, putRoutineInCache, refreshTraining } from "../routineCache";
 
 import type { RoutineBuilt, UndoUnavailableReason } from "../repos/goalRoutine";
 import type { RoutineDetail } from "../repos/routineSchemas";
@@ -49,8 +49,9 @@ export type UndoCheck =
  * A second press while one is pending joins it. `undo` takes back the last `built` outcome of this hook
  * instance and nothing else: it lives as long as the screen that holds the hook and is never persisted.
  * `checkUndo` asks the same questions as `undo` without writing, for a screen that must say before any
- * press that Undo is gone. After a build or an undo that wrote, or failed, every training query is marked
- * stale, since the plan changed. An answer that wrote nothing refreshes nothing, except an Undo that is
+ * press that Undo is gone. After a build or an undo that wrote, the active routine is read once and put in
+ * the cache before the answer, so the Train home never reads "no active routine" in between. After a
+ * build or an undo that wrote, or failed, every training query is marked stale, since the plan changed. An answer that wrote nothing refreshes nothing, except an Undo that is
  * unavailable because of `other_active`, `edited` or `previous_unavailable`, which says the cache is out
  * of date. `workout_in_progress` and `checkUndo` never refresh.
  */
@@ -74,6 +75,7 @@ export function useBuildRoutineFromGoal() {
         fingerprint: result.fingerprint,
       };
       putRoutineInCache(queryClient, result.routine);
+      await putActiveRoutineInCache(queryClient, client);
       refreshTraining(queryClient);
       return {
         kind: "built",
@@ -105,6 +107,7 @@ export function useBuildRoutineFromGoal() {
         return result;
       }
       lastBuilt.current = null;
+      await putActiveRoutineInCache(queryClient, client);
       refreshTraining(queryClient);
       return { kind: "undone" };
     } catch {
