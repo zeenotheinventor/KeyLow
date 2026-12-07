@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { photoScreenOf } from "../../src/photoLog";
+import { PHOTO_ASSISTANT_LEAD_LINES } from "../../src/copy";
+import { describePhotoNotice, photoGateOf, photoScreenOf } from "../../src/photoLog";
 
+import type { AssistantNotice } from "../../src/assistant";
 import type { PhotoClientOutcome, PhotoReadItem } from "../../src/photoLog";
 
 const notFoundItem: PhotoReadItem = { status: "not_found", words: "green sauce", grams: 20 };
@@ -46,14 +48,105 @@ describe("photoScreenOf", () => {
     expect(photoScreenOf(outcomes.photo_off)).toEqual({ screen: "failed", photoIsOff: true });
   });
 
-  it("should carry the notice for the screen that shows it", () => {
-    expect(photoScreenOf(outcomes.notice)).toEqual({
-      screen: "notice",
-      notice: { code: "switched_off" },
-    });
-  });
+  it.each([
+    [
+      { code: "day_limit", resetsAt: "2026-12-09T00:00:00Z" },
+      { screen: "day_limit", resetsAt: "2026-12-09T00:00:00Z" },
+    ],
+    [
+      { code: "resting", resumesOn: "2027-01-01" },
+      { screen: "resting", resumesOn: "2027-01-01" },
+    ],
+    [{ code: "switched_off" }, { screen: "switched_off" }],
+    [{ code: "consent_needed" }, { screen: "consent_needed" }],
+    [{ code: "plus" }, { screen: "plus" }],
+    [{ code: "turn_failed" }, { screen: "failed", photoIsOff: false }],
+  ] satisfies [AssistantNotice, ReturnType<typeof photoScreenOf>][])(
+    "should give the board of the %j notice",
+    (notice, screen) => {
+      expect(photoScreenOf({ kind: "notice", notice })).toEqual(screen);
+    },
+  );
 
   it("should give cancelled for a cancelled photo, which shows nothing", () => {
     expect(photoScreenOf(outcomes.cancelled)).toEqual({ screen: "cancelled" });
+  });
+});
+
+describe("photoGateOf", () => {
+  it.each([
+    [{ code: "switched_off" }, { screen: "switched_off" }],
+    [{ code: "consent_needed" }, { screen: "consent_needed" }],
+    [{ code: "plus" }, { screen: "plus" }],
+  ] satisfies [AssistantNotice, ReturnType<typeof photoGateOf>][])(
+    "should stop the camera for the %j status",
+    (notice, gate) => {
+      expect(photoGateOf({ notice })).toEqual(gate);
+    },
+  );
+
+  it.each([
+    ["an open status", { notice: null }],
+    [
+      "a day limit, which only the server's answer to a photo decides",
+      {
+        notice: { code: "day_limit", resetsAt: "2026-12-09T00:00:00Z" },
+      },
+    ],
+    ["a resting status", { notice: { code: "resting", resumesOn: "2027-01-01" } }],
+    ["a failed turn", { notice: { code: "turn_failed" } }],
+    ["a status that is not known", undefined],
+  ] satisfies [string, Parameters<typeof photoGateOf>[0]][])(
+    "should go on to the camera for %s",
+    (_name, status) => {
+      expect(photoGateOf(status)).toEqual({ screen: "camera" });
+    },
+  );
+});
+
+describe("describePhotoNotice", () => {
+  it("should word the day limit with the lead line, then the assistant's own words, in the person's time zone", () => {
+    expect(
+      describePhotoNotice(
+        { screen: "day_limit", resetsAt: "2026-07-09T00:00:00Z" },
+        "Europe/London",
+      ),
+    ).toEqual({
+      title: "You have used today's turns",
+      lines: [
+        PHOTO_ASSISTANT_LEAD_LINES.day_limit,
+        "The assistant is back at 1 am. Logging, search and quick add work as normal.",
+      ],
+    });
+  });
+
+  it("should word resting with its date", () => {
+    expect(describePhotoNotice({ screen: "resting", resumesOn: "2027-01-01" }, "UTC")).toEqual({
+      title: "The assistant is resting until 1 January",
+      lines: [
+        PHOTO_ASSISTANT_LEAD_LINES.resting,
+        "It has reached this month's limit. Your conversations are kept. Everything else in Ki-Lo works as normal.",
+      ],
+    });
+  });
+
+  it("should word switched off", () => {
+    expect(describePhotoNotice({ screen: "switched_off" }, "UTC")).toEqual({
+      title: "The assistant is switched off for now",
+      lines: [
+        PHOTO_ASSISTANT_LEAD_LINES.switched_off,
+        "Try again later. Everything else in Ki-Lo works as normal.",
+      ],
+    });
+  });
+
+  it("should word plus as the assistant words it, under the lead line switched off uses", () => {
+    expect(describePhotoNotice({ screen: "plus" }, "UTC")).toEqual({
+      title: "The assistant is part of Ki-Lo Plus",
+      lines: [
+        PHOTO_ASSISTANT_LEAD_LINES.switched_off,
+        "Your account does not include Ki-Lo Plus at the moment. Logging, search and quick add work as normal.",
+      ],
+    });
   });
 });
