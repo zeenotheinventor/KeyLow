@@ -1,6 +1,6 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { useRouter, useSegments } from "expo-router";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { AchievementSync } from "../../lib/achievements";
@@ -162,8 +162,10 @@ export function AuthGate({ children, readStoredUserId = readNoStoredUserId }: Au
           <TermsGate onStateChange={setTermsGateState} />
           <SetupGate />
           <DeviceTimeZoneSync />
-          <AchievementSync key={accountId} accountId={accountId} />
-          <AchievementCelebration key={accountId} />
+          <Fragment key={accountId}>
+            <AchievementSync accountId={accountId} />
+            <AchievementCelebration />
+          </Fragment>
           <HealthImportRunner />
           <CheckinRunner />
           <ReminderScheduler accountId={accountId} />
