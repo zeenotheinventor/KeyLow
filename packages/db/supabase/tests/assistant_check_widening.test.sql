@@ -1,4 +1,5 @@
--- Asserts the two checks that ADR 0003, Amendment 22 widens for the kitchen: assistant_messages.role
+-- Asserts the two checks that ADR 0003, Amendment 22 widens for the kitchen (and Amendment 29 widens again
+-- for photo logging, which its own file proves): assistant_messages.role
 -- accepts `system`, and assistant_usage.route accepts `recipe_generate` and `plan_generate`. The values
 -- that were already allowed still are, and a value nobody named is still refused.
 --
@@ -74,7 +75,7 @@ select throws_ok(
   $$select pg_temp.add_usage('coaching')$$,
   '23514',
   'new row for relation "assistant_usage" violates check constraint "assistant_usage_route_check"',
-  'a route outside the five is refused'
+  'a route outside the six is refused'
 );
 
 -- The checks keep their names, so every other test and tool that names them still finds them.
@@ -99,8 +100,8 @@ select is(
 select is(
   (select pg_get_constraintdef(oid) from pg_constraint
     where conrelid = 'public.assistant_usage'::regclass and conname = 'assistant_usage_route_check'),
-  $$CHECK ((route = ANY (ARRAY['describe_or_ask'::text, 'compact'::text, 'recipe_parse'::text, 'recipe_generate'::text, 'plan_generate'::text])))$$,
-  'the route check lists the five routes and nothing else'
+  $$CHECK ((route = ANY (ARRAY['describe_or_ask'::text, 'compact'::text, 'recipe_parse'::text, 'recipe_generate'::text, 'plan_generate'::text, 'photo_read'::text])))$$,
+  'the route check lists the six routes and nothing else'
 );
 
 select * from finish();
