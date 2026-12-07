@@ -37,8 +37,13 @@ export const DEFAULT_PHOTO_EVAL_DIR = "/Users/dmazino/workspace/keylow-wt/photo-
 /** The most a run may spend, in USD, when `--budget-usd` is left out. */
 export const DEFAULT_BUDGET_USD = 3;
 
-const USAGE =
-  "Usage: check:photos [--dir <folder>] [--model <model>] [--effort <effort>] [--budget-usd <dollars>] [--validate-only] [--out <folder>] [--help]";
+/**
+ * The most `--budget-usd` accepts, in USD. It is the largest choice of the workflow's `photoBudgetUsd` input
+ * (`.github/workflows/assistant-evals.yml`), so the two must move together.
+ */
+export const MAXIMUM_BUDGET_USD = 5;
+
+const USAGE = `Usage: check:photos [--dir <folder>] [--model <model>] [--effort <effort>] [--budget-usd <dollars, at most ${MAXIMUM_BUDGET_USD}>] [--validate-only] [--out <folder>] [--help]`;
 
 const HELP = [
   USAGE,
@@ -46,7 +51,7 @@ const HELP = [
   `  --dir <folder>        The set: manifest.json and its photos. Default: $KILO_PHOTO_EVAL_DIR, else ${DEFAULT_PHOTO_EVAL_DIR}.`,
   `  --model <model>       The model the served function is expected to run: ${PHOTO_MODELS.join(", ")}. Default: ${DEFAULT_PHOTO_MODEL}.`,
   `  --effort <effort>     The effort it is told to have run: ${PHOTO_EFFORTS.join(", ")}. Required for a run, because the usage rows cannot confirm it.`,
-  `  --budget-usd <n>      Stop before the next photo once the run has cost more than this. Default: ${DEFAULT_BUDGET_USD}.`,
+  `  --budget-usd <n>      Stop before the next photo once the run has cost more than this, at most USD ${MAXIMUM_BUDGET_USD}. Default: ${DEFAULT_BUDGET_USD}.`,
   "  --validate-only       Check the manifest and the photo files, call nothing and exit.",
   "  --out <folder>        Where the JSON and Markdown reports go. Default: <dir>/reports. Never inside the repository, which is public.",
   "",
@@ -125,6 +130,9 @@ function parseOptions(
     values["budget-usd"] === undefined ? DEFAULT_BUDGET_USD : Number(values["budget-usd"]);
   if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) {
     return "--budget-usd must be a number above 0.";
+  }
+  if (budgetUsd > MAXIMUM_BUDGET_USD) {
+    return `--budget-usd must be at most USD ${MAXIMUM_BUDGET_USD}.`;
   }
 
   // Nothing in the usage rows says which effort ran, so a run must be told it and a check need not be.

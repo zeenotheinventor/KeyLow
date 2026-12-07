@@ -1,4 +1,4 @@
-import { CAMERA_PERMISSION } from "@keylow/core/copy";
+import { CAMERA_SYSTEM_PURPOSE } from "@keylow/core/copy";
 import { themes } from "@keylow/tokens";
 
 import appJson from "../app.json";
@@ -85,10 +85,25 @@ describe("app.json", () => {
       });
     });
 
-    // The system prompt and the scanner's own screen ask for the camera, so they say the same thing, in
-    // the app's own name.
-    it("should ask for the camera in the words the scanner's own camera screen uses", () => {
-      expect(pluginOptions("expo-camera")?.cameraPermission).toBe(CAMERA_PERMISSION.ask.body);
+    // iOS has one camera purpose string for the whole app, and it must name every use of the camera. The
+    // string lives in core copy because app.json cannot import it, so this test holds the two together.
+    // The scanner's own pre-prompt screen is per feature and may say less.
+    it("should use the one camera purpose string from core copy, which names every use of the camera", () => {
+      expect(pluginOptions("expo-camera")?.cameraPermission).toBe(CAMERA_SYSTEM_PURPOSE);
+    });
+
+    it("should carry the photo capture flag that the photo screens read", () => {
+      expect(expo.extra.photoCapture).toBe(true);
+    });
+  });
+
+  describe("native build properties", () => {
+    it("should adopt the UIKit scene lifecycle that Xcode 27 builds need", () => {
+      expect(pluginOptions("expo-build-properties")?.ios).toEqual({ enableSceneSupport: true });
+    });
+
+    it("should keep the Android minimum SDK at 26", () => {
+      expect(pluginOptions("expo-build-properties")?.android).toEqual({ minSdkVersion: 26 });
     });
   });
 

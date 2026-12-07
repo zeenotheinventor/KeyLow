@@ -26,6 +26,26 @@ describe("eas.json", () => {
     });
   });
 
+  // This file does not resolve `extends`, so the image is pinned on `base` and the chain that carries it to
+  // the store build and the device build is pinned link by link.
+  describe("the iOS build image", () => {
+    it("should pin the Xcode 27 image on the base profile", () => {
+      expect(build.base.ios.image).toBe("macos-tahoe-26.6-xcode-27.2");
+    });
+
+    it("should reach the store build and the device build through extends, so both use it", () => {
+      expect(build.production.extends).toBe("base");
+      expect(build["development-device"].extends).toBe("development");
+      expect(build.development.extends).toBe("base");
+    });
+
+    it("should not override the image on any profile that extends base", () => {
+      expect("ios" in build.production).toBe(false);
+      expect("image" in build.development.ios).toBe(false);
+      expect("image" in build["development-device"].ios).toBe(false);
+    });
+  });
+
   it("should build the development profile as an iOS Simulator app, which needs no Apple account", () => {
     expect(build.development.ios.simulator).toBe(true);
   });
