@@ -21,11 +21,23 @@
 //   POST /__mock/anthropic/register   register the replies for a marker
 //   GET  /__mock/anthropic/requests   the request bodies recorded for ?marker=
 //   POST /__mock/anthropic/forget     forget the replies and requests of a marker
+// Development mode (`startOffMock(port, { developmentMode: true })`, which only `mock:serve` sets, KEY-1183) adds:
+//   POST /__mock/anthropic/dev-photo  switch the canned photo answer, see anthropicDevelopmentMode.ts
+// and answers a photo request, and the food pick after it, that matches no marker. Every request it keeps has an
+// image's data replaced by its length. The ones no marker owns are under the empty marker.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
 
+import {
+  defaultDevPhotoAnswer,
+  devPhotoReplyOf,
+  devPickReplyOf,
+  holdsImage,
+  isDevPhotoAnswer,
+  keptRequestOf,
+} from "./anthropicDevelopmentMode";
 import { isScriptedReplyList } from "./anthropicMock";
 import { defaultReply, messageOf, messageStreamOf } from "./anthropicStream";
 
@@ -278,17 +290,37 @@ function listeningPort(server: Server): number {
   return address.port;
 }
 
+export type OffMockOptions = {
+  /** Answers a photo request, and the food pick after it, that no marker owns. Only `mock:serve` sets it. */
+  developmentMode?: boolean;
+};
+
+// The requests that no marker owns are kept under this one, in development mode.
+const unownedMarker = "";
+
+function toDevPhotoAnswer(body: unknown) {
+  const answer = isRecord(body) ? body["answer"] : undefined;
+  if (!isDevPhotoAnswer(answer)) {
+    throw new Error("A dev-photo switch needs an answer that is one of the known answers");
+  }
+  return answer;
+}
+
 /**
  * Starts the mock on every interface, because a container reaches the host through the gateway.
  * Pass port 0 to take any free port. A start that fails says which port and why.
  */
-export function startOffMock(port: number): Promise<OffMockServer> {
+export function startOffMock(
+  port: number,
+  { developmentMode = false }: OffMockOptions = {},
+): Promise<OffMockServer> {
   const answers = new Map<string, Answer>();
   const searchAnswers = new Map<string, Answer[]>();
   const calls: RecordedCall[] = [];
   const searchCalls: RecordedSearchCall[] = [];
   const modelScripts = new Map<string, ScriptedReply[]>();
   const modelRequests = new Map<string, ModelRequestBody[]>();
+  let devPhotoAnswer = defaultDevPhotoAnswer;
 
   // Answers with the reply the request's marker scripts, or the default reply when no registered marker is in
   // the body: streamed for the turn loop, and as one JSON message for the calls that do not ask for a stream
@@ -305,11 +337,13 @@ export function startOffMock(port: number): Promise<OffMockServer> {
       return;
     }
     const marker = [...modelScripts.keys()].find((registered) => bodyText.includes(registered));
+    // In development mode the mock keeps no image: what it keeps has the data replaced by its length.
+    const kept = developmentMode ? keptRequestOf(body) : body;
     let reply = defaultReply;
     let index = 0;
     if (marker !== undefined) {
       const recorded = modelRequests.get(marker) ?? [];
-      recorded.push(body);
+      recorded.push(kept);
       modelRequests.set(marker, recorded);
       index = recorded.length - 1;
       const scripted = modelScripts.get(marker)?.[index];
@@ -318,6 +352,12 @@ export function startOffMock(port: number): Promise<OffMockServer> {
         return;
       }
       reply = scripted;
+    } else if (developmentMode) {
+      const canned = holdsImage(body) ? devPhotoReplyOf(devPhotoAnswer) : devPickReplyOf(body);
+      if (canned !== undefined) {
+        reply = canned;
+        modelRequests.set(unownedMarker, [...(modelRequests.get(unownedMarker) ?? []), kept]);
+      }
     }
     if (reply.delayMilliseconds !== undefined) {
       await delay(reply.delayMilliseconds);
@@ -383,6 +423,15 @@ export function startOffMock(port: number): Promise<OffMockServer> {
     }
     if (request.method === "GET" && url.pathname === "/__mock/anthropic/requests") {
       send(response, 200, modelRequests.get(url.searchParams.get("marker") ?? "") ?? []);
+      return;
+    }
+    if (
+      developmentMode &&
+      request.method === "POST" &&
+      url.pathname === "/__mock/anthropic/dev-photo"
+    ) {
+      devPhotoAnswer = toDevPhotoAnswer(await readJson(request));
+      send(response, 204, null);
       return;
     }
     if (request.method === "POST" && url.pathname === "/__mock/anthropic/forget") {

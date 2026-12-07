@@ -3,6 +3,7 @@
 import { offMockPort } from "./offMock";
 import { startOffMock } from "./offMockServer";
 
+import type { OffMockOptions } from "./offMockServer";
 import type { StackConfig } from "./stack";
 
 const functionsHint =
@@ -42,9 +43,11 @@ export async function requireServedFunction(stack: StackConfig, name: string): P
 }
 
 /** Starts the Open Food Facts mock on its port and returns what stops it. */
-export async function startOffMockOrExplain(): Promise<() => Promise<void>> {
+export async function startOffMockOrExplain(
+  options?: OffMockOptions,
+): Promise<() => Promise<void>> {
   try {
-    return (await startOffMock(offMockPort)).close;
+    return (await startOffMock(offMockPort, options)).close;
   } catch (cause) {
     throw new Error(
       `Could not start the Open Food Facts mock on port ${offMockPort}. Another test run is probably using it.`,
