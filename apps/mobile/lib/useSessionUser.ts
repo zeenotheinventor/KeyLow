@@ -29,7 +29,7 @@ export function useSessionUser(): User | null {
         if (data.session !== null) {
           return data.session.user;
         }
-        return isAuthRetryableFetchError(error) ? await readStoredUser() : null;
+        return isAuthRetryableFetchError(error) ? await readStoredUser().catch(() => null) : null;
       })
       .then((readUser) => {
         if (!isCancelled && !hasHeardAnEvent) {

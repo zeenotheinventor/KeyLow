@@ -128,6 +128,30 @@ describe("useSessionUser", () => {
       expect(result.current).toBeNull();
     });
 
+    it("should be null, with nothing left unhandled, when the stored account cannot be read", async () => {
+      mockSupabaseClient.auth.getSession.mockResolvedValue({
+        data: { session: null },
+        error: new AuthRetryableFetchError("Failed to fetch", 0),
+      });
+      mockReadStoredUser.mockRejectedValue(new Error("storage unavailable"));
+      const unhandledRejections: unknown[] = [];
+      const recordRejection = (reason: unknown) => {
+        unhandledRejections.push(reason);
+      };
+      process.on("unhandledRejection", recordRejection);
+
+      const { result } = await renderHook(() => useSessionUser());
+      await waitFor(() => {
+        expect(mockReadStoredUser).toHaveBeenCalled();
+      });
+      // An unhandled rejection is reported by Node on a later turn of the event loop.
+      await new Promise((resolve) => setImmediate(resolve));
+      process.off("unhandledRejection", recordRejection);
+
+      expect(result.current).toBeNull();
+      expect(unhandledRejections).toEqual([]);
+    });
+
     it("should be replaced by the account of a later refresh", async () => {
       signInAsWhileOffline(address, emailAccount);
       const { result } = await renderHook(() => useSessionUser());
