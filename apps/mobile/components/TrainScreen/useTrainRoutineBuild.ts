@@ -48,8 +48,8 @@ type BuiltRoutine = { id: string; name: string; refusal: UndoRefusal | null };
  * the tab loses focus, which also ends the cannot build card. An Undo that answers `unavailable` keeps the
  * notice and swaps the Undo button and the line under the title for the line that says why, which a screen
  * reader hears. A build that did not go through, and an Undo that did not, go to `notices` as a failure with a
- * way to try again, which does nothing once the notice has gone or Undo was refused. No outcome is shown or logged beyond that, since
- * the reason of a refusal is never the screen's to say.
+ * way to try again, which does nothing once the notice has gone or Undo was refused. No outcome is shown or
+ * logged beyond that, since the reason of a refusal is never the screen's to say.
  *
  * A second press while the work is under way does nothing, so the work happens once, and Build does nothing
  * while the notice shows, since the home is then only waiting to read the routine it was just given.
