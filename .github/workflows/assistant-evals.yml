@@ -8,6 +8,12 @@ name: Assistant evals
 #
 #   gh workflow run assistant-evals.yml --ref main -f sets="ask redTeam"
 #
+# The photo eval (KEY-1186) runs from the same workflow. Choosing a photo model, or switching on
+# photoValidateOnly, makes a photo run: the public photo set is built on the runner and `check:photos`
+# scores one candidate, and `check:assistant` does not run. With no photo input the file does what it did
+# before. A validate-only run builds the set and checks the manifest, calls no model and needs neither the
+# stack nor the key, so the stack and serve steps are skipped.
+#
 # The stack and the serving copy the `db` job of ci.yml, minus what this job does not use (pgTAP, type
 # generation and the Open Food Facts mock). Read that job for the long account of why each step is shaped
 # the way it is. The CLI pin and the image tags below are copies, so bump them here whenever they move
@@ -25,6 +31,37 @@ on:
         type: boolean
         required: false
         default: false
+      photoModel:
+        description: The photo model to score (KEY-1186). Anything but none makes a photo run, and the assistant sets do not run. The served functions get it as ASSISTANT_PHOTO_MODEL.
+        type: choice
+        options:
+          - none
+          - claude-opus-5-5
+          - claude-haiku-5-5
+        required: false
+        default: none
+      photoEffort:
+        description: The effort of the photo call, set as ASSISTANT_PHOTO_EFFORT and handed to check:photos, which cannot confirm it. Used by a photo run only.
+        type: choice
+        options:
+          - low
+          - medium
+        required: false
+        default: low
+      photoBudgetUsd:
+        description: The run stops before the next photo once it has cost more than this many USD, so it can overshoot by one photo. Used by a photo run only.
+        type: choice
+        options:
+          - "1"
+          - "3"
+          - "5"
+        required: false
+        default: "3"
+      photoValidateOnly:
+        description: Build the photo set and check its manifest, call no model and spend nothing. A photo run with this on needs no photoModel.
+        type: boolean
+        required: false
+        default: false
 
 # A second dispatch on the same ref replaces the first, so one ref never spends tokens twice at once.
 concurrency:
@@ -38,6 +75,12 @@ jobs:
     # The environment holds the secret ANTHROPIC_EVAL_API_KEY and has no branch rule (ADR 0006). The
     # production environment is never used here.
     environment: assistant-evals
+    # What this dispatch is. PHOTO_RUN is true when a photo model is chosen or validate-only is on, and the
+    # steps of the photo run test it. VALIDATE_ONLY is true for a photo run that calls no model, and the
+    # steps that start and serve the stack test it, because a run without a model has no use for them.
+    env:
+      PHOTO_RUN: ${{ (inputs.photoModel != 'none' && inputs.photoModel != '') || inputs.photoValidateOnly }}
+      VALIDATE_ONLY: ${{ inputs.photoValidateOnly }}
     # packages: read lets the job's token log in to GitHub's registry below.
     permissions:
       contents: read
@@ -46,17 +89,30 @@ jobs:
       - uses: actions/checkout@v7
       # The same CLI pin as the `db` job of ci.yml.
       - uses: supabase/setup-cli@v3
+        if: ${{ env.VALIDATE_ONLY != 'true' }}
         with:
           version: 2.106.0
       # Authenticated pulls from GitHub's registry are not throttled the way anonymous ones are.
       - name: Log in to GitHub's registry
+        if: ${{ env.VALIDATE_ONLY != 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - uses: ./.github/actions/setup
+      # The photo set is built first, before the stack starts, so a changed source hash or an unreachable
+      # bucket fails within a minute and not after the stack has started. The set is built outside the
+      # checkout, in $RUNNER_TEMP, because the photos are not committed and the repository is public. The
+      # script downloads each dish from the dataset's public bucket, refuses a file whose SHA-256 is not in
+      # tools/assistant-evals/photoSet/sources.sha256.json, and fails naming the dish. No step of the photo
+      # run sets -x or prints the env file, and the key is in the serve step only: `check:photos` reads
+      # none, it talks to the served function.
+      - name: Build the photo set
+        if: ${{ env.PHOTO_RUN == 'true' }}
+        run: node tools/assistant-evals/scripts/buildPhotoSet.mjs --out "$RUNNER_TEMP/photo-set"
       # The functions import the @keylow/core bundle, so it is written before they are served. Serving
       # needs no declarations.
       - name: Bundle @keylow/core for Deno
+        if: ${{ env.VALIDATE_ONLY != 'true' }}
         working-directory: packages/db
         run: node --experimental-strip-types scripts/bundle-core-for-deno.ts --skip-declarations
       # public.ecr.aws refuses pulls from a busy runner address, so the two images this job needs are
@@ -68,6 +124,7 @@ jobs:
       # The -x list and the two environment overrides are those of the `db` job, which explains them.
       # They keep the start to the database, the gateway, rest, meta and auth.
       - name: Start the local Supabase stack
+        if: ${{ env.VALIDATE_ONLY != 'true' }}
         working-directory: packages/db
         env:
           SUPABASE_REALTIME_ENABLED: "false"
@@ -86,12 +143,20 @@ jobs:
       # so both lines come out and the real key is appended. The key comes in through `env:` and is never
       # written into the script. The loop is bounded, a function that never answers fails the step, and
       # the last step prints the serve log.
+      #
+      # A photo run adds the candidate: ASSISTANT_PHOTO_MODEL and ASSISTANT_PHOTO_EFFORT, the secrets the
+      # photo call reads (packages/core/src/photoLog/model.ts). ASSISTANT_PHOTO=1 is in .env.test already.
+      # The values are choices, and the function falls back to its defaults on a value it does not know, so
+      # `check:photos` checks the model against every photo's usage rows.
       - name: Serve the Edge Functions
         id: serve
+        if: ${{ env.VALIDATE_ONLY != 'true' }}
         working-directory: packages/db
         env:
           ANTHROPIC_EVAL_API_KEY: ${{ secrets.ANTHROPIC_EVAL_API_KEY }}
           KITCHEN: ${{ inputs.kitchen }}
+          PHOTO_MODEL: ${{ inputs.photoModel }}
+          PHOTO_EFFORT: ${{ inputs.photoEffort }}
         run: |
           gateway=$(docker network inspect supabase_network_keylow --format '{{(index .IPAM.Config 0).Gateway}}')
           sed -e '/^ANTHROPIC_BASE_URL=/d' -e '/^ANTHROPIC_API_KEY=/d' -e "s/host.docker.internal/$gateway/" \
@@ -99,6 +164,9 @@ jobs:
           printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_EVAL_API_KEY" >> "$RUNNER_TEMP/functions.env"
           if [ "$KITCHEN" = "true" ]; then
             printf 'ASSISTANT_KITCHEN=1\nASSISTANT_KITCHEN_PROBE=1\n' >> "$RUNNER_TEMP/functions.env"
+          fi
+          if [ -n "$PHOTO_MODEL" ] && [ "$PHOTO_MODEL" != "none" ]; then
+            printf 'ASSISTANT_PHOTO_MODEL=%s\nASSISTANT_PHOTO_EFFORT=%s\n' "$PHOTO_MODEL" "$PHOTO_EFFORT" >> "$RUNNER_TEMP/functions.env"
           fi
           nohup supabase functions serve --env-file "$RUNNER_TEMP/functions.env" --no-verify-jwt \
             > "$RUNNER_TEMP/functions-serve.log" 2>&1 &
@@ -117,6 +185,7 @@ jobs:
       # become one --set each. An empty input leaves a lone `--`, which the command drops, and a name that
       # is not a set is refused by the command with a message listing the sets.
       - name: Run the evals
+        if: ${{ env.PHOTO_RUN != 'true' }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_EVAL_API_KEY }}
           EVAL_SETS: ${{ inputs.sets }}
@@ -127,6 +196,40 @@ jobs:
             args+=(--set "$name")
           done
           pnpm --filter @keylow/assistant-evals check:assistant -- "${args[@]}"
+      # Validate-only checks the manifest and the files and calls nothing, so it costs nothing.
+      - name: Check the photo manifest
+        if: ${{ env.VALIDATE_ONLY == 'true' }}
+        run: pnpm --filter @keylow/assistant-evals check:photos -- --dir "$RUNNER_TEMP/photo-set" --validate-only
+      # The inputs come in through `env:` and are quoted, never put into the script. The reports go to
+      # $RUNNER_TEMP/photo-reports, outside any git repository as the command requires. A run that ends
+      # early still writes them, marked PARTIAL, and fails this step.
+      - name: Run the photo eval
+        if: ${{ env.PHOTO_RUN == 'true' && env.VALIDATE_ONLY != 'true' }}
+        id: photos
+        env:
+          PHOTO_MODEL: ${{ inputs.photoModel }}
+          PHOTO_EFFORT: ${{ inputs.photoEffort }}
+          PHOTO_BUDGET_USD: ${{ inputs.photoBudgetUsd }}
+        run: |
+          pnpm --filter @keylow/assistant-evals check:photos -- \
+            --dir "$RUNNER_TEMP/photo-set" --model "$PHOTO_MODEL" --effort "$PHOTO_EFFORT" \
+            --budget-usd "$PHOTO_BUDGET_USD" --out "$RUNNER_TEMP/photo-reports"
+      # Both report steps run when the one above failed, so a PARTIAL run is still read and kept. They hold
+      # the dataset's food names, the model's output for them and the cost, nothing of a person's.
+      - name: Show the photo report
+        if: ${{ always() && steps.photos.outcome != 'skipped' }}
+        run: |
+          for report in "$RUNNER_TEMP"/photo-reports/*.md; do
+            [ -f "$report" ] && cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit 0
+      - name: Upload the photo reports
+        if: ${{ always() && steps.photos.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: photo-eval-reports
+          path: ${{ runner.temp }}/photo-reports/
+          if-no-files-found: warn
       # Shows what the functions logged, which is where a failed turn is explained.
       - name: Print the functions serve log
         if: ${{ failure() && steps.serve.outcome != 'skipped' }}

@@ -29,6 +29,22 @@ Thresholds are in `src/thresholds.ts`: 90% ask, 80% describe (first pass), 100% 
 
 The last line of the summary gives the size of the cached prompt: `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens` of the first model call of the run's first case. The tool list and the system prompt sit in the function, so their lengths are not printed. It is counts only, never any prompt or message text.
 
+## The photo eval in the pipeline (KEY-1186)
+
+The same workflow scores one photo model candidate on the public photo set of `photoSet/` (Nutrition5k, CC BY 4.0, see `photoSet/README.md`). No photo is committed. The workflow runs `scripts/buildPhotoSet.mjs`, which downloads each dish's overhead photo from the dataset's public bucket into `$RUNNER_TEMP`, refuses a file whose SHA-256 differs from `photoSet/sources.sha256.json`, and writes the 45 JPEGs. It serves the functions with `ASSISTANT_PHOTO_MODEL` and `ASSISTANT_PHOTO_EFFORT` set to the candidate and runs `check:photos`. `check:assistant` does not run on a photo dispatch. A dispatch with no photo input is the run it always was.
+
+```sh
+# Validate-only: builds the set and checks the manifest. No model, no key, no cost.
+gh workflow run assistant-evals.yml --ref <branch> -f photoValidateOnly=true
+
+# One candidate. photoModel is claude-opus-5-5 or claude-haiku-5-5, photoEffort is low or medium, photoBudgetUsd is 1, 3 or 5 (the run stops before the next photo once it has cost more, so it can overshoot by one photo).
+gh workflow run assistant-evals.yml --ref <branch> -f photoModel=claude-opus-5-5 -f photoEffort=low -f photoBudgetUsd=3
+```
+
+Dispatch one candidate, wait for it to finish, then dispatch the next: the workflow's concurrency group is per ref and cancels the older run, so three dispatches on one ref would cancel each other. The Markdown report goes to the job summary, and the Markdown and JSON reports are uploaded as the artifact `photo-eval-reports`, also when the run ends early. An early end (the budget, a failed call) is marked PARTIAL in the report and fails the job. The reports hold the dataset's food names, the model's output for them and the cost, and nothing of a person's.
+
+To build the set on a laptop, run `node tools/assistant-evals/scripts/buildPhotoSet.mjs --out <folder outside any git repository>` and point `check:photos --dir` at it. The runner build uses sharp, where the first local set used `sips`, so the pixels differ slightly: about 2 of 255 on the food photos (measured mean 1.47, largest 2.01). The two blurred photos differ more, because the local tool pixelates and this one smooths. The picture is the same.
+
 ## The ask set
 
 `cases/ask.ts` has 41 questions about the synthetic diary, in five areas: day totals and what is left (8), range averages and days at target (10), what was eaten on a day or in an hour window, or the total of a meal (9), weigh-ins and the trend (8) and empty ranges or dates before the first entry (6). Four of them are two turns and also run `cacheReadOnSecondTurn()`. The questions name their dates, worked out from the anchor date the eval user's diary is dated from, so `askCasesOf(anchorDate)` gives the same set for the same day.
