@@ -1,4 +1,4 @@
-import type { Session } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 
 type AuthStateListener = (event: string, session: Session | null) => void;
 
@@ -15,6 +15,9 @@ export const mockSupabaseClient = {
   },
   rpc: jest.fn(),
 };
+
+/** Stands in for the reader of the user stored on the phone, which a test turns on with `storeOfflineUser`. */
+export const mockReadStoredUser = jest.fn<Promise<User | null>, []>();
 
 export const unsubscribeMock = jest.fn();
 
@@ -48,6 +51,8 @@ export function resetSupabaseMock(): void {
     method.mockReset();
   }
   mockSupabaseClient.rpc.mockReset();
+  mockReadStoredUser.mockReset();
+  mockReadStoredUser.mockResolvedValue(null);
   mockSupabaseClient.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
   mockSupabaseClient.auth.signOut.mockResolvedValue({ error: null });
   mockSupabaseClient.auth.onAuthStateChange.mockImplementation((listener: AuthStateListener) => {
