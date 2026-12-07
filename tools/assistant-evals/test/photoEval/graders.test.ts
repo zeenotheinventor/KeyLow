@@ -4,6 +4,7 @@ import {
   gradeCalorieError,
   gradeCatalogueMatch,
   gradeCost,
+  gradeFoodOutcomes,
   gradeIdentification,
   gradeKindAccuracy,
   gradeLatency,
@@ -286,12 +287,30 @@ describe("gradeKindAccuracy", () => {
       foodPhotos: 2,
       foodCalledNoFood: 1,
       foodCalledNoFoodShare: 0.5,
+      foodCalledUnclear: 0,
+      foodCalledUnclearShare: 0,
+    });
+  });
+
+  it("should count the food photos called unclear as well as those called no food", () => {
+    const calledUnclear = run("photos/n.jpg", "food", [item("Test rice", 100)], {
+      kind: "unclear",
+    });
+
+    expect(gradeKindAccuracy([photoA, photoB, calledUnclear])).toMatchObject({
+      foodPhotos: 3,
+      foodCalledNoFood: 1,
+      foodCalledUnclear: 1,
+      foodCalledUnclearShare: 1 / 3,
     });
   });
 
   it("should be null when there is no photo of that kind", () => {
     expect(gradeKindAccuracy([photoA])).toMatchObject({ accuracy: null });
-    expect(gradeKindAccuracy([photoC])).toMatchObject({ foodCalledNoFoodShare: null });
+    expect(gradeKindAccuracy([photoC])).toMatchObject({
+      foodCalledNoFoodShare: null,
+      foodCalledUnclearShare: null,
+    });
   });
 });
 
@@ -326,5 +345,157 @@ describe("gradeLatency", () => {
 
   it("should be null with no photo", () => {
     expect(gradeLatency([])).toStrictEqual({ p50Milliseconds: null, p95Milliseconds: null });
+  });
+});
+
+describe("gradeFoodOutcomes", () => {
+  const answered = (kind: "failed" | "refused" | "timed_out" | "unclear") =>
+    run("photos/o.jpg", "food", [item("Test rice", 100)], { kind });
+
+  it("should count the food photos with no calorie figure and the answers that were not food", () => {
+    // Photo A gives a calorie figure. Photo B was called no food, so it gives none. Then one each of the others.
+    const figures = gradeFoodOutcomes([
+      photoA,
+      photoB,
+      answered("failed"),
+      answered("failed"),
+      answered("refused"),
+      answered("timed_out"),
+      answered("unclear"),
+      photoC,
+    ]);
+
+    expect(figures).toStrictEqual({
+      foodPhotos: 7,
+      withoutCalorieFigure: 6,
+      failed: 2,
+      refused: 1,
+      timedOut: 1,
+      unclear: 1,
+    });
+  });
+
+  it("should not count answers on photos that are not food", () => {
+    const notFoodFailed = run("photos/p.jpg", "no_food", [], { kind: "failed" });
+
+    expect(gradeFoodOutcomes([notFoodFailed])).toStrictEqual({
+      foodPhotos: 0,
+      withoutCalorieFigure: 0,
+      failed: 0,
+      refused: 0,
+      timedOut: 0,
+      unclear: 0,
+    });
+  });
+});
+
+describe("naming by whole words", () => {
+  const identified = (weighedName: string, proposedWords: string, aliases: string[] = []) =>
+    gradeIdentification([
+      run(
+        "photos/q.jpg",
+        "food",
+        [item(weighedName, 100, { aliases })],
+        foods([notFound(proposedWords, 100)]),
+      ),
+    ]).identifiedItems;
+
+  it.each([
+    ["rice", "fried rice"],
+    ["rice", "Rice, boiled"],
+    ["rice", "rice"],
+    ["Test rice", "boiled test rice with peas"],
+  ])("should match %j with %j, a run of whole words", (weighedName, proposedWords) => {
+    expect(identified(weighedName, proposedWords)).toBe(1);
+  });
+
+  it.each([
+    ["rice", "licorice allsorts"],
+    ["egg", "eggplant"],
+    ["ham", "hamburger"],
+    ["test rice", "test ricecake"],
+    ["rice cake", "rice and cake"],
+  ])("should not match %j with %j, which only share letters", (weighedName, proposedWords) => {
+    expect(identified(weighedName, proposedWords)).toBe(0);
+  });
+
+  it("should not match an alias that is only part of a longer word", () => {
+    expect(identified("Test soup", "eggplant", ["egg"])).toBe(0);
+  });
+
+  it("should leave a plural to an alias, because it folds none", () => {
+    expect(identified("egg", "eggs")).toBe(0);
+    expect(identified("egg", "eggs", ["eggs"])).toBe(1);
+  });
+
+  it("should match the reverse too, a proposal that is a whole run inside the weighed name", () => {
+    expect(identified("Test beans", "beans")).toBe(1);
+    expect(identified("Test beans", "bean")).toBe(0);
+  });
+
+  it("should fold punctuation and case", () => {
+    expect(identified("Test rice", "TEST-RICE (boiled)")).toBe(1);
+  });
+});
+
+describe("the most specific match wins", () => {
+  const ricePair = (weighed: ManifestItem[], proposed: PhotoReadItem[]) =>
+    gradePortionError([run("photos/r.jpg", "food", weighed, foods(proposed))]);
+
+  it("should give the proposal to the longer name, whichever the manifest lists first", () => {
+    // "fried rice" is 200 g and was proposed at 190 g. The plain rice is heavier at 300 g, and nobody proposed it.
+    const plain = item("rice", 300);
+    const fried = item("fried rice", 200);
+    const proposals = [notFound("fried rice", 190)];
+
+    // 190 against 200 is 5 percent. Had the plain rice taken the proposal, the error would be 36.7 percent.
+    expect(ricePair([plain, fried], proposals).medianPercentError).toBe(5);
+    expect(ricePair([fried, plain], proposals).medianPercentError).toBe(5);
+  });
+
+  it("should give an item the longer of two proposals that fit it, whichever is listed first", () => {
+    const weighed = [item("fried rice", 200)];
+    const plain = notFound("rice", 400);
+    const fried = notFound("fried rice", 190);
+
+    expect(ricePair(weighed, [plain, fried]).medianPercentError).toBe(5);
+    expect(ricePair(weighed, [fried, plain]).medianPercentError).toBe(5);
+  });
+
+  it("should let an alias be the longest name of an item", () => {
+    const weighed = [item("rice", 300), item("Test grain", 200, { aliases: ["fried rice"] })];
+
+    expect(ricePair(weighed, [notFound("fried rice", 190)]).medianPercentError).toBe(5);
+  });
+
+  it("should give a visible item a proposal that a hidden one fits equally, whichever is listed first", () => {
+    // Both are "test rice". The hidden one is heavier and listed first, so only the visible-first rule gives
+    // the proposal to the visible one, which is the only one that counts.
+    const hidden = item("test rice", 300, { visible: false });
+    const seen = item("test rice", 100);
+    const proposals = [notFound("test rice", 100)];
+
+    expect(
+      gradeIdentification([run("photos/s.jpg", "food", [hidden, seen], foods(proposals))]),
+    ).toMatchObject({
+      identifiedItems: 1,
+      proposedItems: 1,
+    });
+    expect(
+      gradeIdentification([run("photos/s.jpg", "food", [seen, hidden], foods(proposals))]),
+    ).toMatchObject({
+      identifiedItems: 1,
+      proposedItems: 1,
+    });
+  });
+
+  it("should not let the manifest order change the figures of identical items", () => {
+    const first = item("test rice", 100);
+    const second = item("test rice", 200);
+    const proposals = [notFound("test rice", 90), notFound("test rice", 190)];
+
+    expect(ricePair([first, second], proposals)).toStrictEqual(
+      ricePair([second, first], proposals),
+    );
   });
 });

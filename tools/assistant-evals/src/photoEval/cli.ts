@@ -7,6 +7,7 @@ import { openLocalPhotoSession } from "./photoSession.ts";
 const output = await runPhotoCli(process.argv.slice(2), process.env, {
   openSession: openLocalPhotoSession,
   now: Date.now,
+  pause: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 });
 if (output.stdout !== "") {
   console.log(output.stdout);

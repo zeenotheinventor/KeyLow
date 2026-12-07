@@ -2,6 +2,7 @@ import { setAssistantConsent } from "@keylow/api-client";
 
 import { readSupabaseStatus } from "../../../../packages/db/scripts/supabaseStatus.ts";
 import { createFixtureUser } from "../fixtureUser.ts";
+import { PhotoRouteError } from "./runner.ts";
 
 import type { PhotoSession, TimeWindow, UsageRow } from "./runner.ts";
 
@@ -43,7 +44,7 @@ export async function openLocalPhotoSession(): Promise<PhotoSession> {
       signal: AbortSignal.timeout(PHOTO_REQUEST_TIMEOUT_MILLISECONDS),
     });
     if (!response.ok) {
-      throw new Error(`The photo route answered ${response.status}`);
+      throw new PhotoRouteError(response.status);
     }
 
     return response.json();

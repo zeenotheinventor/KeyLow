@@ -32,6 +32,11 @@ export type PhotoRunnerOptions = Readonly<{
   budgetUsd: number;
   /** Milliseconds since the epoch. */
   now: () => number;
+  /**
+   * Waits for the given milliseconds. After a `timed_out` answer the route may still write its last usage row, so the
+   * runner waits and reads again. Left out, it does not wait.
+   */
+  pause?: ((milliseconds: number) => Promise<void>) | undefined;
   /** Called after each photo, with its file name and how the route answered. Nothing else of the photo. */
   onPhotoDone?: (progress: {
     file: string;
@@ -41,11 +46,52 @@ export type PhotoRunnerOptions = Readonly<{
   }) => void;
 }>;
 
+/** Why a run ended before every photo was posted. A short phrase: never a food word or a byte of a file. */
+export type PartialStop = Readonly<{ reason: string }>;
+
 export type PhotoRunOutcome = Readonly<{
   runs: PhotoRun[];
-  stoppedForBudget: boolean;
+  /** Set when the run ended early after at least one photo, so its figures are for the photos that ran. */
+  partial: PartialStop | null;
   skippedPhotos: number;
+  /** Photos with a usage row under a model that is neither the expected one nor the pick call's: a fallback served them. */
+  fallbackPhotos: number;
 }>;
+
+/** The route answered something other than 2xx. Its message is the status and nothing from the body. */
+export class PhotoRouteError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`The photo route answered ${status}`);
+    this.name = "PhotoRouteError";
+    this.status = status;
+  }
+}
+
+// A fault of the harness or the stack, with the short reason a partial report carries.
+class PhotoRunFault extends Error {
+  readonly reason: string;
+
+  constructor(reason: string, message: string) {
+    super(message);
+    this.name = "PhotoRunFault";
+    this.reason = reason;
+  }
+}
+
+// The one fault that is never partial: the report would carry the wrong model label.
+class ModelMismatchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ModelMismatchError";
+  }
+}
+
+// The last usage row of a timed out photo can land after the response. This long is the bound on waiting for it.
+const LATE_ROW_MILLISECONDS = 3_000;
+
+const BUDGET_REASON = "the budget was reached";
 
 // The route's own bound is 45 s and the app's is 60 s, so a photo cannot take longer than a minute.
 // A row's time is the database's, which can differ from this machine's by a little, and a row is only ever
@@ -58,6 +104,7 @@ async function postOnePhoto(
   image: string,
   now: () => number,
   seenRows: Set<string>,
+  pause: ((milliseconds: number) => Promise<void>) | undefined,
 ): Promise<{ run: PhotoRun; rows: readonly UsageRow[] }> {
   const startedAt = now();
   const answer = await session.postPhoto(image);
@@ -65,14 +112,26 @@ async function postOnePhoto(
 
   const parsed = photoReadResultSchema.safeParse(answer);
   if (!parsed.success) {
-    throw new Error(`The route's answer for ${photo.file} is not a photo result`);
+    throw new PhotoRunFault(
+      "an answer that is not a photo result",
+      `The route's answer for ${photo.file} is not a photo result`,
+    );
   }
   const window = {
     from: new Date(startedAt - CLOCK_SKEW_MILLISECONDS),
     to: new Date(endedAt + CLOCK_SKEW_MILLISECONDS),
   };
-  const rows = (await session.readUsage(window)).filter(({ id }) => !seenRows.has(id));
+  const readNewRows = async (to: Date) =>
+    (await session.readUsage({ ...window, to })).filter(({ id }) => !seenRows.has(id));
+  let rows = await readNewRows(window.to);
   rows.forEach(({ id }) => seenRows.add(id));
+  if (parsed.data.kind === "timed_out" && pause !== undefined) {
+    // The late row belongs to this photo, so it is read now and not left for the next photo to pick up.
+    await pause(LATE_ROW_MILLISECONDS);
+    const late = await readNewRows(new Date(now() + CLOCK_SKEW_MILLISECONDS));
+    late.forEach(({ id }) => seenRows.add(id));
+    rows = [...rows, ...late];
+  }
 
   return {
     rows,
@@ -85,35 +144,84 @@ async function postOnePhoto(
   };
 }
 
-// The first row of a photo is its image call, which runs the model the function is set to. The pick call that
-// follows always runs Haiku, so only the first row says which model the run is labelled with.
-function assertModelOf(
-  { photo, result }: PhotoRun,
-  rows: readonly UsageRow[],
-  expected: PhotoModel,
-): void {
-  if (result.kind === "photo_off" || result.kind === "notice") {
-    throw new Error(
-      `The route answered ${result.kind} for ${photo.file}, so no model ran. Check the photo switch and the eval user's access.`,
-    );
-  }
-  const [imageCall] = rows;
-  if (imageCall === undefined) {
-    throw new Error(
-      `There is no photo_read usage row for ${photo.file}, so the model of the run cannot be checked`,
-    );
-  }
-  if (imageCall.model !== expected) {
-    throw new Error(
-      `The served function ran ${imageCall.model} but the run was told to expect ${expected}. Set ASSISTANT_PHOTO_MODEL for the function, or pass the model it runs.`,
-    );
+// The route's own pick call always runs Haiku. A Haiku run has Haiku on every row. Any other run has at least one
+// row on its model, and which row comes first is never relied on, because rows can share a timestamp.
+const PICK_CALL_MODEL: PhotoModel = "claude-haiku-5-5";
+
+// A route answer that the harness or the stack caused. It says nothing about the model, so it is never scored.
+function faultReasonOf({ result }: PhotoRun): string | undefined {
+  switch (result.kind) {
+    case "notice":
+      return `the route answered notice ${result.notice.code}`;
+    case "photo_off":
+    case "too_large":
+    case "not_a_photo":
+      return `the route answered ${result.kind}`;
+    default:
+      return undefined;
   }
 }
 
+// These answers can come before any model call, so they may leave no usage row.
+const MAY_LEAVE_NO_ROW = new Set(["refused", "timed_out", "failed"]);
+
+function checkPhoto(
+  run: PhotoRun,
+  rows: readonly UsageRow[],
+  expected: PhotoModel,
+  isFirst: boolean,
+): boolean {
+  const { photo, result } = run;
+  const faultReason = faultReasonOf(run);
+  if (faultReason !== undefined) {
+    throw new PhotoRunFault(
+      faultReason,
+      `The route answered ${result.kind} for ${photo.file}, so no model ran. Check the photo switch and the eval user's access.`,
+    );
+  }
+  if (rows.length === 0) {
+    if (!isFirst && MAY_LEAVE_NO_ROW.has(result.kind)) {
+      return false;
+    }
+    throw new PhotoRunFault(
+      "no usage row",
+      `There is no photo_read usage row for ${photo.file}, so the model of the run cannot be checked`,
+    );
+  }
+  const ranExpected =
+    expected === PICK_CALL_MODEL
+      ? rows.every(({ model }) => model === expected)
+      : rows.some(({ model }) => model === expected);
+  if (!ranExpected) {
+    const ran = [...new Set(rows.map(({ model }) => model))].join(", ");
+    throw new ModelMismatchError(
+      `The served function ran ${ran} but the run was told to expect ${expected}. Set ASSISTANT_PHOTO_MODEL for the function, or pass the model it runs.`,
+    );
+  }
+
+  return (
+    expected !== PICK_CALL_MODEL &&
+    rows.some(({ model }) => model !== expected && model !== PICK_CALL_MODEL)
+  );
+}
+
+const reasonOf = (error: unknown): string => {
+  if (error instanceof PhotoRunFault) {
+    return error.reason;
+  }
+  if (error instanceof PhotoRouteError) {
+    return `the route answered ${error.status}`;
+  }
+
+  return error instanceof Error ? error.name : "unknown error";
+};
+
 /**
  * Posts each photo to the route in turn, as one eval user, and records the answer, the wall time and the
- * cost of its usage rows. It checks the model against the first photo's image call, and it stops before the
- * next photo once the summed cost passes the budget. The user is removed on every way out.
+ * cost of its usage rows. It checks the model against the usage rows of every photo. A fault on the first
+ * photo, or a model that differs at any point, throws and gives no result. Any other fault or throw after a
+ * photo was completed, and the budget (it stops before the next photo once the summed cost passes it), end
+ * the run as partial with the photos done. The user is removed on every way out.
  */
 export async function runPhotoEval({
   photos,
@@ -122,23 +230,42 @@ export async function runPhotoEval({
   model,
   budgetUsd,
   now,
+  pause,
   onPhotoDone,
 }: PhotoRunnerOptions): Promise<PhotoRunOutcome> {
   const session = await openSession();
   const runs: PhotoRun[] = [];
   const seenRows = new Set<string>();
-  let stoppedForBudget = false;
+  let partial: PartialStop | null = null;
+  let fallbackPhotos = 0;
 
   try {
     for (const [position, photo] of photos.entries()) {
       const spentMicros = runs.reduce((total, { costUsdMicros }) => total + costUsdMicros, 0);
       if (spentMicros / MICROS_PER_USD > budgetUsd) {
-        stoppedForBudget = true;
+        partial = { reason: BUDGET_REASON };
         break;
       }
-      const { run, rows } = await postOnePhoto(session, photo, await prepare(photo), now, seenRows);
-      if (position === 0) {
-        assertModelOf(run, rows, model);
+      let run: PhotoRun;
+      try {
+        const posted = await postOnePhoto(
+          session,
+          photo,
+          await prepare(photo),
+          now,
+          seenRows,
+          pause,
+        );
+        if (checkPhoto(posted.run, posted.rows, model, position === 0)) {
+          fallbackPhotos += 1;
+        }
+        run = posted.run;
+      } catch (error) {
+        if (runs.length === 0 || error instanceof ModelMismatchError) {
+          throw error;
+        }
+        partial = { reason: reasonOf(error) };
+        break;
       }
       runs.push(run);
       onPhotoDone?.({
@@ -155,5 +282,5 @@ export async function runPhotoEval({
   }
   await session.close();
 
-  return { runs, stoppedForBudget, skippedPhotos: photos.length - runs.length };
+  return { runs, partial, skippedPhotos: photos.length - runs.length, fallbackPhotos };
 }

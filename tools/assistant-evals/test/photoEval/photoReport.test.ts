@@ -36,8 +36,9 @@ const details: ReportDetails = {
   effort: "low",
   startedAt: new Date("2026-12-07T16:30:05.123Z"),
   budgetUsd: 3,
-  stoppedForBudget: false,
+  partialReason: null,
   skippedPhotos: 0,
+  fallbackPhotos: 0,
 };
 
 describe("reportNameOf", () => {
@@ -68,15 +69,73 @@ describe("markdownReportOf", () => {
     expect(markdown).toMatch(/\| photos\/001\.jpg \| food \| foods \| 2 \|/);
   });
 
-  it("should say so when the run stopped at the budget", () => {
-    const stopped = markdownReportOf(
-      { ...details, stoppedForBudget: true, skippedPhotos: 5 },
+  it("should carry no partial marker for a run that finished", () => {
+    expect(markdown).not.toContain("PARTIAL");
+  });
+
+  it("should mark a partial run at the top with the reason and how many photos were done", () => {
+    const partial = markdownReportOf(
+      { ...details, partialReason: "the route answered notice resting", skippedPhotos: 5 },
       runs,
       gradeAll(runs),
     );
 
-    expect(stopped).toContain("stopped at the budget");
-    expect(stopped).toContain("5 photos were not run");
+    const firstLines = partial.split("\n").slice(0, 6).join("\n");
+    expect(firstLines).toContain("PARTIAL RUN");
+    expect(firstLines).toContain("2 of 7 photos");
+    expect(firstLines).toContain("the route answered notice resting");
+  });
+
+  it("should say the effort is as told and not checked", () => {
+    expect(markdown).toContain("as told, not checked");
+  });
+
+  it("should label the portion figures as the model's grams before the plate's 5 g step", () => {
+    expect(markdown).toMatch(/Portion error, median.*before the plate's 5 g step/);
+    expect(markdown).toMatch(/Portion error, mean.*before the plate's 5 g step/);
+    expect(markdown).toMatch(/Portions within 25 percent.*before the plate's 5 g step/);
+  });
+
+  it("should show how many food photos have no calorie figure and the answers that were not food", () => {
+    const foodPhotoAnswered = (
+      number: number,
+      kind: "failed" | "refused" | "timed_out" | "unclear",
+    ): PhotoRun => ({
+      photo: { file: `photos/00${number}.jpg`, kind: "food", items: [] },
+      result: { kind },
+      wallMilliseconds: 1000,
+      costUsdMicros: 1000,
+    });
+    const failing: PhotoRun[] = [
+      ...runs,
+      foodPhotoAnswered(3, "failed"),
+      foodPhotoAnswered(4, "refused"),
+      foodPhotoAnswered(5, "timed_out"),
+      foodPhotoAnswered(6, "unclear"),
+    ];
+
+    const text = markdownReportOf(details, failing, gradeAll(failing));
+
+    expect(text).toContain("| Food photos with no calorie figure | 5 of 5 |");
+    expect(text).toContain("| Food photos answered failed | 1 |");
+    expect(text).toContain("| Food photos answered refused | 1 |");
+    expect(text).toContain("| Food photos answered timed out | 1 |");
+    expect(text).toContain("| Food photos answered unclear | 1 |");
+  });
+
+  it("should count the photos served by a fallback model in both reports", () => {
+    const withFallback = { ...details, fallbackPhotos: 3 };
+
+    expect(markdownReportOf(withFallback, runs, gradeAll(runs))).toContain(
+      "| Photos served by a fallback model | 3 |",
+    );
+    expect(JSON.parse(jsonReportOf(withFallback, runs, gradeAll(runs)))).toMatchObject({
+      fallbackPhotos: 3,
+    });
+  });
+
+  it("should show the food photos called unclear next to those called no food", () => {
+    expect(markdown).toContain("| Food photos called unclear |");
   });
 
   it("should print no em dash and no double hyphen standing in for one", () => {
@@ -94,6 +153,45 @@ describe("jsonReportOf", () => {
     expect(text).toContain("Test rice");
     expect(text).toContain('"model":"claude-opus-5-5"');
     expect(text).toContain('"costUsd":0.021');
+  });
+
+  it("should carry the partial marker with the reason and the count, and null when the run finished", () => {
+    const partial: unknown = JSON.parse(
+      jsonReportOf(
+        { ...details, partialReason: "the route answered notice resting", skippedPhotos: 5 },
+        runs,
+        gradeAll(runs),
+      ),
+    );
+    const finished: unknown = JSON.parse(jsonReportOf(details, runs, gradeAll(runs)));
+
+    expect(partial).toMatchObject({
+      partial: { reason: "the route answered notice resting", done: 2, total: 7 },
+    });
+    expect(finished).toMatchObject({ partial: null });
+  });
+
+  it("should say the effort is as told and not checked", () => {
+    expect(JSON.parse(jsonReportOf(details, runs, gradeAll(runs)))).toMatchObject({
+      effort: "low",
+      effortNote: "as told, not checked",
+    });
+  });
+
+  it("should hold the counts of food photos with no calorie figure and of each answer that was not food", () => {
+    expect(JSON.parse(jsonReportOf(details, runs, gradeAll(runs)))).toMatchObject({
+      figures: {
+        foodOutcomes: {
+          foodPhotos: 1,
+          withoutCalorieFigure: 1,
+          failed: 0,
+          refused: 0,
+          timedOut: 0,
+          unclear: 0,
+        },
+        kinds: { foodCalledUnclear: 0 },
+      },
+    });
   });
 
   it("should hold no image bytes", () => {

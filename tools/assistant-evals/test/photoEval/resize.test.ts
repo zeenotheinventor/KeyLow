@@ -1,4 +1,9 @@
-import { readJpeg, stripJpegMetadata } from "@keylow/core";
+import {
+  PHOTO_MAX_BYTES,
+  PHOTO_TARGET_LONG_EDGE_PX,
+  readJpeg,
+  stripJpegMetadata,
+} from "@keylow/core";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
@@ -59,5 +64,42 @@ describe("resizePhoto", () => {
     const resized = await resizePhoto(source);
 
     expect(resized.length).toBeLessThan(atEighty.length);
+  });
+
+  it("should turn a photo that carries EXIF orientation 6 upright and leave no orientation", async () => {
+    // 40 wide and 20 high as stored, with orientation 6: a phone held upright, which shows 20 wide and 40 high.
+    const sideways = await sharp({
+      create: { width: 40, height: 20, channels: 3, background: "#808080" },
+    })
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+    expect((await sharp(sideways).metadata()).orientation).toBe(6);
+
+    const resized = await resizePhoto(sideways);
+
+    expect(sizeOf(resized)).toStrictEqual({ width: 20, height: 40 });
+    expect((await sharp(resized).metadata()).orientation).toBeUndefined();
+  });
+
+  it("should bring a large photo under the size limit at the target long edge", async () => {
+    const large = await sharp({
+      create: {
+        width: 4000,
+        height: 3000,
+        channels: 3,
+        background: "#808080",
+        noise: { type: "gaussian", mean: 128, sigma: 60 },
+      },
+    })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    expect(large.length).toBeGreaterThan(PHOTO_MAX_BYTES);
+
+    const resized = await resizePhoto(large);
+
+    expect(resized.length).toBeLessThan(PHOTO_MAX_BYTES);
+    const { width, height } = sizeOf(resized);
+    expect(Math.max(width, height)).toBe(PHOTO_TARGET_LONG_EDGE_PX);
   });
 });

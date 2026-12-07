@@ -1,11 +1,17 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { readJpeg } from "@keylow/core";
 import { z } from "zod";
 
+import { readManifestText, readPhotoBytes } from "./photoFiles.ts";
+
 // The manifest of the photo eval set (KEY-1167). The set lives outside the repository. Every message here
-// names a photo file and a field and never a value, so a failure can be pasted into a ticket.
+// names a photo file and a field and never a value, so a failure can be pasted into a ticket. The manifest is
+// read only through photoFiles.ts, which keeps every photo inside the photos folder.
+
+const PLAIN_FILE_NAME_MESSAGE = "must be a plain file name in the photos folder";
+
+// A bare name or `photos/<name>`: no other folder, no backslash and no `..`.
+const isPlainFileName = (file: string): boolean =>
+  /^(?:photos\/)?[^/\\]+$/.test(file) && !file.includes("..") && !file.endsWith("/.");
 
 const itemSchema = z.strictObject({
   name: z.string().min(1),
@@ -15,7 +21,7 @@ const itemSchema = z.strictObject({
 });
 
 const photoSchema = z.strictObject({
-  file: z.string().min(1),
+  file: z.string().refine(isPlainFileName, { error: PLAIN_FILE_NAME_MESSAGE }),
   kind: z.enum(["food", "no_food", "unclear"], { error: "must be food, no_food or unclear" }),
   items: z.array(itemSchema),
   notes: z.string().optional(),
@@ -34,6 +40,7 @@ export type Manifest = z.infer<typeof manifestSchema>;
 export type ManifestReading = { ok: true; manifest: Manifest } | { ok: false; errors: string[] };
 
 const MANIFEST_FILE = "manifest.json";
+const LONGEST_LABEL = 80;
 
 const fieldOf = (path: readonly PropertyKey[]): string =>
   path.reduce<string>(
@@ -53,25 +60,36 @@ function photoLabelOf(raw: unknown, index: number): string {
   const photo: unknown = Array.isArray(photos) ? photos[index] : undefined;
   const file = isRecord(photo) ? photo["file"] : undefined;
 
-  return typeof file === "string" && file !== "" ? file : `photos[${index}]`;
+  if (typeof file !== "string" || file === "") {
+    return `photos[${index}]`;
+  }
+
+  return file.length > LONGEST_LABEL ? `${file.slice(0, LONGEST_LABEL)}...` : file;
 }
 
+// A zod message for an unknown key names the key, which is manifest text, so it says only that there is one and where.
 function schemaErrorsOf(raw: unknown, error: z.ZodError): string[] {
-  return error.issues.map(({ path, message }) => {
+  return error.issues.map(({ code, path, message }) => {
     const [first, index, ...rest] = path;
-    if (first === "photos" && typeof index === "number") {
-      return `${photoLabelOf(raw, index)}: ${fieldOf(rest)}: ${message}`;
+    const isPhoto = first === "photos" && typeof index === "number";
+    const label = isPhoto ? photoLabelOf(raw, index) : MANIFEST_FILE;
+    const field = fieldOf(isPhoto ? rest : path);
+    if (code === "unrecognized_keys") {
+      return field === ""
+        ? `${label}: an unrecognised key`
+        : `${label}: ${field}: an unrecognised key`;
     }
-    return `${MANIFEST_FILE}: ${fieldOf(path)}: ${message}`;
+
+    return `${label}: ${field}: ${message}`;
   });
 }
 
 async function fileErrorOf(folder: string, { file }: ManifestPhoto): Promise<string | undefined> {
   let bytes: Uint8Array;
   try {
-    bytes = await readFile(join(folder, file));
-  } catch {
-    return `${file}: file: the photo is missing`;
+    bytes = await readPhotoBytes(folder, file);
+  } catch (error) {
+    return error instanceof Error ? error.message : `${file}: file: the photo cannot be read`;
   }
 
   return readJpeg(bytes).ok ? undefined : `${file}: file: the photo is not a JPEG`;
@@ -85,7 +103,7 @@ async function fileErrorOf(folder: string, { file }: ManifestPhoto): Promise<str
 export async function readManifest(folder: string): Promise<ManifestReading> {
   let text: string;
   try {
-    text = await readFile(join(folder, MANIFEST_FILE), "utf8");
+    text = await readManifestText(folder);
   } catch {
     return { ok: false, errors: [`${MANIFEST_FILE}: the file is missing`] };
   }

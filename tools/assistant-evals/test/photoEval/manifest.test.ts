@@ -1,6 +1,16 @@
+import { symlink } from "node:fs/promises";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { solidJpeg, solidPng, validFolder, validManifest, writeInto } from "./support.ts";
+import {
+  solidJpeg,
+  solidPng,
+  temporaryFolder,
+  validFolder,
+  validManifest,
+  writeInto,
+} from "./support.ts";
 import { readManifest } from "../../src/photoEval/manifest.ts";
 
 const rewrite = (folder: string, change: (manifest: typeof validManifest) => unknown) =>
@@ -134,5 +144,125 @@ describe("readManifest", () => {
     const reading = await readManifest(folder);
 
     expect(!reading.ok && reading.errors).toHaveLength(2);
+  });
+
+  it("should refuse a weight of 0 g, which is not above 0", async () => {
+    const folder = await validFolder();
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [
+        {
+          ...manifest.photos[0],
+          items: [{ name: "Test rice", aliases: [], grams: 0, visible: true }],
+        },
+      ],
+    }));
+
+    const reading = await readManifest(folder);
+
+    expect(reading).toStrictEqual({
+      ok: false,
+      errors: ["photos/001.jpg: items[0].grams: must be above 0"],
+    });
+  });
+
+  it.each([
+    "../outside.jpg",
+    "photos/../outside.jpg",
+    "a/b/c.jpg",
+    "a\\b.jpg",
+    "/etc/hosts",
+    "..",
+    "",
+  ])(
+    "should refuse the file name %j, which is not a plain name in the photos folder",
+    async (file) => {
+      const folder = await validFolder();
+      await rewrite(folder, (manifest) => ({
+        ...manifest,
+        photos: [{ ...manifest.photos[0], file }],
+      }));
+
+      const reading = await readManifest(folder);
+
+      expect(!reading.ok && reading.errors).toHaveLength(1);
+      expect(!reading.ok && reading.errors[0]).toContain("file: must be a plain file name");
+    },
+  );
+
+  it("should accept a bare file name that is in the photos folder", async () => {
+    const folder = await validFolder();
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [{ ...manifest.photos[0], file: "001.jpg" }],
+    }));
+
+    expect((await readManifest(folder)).ok).toBe(true);
+  });
+
+  it("should say there is an unrecognised key and where, without echoing its name", async () => {
+    const folder = await validFolder();
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [
+        {
+          ...manifest.photos[0],
+          secretFoodNameKey: 1,
+          items: [{ name: "Test rice", aliases: [], grams: 5, visible: true, otherKeyText: 2 }],
+        },
+      ],
+      topLevelKeyText: 3,
+    }));
+
+    const reading = await readManifest(folder);
+
+    const errors = !reading.ok ? reading.errors.join("\n") : "";
+    expect(errors).toContain("manifest.json: an unrecognised key");
+    expect(errors).toContain("photos/001.jpg: an unrecognised key");
+    expect(errors).toContain("photos/001.jpg: items[0]: an unrecognised key");
+    expect(errors).not.toMatch(/secretFoodNameKey|otherKeyText|topLevelKeyText/);
+  });
+
+  it("should cap how much of a long file string it echoes", async () => {
+    const folder = await validFolder();
+    const long = "x".repeat(500);
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [{ ...manifest.photos[0], file: long, kind: "snack" }],
+    }));
+
+    const reading = await readManifest(folder);
+
+    expect(!reading.ok && reading.errors.join("")).not.toContain("x".repeat(200));
+  });
+
+  it("should not print a path of the folder when a photo is missing", async () => {
+    const folder = await validFolder();
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [{ ...manifest.photos[0], file: "photos/009.jpg" }],
+    }));
+
+    const reading = await readManifest(folder);
+
+    expect(!reading.ok && reading.errors.join("")).not.toContain(folder);
+  });
+
+  it("should refuse a photo that is a link to a file outside the photos folder", async () => {
+    const folder = await validFolder();
+    const elsewhere = await temporaryFolder();
+    await writeInto(elsewhere, "real.jpg", await solidJpeg(8, 8));
+    await symlink(join(elsewhere, "real.jpg"), join(folder, "photos", "link.jpg"));
+    await rewrite(folder, (manifest) => ({
+      ...manifest,
+      photos: [{ ...manifest.photos[0], file: "photos/link.jpg" }],
+    }));
+
+    const reading = await readManifest(folder);
+
+    expect(reading).toStrictEqual({
+      ok: false,
+      errors: ["photos/link.jpg: file: the photo is outside the photos folder"],
+    });
   });
 });

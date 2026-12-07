@@ -47,18 +47,45 @@ const percentile = (values: readonly number[], fraction: number): number | null 
 
 const isFoodPhoto = ({ photo }: PhotoRun) => photo.kind === "food";
 
-// Whether the words of a proposal and a weighed name, lower-cased, contain one another. An empty name never matches.
-function namesFit(words: string, name: string): boolean {
-  const wanted = name.trim().toLowerCase();
-  const proposed = words.trim().toLowerCase();
+// Words are lower-cased runs of letters and digits, so case and punctuation never matter and a name only ever fits
+// as whole words: "rice" fits "fried rice" and not "licorice". A plural is left to an alias, because nothing folds it.
+const wordsOf = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "");
 
-  return (
-    wanted !== "" && (proposed.includes(wanted) || (proposed !== "" && wanted.includes(proposed)))
-  );
+// Whether the needle's words appear in the haystack as one consecutive run. An empty needle never does.
+function containsRun(haystack: readonly string[], needle: readonly string[]): boolean {
+  if (needle.length === 0) {
+    return false;
+  }
+  for (let start = 0; start + needle.length <= haystack.length; start += 1) {
+    if (needle.every((word, offset) => haystack[start + offset] === word)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
-const itemFits = (proposed: PhotoReadItem, weighed: ManifestItem): boolean =>
-  [weighed.name, ...weighed.aliases].some((name) => namesFit(proposed.words, name));
+// How well a name fits a proposal: the length of the words they share, which is the whole of the shorter of the
+// two, or 0 when neither is a run of whole words inside the other.
+function fitStrength(proposedWords: string, name: string): number {
+  const proposed = wordsOf(proposedWords);
+  const wanted = wordsOf(name);
+  if (containsRun(proposed, wanted)) {
+    return wanted.join(" ").length;
+  }
+
+  return containsRun(wanted, proposed) ? proposed.join(" ").length : 0;
+}
+
+const strengthOf = (proposed: PhotoReadItem, weighed: ManifestItem): number =>
+  Math.max(
+    0,
+    ...[weighed.name, ...weighed.aliases].map((name) => fitStrength(proposed.words, name)),
+  );
 
 type Pair = { weighed: ManifestItem; proposed: PhotoReadItem };
 
@@ -68,28 +95,52 @@ type Pairing = {
   unpairedWeighed: ManifestItem[];
 };
 
+type Candidate = Pair & { strength: number };
+
+const compare = <Value extends number | string>(first: Value, second: Value): number =>
+  first < second ? -1 : first > second ? 1 : 0;
+
+// The strongest fit first. A tie goes to an item that can be seen, so one nobody can see never takes a proposal
+// from one that can. What still ties is settled by the grams and the words, so the manifest order never matters.
+const byPriority = (first: Candidate, second: Candidate): number =>
+  compare(second.strength, first.strength) ||
+  compare(Number(second.weighed.visible), Number(first.weighed.visible)) ||
+  compare(second.weighed.grams, first.weighed.grams) ||
+  compare(second.proposed.grams, first.proposed.grams) ||
+  compare(first.weighed.name, second.weighed.name) ||
+  compare(first.proposed.words, second.proposed.words);
+
 /**
- * Pairs each weighed item with one proposed item whose words fit its name or an alias, each proposal used
- * once. The items that can be seen choose first, so an item nobody can see never takes a proposal from one
- * that can.
+ * Pairs weighed items with proposed items, each used once, taking the best fit first: the longest matching name
+ * or alias, then an item that can be seen before one that cannot.
  */
 function pairItems(weighed: readonly ManifestItem[], proposals: readonly PhotoReadItem[]): Pairing {
-  const free = [...proposals];
+  const candidates = weighed
+    .flatMap((item) =>
+      proposals.map((proposed) => ({
+        weighed: item,
+        proposed,
+        strength: strengthOf(proposed, item),
+      })),
+    )
+    .filter(({ strength }) => strength > 0)
+    .sort(byPriority);
   const pairs: Pair[] = [];
-  const unpairedWeighed: ManifestItem[] = [];
-  const visibleFirst = [...weighed].sort((a, b) => Number(b.visible) - Number(a.visible));
-  for (const item of visibleFirst) {
-    const index = free.findIndex((proposed) => itemFits(proposed, item));
-    const proposed = free[index];
-    if (proposed === undefined) {
-      unpairedWeighed.push(item);
-    } else {
+  const usedWeighed = new Set<ManifestItem>();
+  const usedProposals = new Set<PhotoReadItem>();
+  for (const { weighed: item, proposed } of candidates) {
+    if (!usedWeighed.has(item) && !usedProposals.has(proposed)) {
       pairs.push({ weighed: item, proposed });
-      free.splice(index, 1);
+      usedWeighed.add(item);
+      usedProposals.add(proposed);
     }
   }
 
-  return { pairs, unpairedProposals: free, unpairedWeighed };
+  return {
+    pairs,
+    unpairedProposals: proposals.filter((proposed) => !usedProposals.has(proposed)),
+    unpairedWeighed: weighed.filter((item) => !usedWeighed.has(item)),
+  };
 }
 
 const pairingOf = (run: PhotoRun): Pairing => pairItems(run.photo.items, proposedItemsOf(run));
@@ -234,14 +285,17 @@ export type KindAccuracyFigures = Readonly<{
   foodPhotos: number;
   foodCalledNoFood: number;
   foodCalledNoFoodShare: number | null;
+  foodCalledUnclear: number;
+  foodCalledUnclearShare: number | null;
 }>;
 
-/** How the photos with no food and the unclear ones were answered, and how many food photos were called no food. */
+/** How the photos with no food and the unclear ones were answered, and how many food photos were called no food or unclear. */
 export function gradeKindAccuracy(runs: readonly PhotoRun[]): KindAccuracyFigures {
   const notFood = runs.filter((run) => !isFoodPhoto(run));
   const food = runs.filter(isFoodPhoto);
   const rightlyAnswered = notFood.filter(({ photo, result }) => result.kind === photo.kind).length;
   const foodCalledNoFood = food.filter(({ result }) => result.kind === "no_food").length;
+  const foodCalledUnclear = food.filter(({ result }) => result.kind === "unclear").length;
 
   return {
     notFoodPhotos: notFood.length,
@@ -250,6 +304,34 @@ export function gradeKindAccuracy(runs: readonly PhotoRun[]): KindAccuracyFigure
     foodPhotos: food.length,
     foodCalledNoFood,
     foodCalledNoFoodShare: share(foodCalledNoFood, food.length),
+    foodCalledUnclear,
+    foodCalledUnclearShare: share(foodCalledUnclear, food.length),
+  };
+}
+
+export type FoodOutcomeFigures = Readonly<{
+  foodPhotos: number;
+  /** Food photos that gave no calorie error, for any reason, so a model that fails more cannot look better. */
+  withoutCalorieFigure: number;
+  failed: number;
+  refused: number;
+  timedOut: number;
+  unclear: number;
+}>;
+
+/** How many food photos have no calorie figure, and how many were answered failed, refused, timed out or unclear. */
+export function gradeFoodOutcomes(runs: readonly PhotoRun[]): FoodOutcomeFigures {
+  const food = runs.filter(isFoodPhoto);
+  const answered = (kind: PhotoReadResult["kind"]) =>
+    food.filter(({ result }) => result.kind === kind).length;
+
+  return {
+    foodPhotos: food.length,
+    withoutCalorieFigure: food.length - gradeCalorieError(runs).photos,
+    failed: answered("failed"),
+    refused: answered("refused"),
+    timedOut: answered("timed_out"),
+    unclear: answered("unclear"),
   };
 }
 
@@ -293,6 +375,7 @@ export type PhotoFigures = Readonly<{
   portion: PortionErrorFigures;
   calories: CalorieErrorFigures;
   kinds: KindAccuracyFigures;
+  foodOutcomes: FoodOutcomeFigures;
   cost: CostFigures;
   latency: LatencyFigures;
 }>;
@@ -303,6 +386,7 @@ export const gradeAll = (runs: readonly PhotoRun[]): PhotoFigures => ({
   portion: gradePortionError(runs),
   calories: gradeCalorieError(runs),
   kinds: gradeKindAccuracy(runs),
+  foodOutcomes: gradeFoodOutcomes(runs),
   cost: gradeCost(runs),
   latency: gradeLatency(runs),
 });
