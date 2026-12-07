@@ -13,9 +13,13 @@ export function useSessionUser(): User | null {
 
   useEffect(() => {
     let isCancelled = false;
+    // An event is newer than a read that was started before it, so once one has named the account the read
+    // may not replace it. A read that began before a sign in was stored answers with no session, and without
+    // this it would undo the SIGNED_IN that came while it was waiting, and nothing would set the user again.
+    let hasHeardAnEvent = false;
 
     void supabase.auth.getSession().then(({ data }) => {
-      if (!isCancelled) {
+      if (!isCancelled && !hasHeardAnEvent) {
         setUser(data.session?.user ?? null);
       }
     });
@@ -26,6 +30,7 @@ export function useSessionUser(): User | null {
       if (event === "INITIAL_SESSION" && session === null) {
         return;
       }
+      hasHeardAnEvent = true;
       setUser(session?.user ?? null);
     });
 
