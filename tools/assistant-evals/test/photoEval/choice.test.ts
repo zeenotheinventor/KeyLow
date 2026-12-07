@@ -58,11 +58,12 @@ function report(
   model: CandidateReport["details"]["model"],
   figures: Partial<Figures> = {},
   partialReason: string | null = null,
+  fallbackPhotos = 0,
 ): CandidateReport {
   const merged = { ...goodFigures, ...figures };
 
   return {
-    details: { model, effort: "low", partialReason },
+    details: { model, effort: "low", partialReason, fallbackPhotos },
     figures: {
       identification: { recall: merged.recall },
       calories: { medianPercentError: merged.medianError },
@@ -73,10 +74,13 @@ function report(
   };
 }
 
-const opus = (figures?: Partial<Figures>, partialReason?: string | null) =>
-  report("claude-opus-5-5", figures, partialReason);
-const haiku = (figures?: Partial<Figures>, partialReason?: string | null) =>
-  report("claude-haiku-5-5", figures, partialReason);
+const opus = (figures?: Partial<Figures>, partialReason?: string | null, fallbackPhotos?: number) =>
+  report("claude-opus-5-5", figures, partialReason, fallbackPhotos);
+const haiku = (
+  figures?: Partial<Figures>,
+  partialReason?: string | null,
+  fallbackPhotos?: number,
+) => report("claude-haiku-5-5", figures, partialReason, fallbackPhotos);
 
 const verdictOf = (result: ChoiceResult, model: string) =>
   result.candidates.find((candidate) => candidate.model === model);
@@ -202,6 +206,46 @@ describe("choosePhotoModel", () => {
       });
     });
 
+    it("should put a run that a fallback model read some photos of out with its own reason", () => {
+      const result = choosePhotoModel([opus({}, null, 3), haiku({ recall: 0.8 })]);
+
+      expect(verdictOf(result, "claude-opus-5-5")).toMatchObject({
+        status: "out",
+        reasons: [{ kind: "fallback_photos", count: 3 }],
+      });
+      expect(result).toMatchObject({ kind: "chosen", model: "claude-haiku-5-5" });
+    });
+
+    it("should keep a run with no photo read by a fallback model", () => {
+      expect(choosePhotoModel([opus({}, null, 0)]).kind).toBe("chosen");
+    });
+
+    it.each([
+      ["not a number", Number.NaN],
+      ["infinite", Number.POSITIVE_INFINITY],
+      ["negative", -1],
+    ])("should put a run out when its fallback photo count is %s", (_name, count) => {
+      const result = choosePhotoModel([opus({}, null, count), haiku({ recall: 0.8 })]);
+
+      expect(verdictOf(result, "claude-opus-5-5")).toMatchObject({
+        status: "out",
+        reasons: [{ kind: "missing_fallback_photos" }],
+      });
+      expect(result).toMatchObject({ kind: "chosen", model: "claude-haiku-5-5" });
+    });
+
+    it("should list the fallback reason after the partial run and before the figures", () => {
+      const result = choosePhotoModel([opus({ recall: 0.1 }, "the budget was reached", 2)]);
+
+      expect(verdictOf(result, "claude-opus-5-5")).toMatchObject({
+        reasons: [
+          { kind: "partial_run" },
+          { kind: "fallback_photos", count: 2 },
+          { kind: "outside_limit", figure: "recall" },
+        ],
+      });
+    });
+
     it.each([
       ["recall", { recall: null }, "recall"],
       ["median plate calorie error", { medianError: null }, "median_calorie_error"],
@@ -256,6 +300,24 @@ describe("choosePhotoModel", () => {
 
       expect(first).toMatchObject({ kind: "chosen", model: "claude-opus-5-5" });
       expect(second).toMatchObject({ kind: "chosen", model: "claude-haiku-5-5" });
+    });
+
+    describe("when two candidates tie on the lowest median calorie error", () => {
+      const tiedA = () => report("claude-opus-5-5", { medianError: 10, recall: 0.8, cost: 0.05 });
+      const tiedB = () => report("claude-haiku-5-5", { medianError: 10, recall: 0.9, cost: 0.06 });
+      const tiedC = () => report("claude-opus-5-5", { medianError: 12, recall: 0.76, cost: 0.01 });
+
+      // The higher recall makes B the best, so C (0.14 below) and A (0.10 below) are outside the recall margin.
+      it.each([
+        ["A, B, C", () => [tiedA(), tiedB(), tiedC()]],
+        ["C, B, A", () => [tiedC(), tiedB(), tiedA()]],
+        ["B, C, A", () => [tiedB(), tiedC(), tiedA()]],
+      ])("should take the best as the one with the higher recall, given %s", (_order, reports) => {
+        expect(choosePhotoModel(reports())).toMatchObject({
+          kind: "chosen",
+          model: "claude-haiku-5-5",
+        });
+      });
     });
 
     it("should measure the margins from the best candidate that is in, not from one that is out", () => {

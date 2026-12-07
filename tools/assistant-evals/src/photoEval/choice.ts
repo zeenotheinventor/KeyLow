@@ -35,7 +35,7 @@ const COMPARISON_TOLERANCE = 1e-9;
 
 /** What the rule reads from one run's report: its details and its figures, in the units the report uses. */
 export type CandidateReport = Readonly<{
-  details: Pick<ReportDetails, "model" | "effort" | "partialReason">;
+  details: Pick<ReportDetails, "model" | "effort" | "partialReason" | "fallbackPhotos">;
   figures: Readonly<{
     identification: Pick<IdentificationFigures, "recall">;
     calories: Pick<CalorieErrorFigures, "medianPercentError">;
@@ -50,6 +50,8 @@ export type ChoiceFigure =
 
 export type OutReason =
   | Readonly<{ kind: "partial_run"; reason: string }>
+  | Readonly<{ kind: "fallback_photos"; count: number }>
+  | Readonly<{ kind: "missing_fallback_photos" }>
   | Readonly<{ kind: "missing_figure"; figure: ChoiceFigure }>
   | Readonly<{
       kind: "outside_limit";
@@ -88,6 +90,12 @@ function reasonsOf({ details, figures }: CandidateReport): OutReason[] {
   const reasons: OutReason[] = [];
   if (details.partialReason !== null) {
     reasons.push({ kind: "partial_run", reason: details.partialReason });
+  }
+  // A photo a fallback model read is not the candidate's own work, so a count that cannot be trusted is out too.
+  if (!Number.isFinite(details.fallbackPhotos) || details.fallbackPhotos < 0) {
+    reasons.push({ kind: "missing_fallback_photos" });
+  } else if (details.fallbackPhotos > 0) {
+    reasons.push({ kind: "fallback_photos", count: details.fallbackPhotos });
   }
   const check = (
     figure: ChoiceFigure,
@@ -148,8 +156,8 @@ const verdictOf = (report: CandidateReport): CandidateVerdict => {
 /**
  * Applies the choice rule to the reports of the candidates, in the order given. It says for each candidate
  * whether it is out and every reason, and which one is chosen, or that none is. Edges the rule leaves open:
- * a figure exactly on a limit or a margin is in, a PARTIAL run or a missing figure puts a candidate out with
- * its own reason, a tie on cost goes to the lower median calorie error and then to the order given, and the
+ * a figure exactly on a limit or a margin is in, a PARTIAL run, a run in which a fallback model read a photo
+ * (or whose count of those is missing) or a missing figure puts a candidate out with its own reason, a tie on cost goes to the lower median calorie error and then to the order given, and the
  * best is the lowest median calorie error among the candidates that are in, a tie going to the higher recall
  * and then to the order given.
  */

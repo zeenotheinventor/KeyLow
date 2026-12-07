@@ -262,7 +262,7 @@ describe("runPhotoCli options", () => {
   });
 
   it("should refuse a budget above the cap before any session opens or photo is read", async () => {
-    const folder = await temporaryFolder();
+    const folder = await validFolder();
     const openSession = vi.fn(openNothing);
 
     const output = await runPhotoCli(
@@ -271,9 +271,9 @@ describe("runPhotoCli options", () => {
       { openSession, now: at },
     );
 
+    expect(openSession).not.toHaveBeenCalled();
     expect(output.exitCode).toBe(1);
     expect(output.stderr).toContain("at most USD 5");
-    expect(openSession).not.toHaveBeenCalled();
   });
 
   it("should name the cap in its help", async () => {
