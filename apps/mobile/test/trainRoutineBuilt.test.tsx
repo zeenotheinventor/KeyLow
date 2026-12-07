@@ -540,6 +540,45 @@ describe("the Train tab after a routine is built from its card", () => {
       expect(screen.queryByText(unavailableLine)).toBeNull();
     });
 
+    it("should do nothing when the Try again of an earlier failure is pressed after the card refused Undo", async () => {
+      buildsTheRoutine();
+      buildFake.undo.mockResolvedValueOnce({ kind: "failed" });
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      await openGoalCard();
+      const user = await buildFromTheGoalCard();
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      const tryAgain = await screen.findByRole("button", { name: "Try again" });
+      buildFake.undo.mockResolvedValueOnce({ kind: "unavailable", reason: "edited" });
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      await screen.findByText(unavailableLine);
+      announce.mockClear();
+
+      await user.press(tryAgain);
+
+      expect(buildFake.undo).toHaveBeenCalledTimes(2);
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("should show nothing and announce nothing when a refusal arrives after Edit routine", async () => {
+      buildsTheRoutine();
+      const undoing = holdAnswer<UndoOutcome>();
+      buildFake.undo.mockReturnValue(undoing.promise);
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      await openGoalCard();
+      const user = await buildFromTheGoalCard();
+      await user.press(screen.getByRole("button", { name: "Undo" }));
+      await user.press(screen.getByRole("button", { name: "Edit routine" }));
+      announce.mockClear();
+
+      await act(() => {
+        undoing.settle({ kind: "unavailable", reason: "edited" });
+      });
+
+      expect(screen.queryByText(unavailableLine)).toBeNull();
+      expect(screen.queryByText(noticeTitle)).toBeNull();
+      expect(announce).not.toHaveBeenCalled();
+    });
+
     it("should take the refused notice away when the tab loses focus", async () => {
       buildsTheRoutine();
       buildFake.undo.mockResolvedValue({ kind: "unavailable", reason: "edited" });

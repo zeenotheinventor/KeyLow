@@ -33,7 +33,10 @@ type TrainRoutineBuild = {
   notice: RoutineBuiltNotice | null;
 };
 
-/** Why Undo was refused, as the two built routine boards draw it: another routine is active, or the routine has changed. */
+/**
+ * Why Undo was refused, as the two built routine boards draw it: another routine is active, or the routine
+ * has changed.
+ */
 type UndoRefusal = "other_active" | "changed";
 
 type BuiltRoutine = { id: string; name: string; refusal: UndoRefusal | null };
@@ -42,9 +45,10 @@ type BuiltRoutine = { id: string; name: string; refusal: UndoRefusal | null };
  * What the Build my routine buttons and the notice after them do, over the one `useBuildRoutineFromGoal` of
  * the Train screen. A build that is built shows the notice and a screen reader hears its title. It stays until
  * Undo answers `undone` (then a screen reader hears Undone), `nothing_to_undo`, Edit routine is pressed or
- * the tab loses focus, which also ends the cannot build card. An Undo that answers `unavailable` keeps the notice
- * and swaps the Undo button and the line under the title for the line that says why, which a screen reader hears. A build that did not go through, and an Undo that
- * did not, go to `notices` as a failure with a way to try again. No outcome is shown or logged beyond that, since
+ * the tab loses focus, which also ends the cannot build card. An Undo that answers `unavailable` keeps the
+ * notice and swaps the Undo button and the line under the title for the line that says why, which a screen
+ * reader hears. A build that did not go through, and an Undo that did not, go to `notices` as a failure with a
+ * way to try again, which does nothing once the notice has gone or Undo was refused. No outcome is shown or logged beyond that, since
  * the reason of a refusal is never the screen's to say.
  *
  * A second press while the work is under way does nothing, so the work happens once, and Build does nothing
@@ -93,7 +97,8 @@ export function useTrainRoutineBuild({
   };
 
   const undo = () => {
-    if (isUndoPending.current) {
+    // A toast's Try again outlives the notice it was shown for, so it asks the notice first.
+    if (isUndoPending.current || builtNow.current === null || builtNow.current.refusal !== null) {
       return;
     }
     isUndoPending.current = true;
