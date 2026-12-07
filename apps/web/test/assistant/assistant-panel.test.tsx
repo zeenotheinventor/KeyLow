@@ -1106,6 +1106,9 @@ describe("the assistant panel", () => {
       const writes: number[] = [];
       // Scroll events the writes have caused that were not yet fired.
       let pendingScrollEvents = 0;
+      // The timers behind them, so a test's cleanup can end any that are still to fire. One that outlives its
+      // test fires once the window is gone, where the global Event is not one the element accepts.
+      const scrollEventTimers = new Set<ReturnType<typeof setTimeout>>();
       const isThread = (element: Element) => element.getAttribute("role") === "log";
       // The placeholder's bones show a moment after it does, and are 220 tall.
       const heightOf = (thread: Element) =>
@@ -1143,16 +1146,23 @@ describe("the assistant panel", () => {
               // A browser says so, after the write, when the write moved the thread.
               if (isMoved) {
                 pendingScrollEvents += 1;
-                setTimeout(() => {
+                const timer = setTimeout(() => {
+                  scrollEventTimers.delete(timer);
                   pendingScrollEvents -= 1;
                   this.dispatchEvent(new Event("scroll"));
                 }, SCROLL_EVENT_DELAY_MS);
+                scrollEventTimers.add(timer);
               }
             }
           },
         },
       });
       restoreThreadSize = () => {
+        scrollEventTimers.forEach((timer) => {
+          clearTimeout(timer);
+        });
+        scrollEventTimers.clear();
+        pendingScrollEvents = 0;
         Object.entries(originals).forEach(([name, descriptor]) => {
           if (descriptor !== undefined) {
             Object.defineProperty(Element.prototype, name, descriptor);
