@@ -47,7 +47,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Ki-Lo uses the camera to scan food barcodes so you can look up a product without typing.",
+          "cameraPermission": "Ki-Lo uses the camera to scan food barcodes and to take photos of your meals so it can name the foods for you.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -76,6 +76,9 @@
         {
           "android": {
             "minSdkVersion": 26
+          },
+          "ios": {
+            "enableSceneSupport": true
           }
         }
       ],
@@ -243,7 +246,8 @@
     "extra": {
       "eas": {
         "projectId": "cd8bec0b-6864-4b6f-97ef-e07d1a381b3a"
-      }
+      },
+      "photoCapture": true
     },
     "owner": "sojisoft"
   }
