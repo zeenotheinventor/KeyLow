@@ -191,6 +191,17 @@ describe("PlateNotFoundRow", () => {
       },
     );
 
+    // On Android a words block that may shrink is squeezed in place and the row never wraps (measured at font scale 2).
+    it("should not let the words shrink, so the row wraps instead", async () => {
+      await renderRow();
+
+      const wordsBlocks = viewsDrawn({ flexShrink: 0, flexGrow: 1 }).filter(
+        (node) => within(node).queryByText("green sauce") !== null,
+      );
+
+      expect(wordsBlocks).toHaveLength(1);
+    });
+
     it("should keep the two buttons together in a group that does not shrink", async () => {
       await renderRow();
 

@@ -11,8 +11,9 @@ import type { PlateNotFoundRowProps } from "./types";
 
 // The room the words ask for at normal text, in points. It grows with the font scale, so at large text
 // the words ask for more than is left beside the buttons and the row wraps instead of cutting the name.
-// Measured: the buttons leave about 138 points on a 390 point iPhone at 1.35 (80 times 1.35 is 108, one
-// line) and about 110 on a 360 dp Android at 2.0 (80 times 2 is 160, wraps).
+// Measured on a 411 dp Android at 2.0: the buttons take about 225 of the 361 inside the row, so 80 times 2
+// is 160 and wraps, where the old fixed 120 fitted and cut the name. The words must not shrink: on
+// Android a shrinking item is squeezed in place and the row never wraps.
 const wordsBasis = 80;
 
 /**
@@ -40,7 +41,7 @@ export function PlateNotFoundRow({
       <View className="flex-row flex-wrap items-center justify-end gap-2 py-2 pl-3 pr-1">
         {/* The buttons dim themselves when disabled, so only the words are dimmed here. */}
         <View
-          className={`min-h-[48px] min-w-0 shrink grow basis-[var(--words-basis)] justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
+          className={`min-h-[48px] min-w-0 max-w-full shrink-0 grow basis-[var(--words-basis)] justify-center gap-[2px] ${disabled ? "opacity-40" : ""}`}
           // The basis follows the person's text size, a runtime value no class can name, so it goes through a variable.
           style={vars({ "--words-basis": wordsBasis * fontScale })}
         >
