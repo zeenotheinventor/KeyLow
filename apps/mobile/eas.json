@@ -6,6 +6,9 @@
   "build": {
     "base": {
       "node": "26.13.1",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://kixqmrugtcwqdmvzazik.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_VLA-EzM1x57JvajL11pqkg_jn7hPgMB",
