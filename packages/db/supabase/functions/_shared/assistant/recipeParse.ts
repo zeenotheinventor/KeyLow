@@ -290,13 +290,7 @@ export type RecipeParseUsage = {
 export type FoodPickOutcome =
   { ok: true; picks: FoodPick[] } | { ok: false; code: RecipeParseFailure };
 
-type CallOptions = {
-  userId: string;
-  turnId: string;
-  timeoutMilliseconds: number;
-  /** Ends the call early when it fires, as the call's own timeout does. Only the photo read passes one. */
-  signal?: AbortSignal;
-};
+type CallOptions = { userId: string; turnId: string; timeoutMilliseconds: number };
 
 export type RecipeImportServices = {
   fetchPage(url: string, timeoutMilliseconds: number): Promise<RecipePageResult>;
@@ -384,7 +378,7 @@ export type FoodPickDependencies = {
 function createCaller({ route, readEnv, recordUsage, report }: FoodPickDependencies) {
   return async function callOnce(
     request: Anthropic.MessageCreateParamsNonStreaming,
-    { userId, turnId, timeoutMilliseconds, signal }: CallOptions,
+    { userId, turnId, timeoutMilliseconds }: CallOptions,
   ): Promise<{ ok: true; message: Anthropic.Message } | { ok: false; code: RecipeParseFailure }> {
     const apiKey = readEnv("ANTHROPIC_API_KEY");
     if (apiKey === undefined || apiKey.trim() === "") {
@@ -405,11 +399,7 @@ function createCaller({ route, readEnv, recordUsage, report }: FoodPickDependenc
     try {
       message = await client.messages.create(request, {
         timeout: timeoutMilliseconds,
-        // The call's own timeout, and the request's signal too when the caller has one.
-        signal:
-          signal === undefined
-            ? AbortSignal.timeout(timeoutMilliseconds)
-            : AbortSignal.any([AbortSignal.timeout(timeoutMilliseconds), signal]),
+        signal: AbortSignal.timeout(timeoutMilliseconds),
       });
     } catch (caught) {
       failure = caught;
@@ -427,10 +417,7 @@ function createCaller({ route, readEnv, recordUsage, report }: FoodPickDependenc
       stopReason: message?.stop_reason ?? null,
     }).catch((recordFailure: unknown) => report("mcp", "internal_error", recordFailure));
     if (message === null) {
-      // A call the request's signal ended is not an error to report. Its usage row above is a timed out call's.
-      if (signal?.aborted !== true) {
-        report("mcp", "upstream_error", failure);
-      }
+      report("mcp", "upstream_error", failure);
       return { ok: false, code: "failed" };
     }
     return { ok: true, message };

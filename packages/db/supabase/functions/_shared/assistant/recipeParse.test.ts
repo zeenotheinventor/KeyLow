@@ -706,52 +706,6 @@ Deno.test("a missing key is not_configured for the pick too, and no call is made
   );
 });
 
-Deno.test(
-  "a pick stopped by the request's signal is one zero-token usage row, as a timed out pick is, and is not reported",
-  async () => {
-    await withServices([{ hang: true }], async ({ services, usage, reported }) => {
-      const phone = new AbortController();
-      setTimeout(() => phone.abort(), 50);
-      const startedAt = performance.now();
-
-      // The call's own timeout is 20 s, so only the request's signal can end it inside the bound below.
-      const outcome = await services.pickFoods(pickLines, {
-        userId,
-        turnId,
-        timeoutMilliseconds: 20_000,
-        signal: phone.signal,
-      });
-
-      assert(performance.now() - startedAt < 10_000, "the pick ran on to its own timeout");
-      assertEquals(outcome, { ok: false, code: "failed" });
-      assertEquals(usage.length, 1);
-      assertEquals(usage[0]?.inputTokens, 0);
-      assertEquals(usage[0]?.stopReason, null);
-      assertEquals(reported, []);
-    });
-  },
-);
-
-Deno.test(
-  "a pick whose signal does not fire is still ended and reported by its own timeout",
-  async () => {
-    await withServices([{ hang: true }], async ({ services, usage, reported }) => {
-      const phone = new AbortController();
-
-      const outcome = await services.pickFoods(pickLines, {
-        userId,
-        turnId,
-        timeoutMilliseconds: 150,
-        signal: phone.signal,
-      });
-
-      assertEquals(outcome, { ok: false, code: "failed" });
-      assertEquals(usage.length, 1);
-      assertEquals(reported.length, 1);
-    });
-  },
-);
-
 Deno.test("no line, candidate or reply of a pick is reported", async () => {
   await withServices([{ status: 500 }], async ({ services, reported }) => {
     await services.pickFoods(pickLines, { userId, turnId, timeoutMilliseconds: 5000 });

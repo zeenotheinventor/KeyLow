@@ -97,7 +97,7 @@ Deno.serve(
           report: reportError,
           deadlineMilliseconds: PHOTO_ROUTE_DEADLINE_MS,
         });
-        return ({ turnId, image, signal }) => read({ userId, turnId, image, signal });
+        return ({ turnId, image }) => read({ userId, turnId, image });
       },
       runTurn: createRunTurn({
         turns,

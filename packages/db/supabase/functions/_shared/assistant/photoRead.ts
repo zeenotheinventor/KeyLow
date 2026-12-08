@@ -11,11 +11,6 @@
 //   would call an over-size string an invalid request.
 // - `createPhotoReader` runs after the turn is consumed. Everything in it runs under one deadline. Past it the
 //   answer is `timed_out`, and what is still running ends on its own with nobody to tell.
-// - A read the phone cancelled stops (ADR 0006, Amendment 11). The request's signal is checked before each step
-//   and after each one that can take time, and once it has fired nothing further is done: no search, no pick, no
-//   food reads. A stopped read is not an error. It is not reported, and it logs one line with no data. Its result
-//   is `failed`, which the route never refunds, because the route reads the same signal after the read and a
-//   signal that has fired stays fired.
 // - An item with no candidates is never offered to the pick. A pick that fails, and a pick that is none, leave
 //   the item `not_found`, and a food is never guessed.
 import {
@@ -149,13 +144,7 @@ export type PhotoReaderDependencies = {
   deadlineMilliseconds: number;
 };
 
-export type PhotoReadInput = {
-  userId: string;
-  turnId: string;
-  image: string;
-  /** Fires when the phone cancels the request. Nothing else about the request reaches the reader. */
-  signal?: AbortSignal;
-};
+export type PhotoReadInput = { userId: string; turnId: string; image: string };
 
 type PhotoAnswerItem = { name: string; grams: number };
 
@@ -184,15 +173,6 @@ function matchedItem(item: PhotoAnswerItem, found: FoodAndPortions): PhotoReadIt
   };
 }
 
-// Thrown to leave the read the moment the phone's signal is seen to have fired. It is caught in one place.
-class ReadStopped extends Error {}
-
-function stopIfCancelled(signal: AbortSignal | undefined): void {
-  if (signal?.aborted === true) {
-    throw new ReadStopped();
-  }
-}
-
 export function createPhotoReader(
   dependencies: PhotoReaderDependencies,
 ): (input: PhotoReadInput) => Promise<PhotoReadResult> {
@@ -200,13 +180,11 @@ export function createPhotoReader(
 
   // The id of the food chosen for each item, or null. A pick that fails leaves every item without one.
   async function chosenFoodIds(
-    { userId, turnId, signal }: PhotoReadInput,
+    { userId, turnId }: PhotoReadInput,
     items: readonly PhotoAnswerItem[],
   ): Promise<(string | null)[]> {
     const chosen: (string | null)[] = items.map(() => null);
-    stopIfCancelled(signal);
     const candidates = await candidatesOf(items.map((item) => item.name));
-    stopIfCancelled(signal);
     const offered = items.flatMap((item, index) => {
       const found = candidates[index] ?? [];
       return found.length === 0 ? [] : [{ index, item, found }];
@@ -220,15 +198,8 @@ export function createPhotoReader(
         foodWord: item.name,
         candidates: found.map(importCandidate),
       })),
-      {
-        userId,
-        turnId,
-        timeoutMilliseconds: PHOTO_PICK_TIMEOUT_MS,
-        ...(signal === undefined ? {} : { signal }),
-      },
+      { userId, turnId, timeoutMilliseconds: PHOTO_PICK_TIMEOUT_MS },
     );
-    // Before the failure is logged: a pick the phone ended is not a failed pick.
-    stopIfCancelled(signal);
     if (!picked.ok) {
       logLine("warn", "photo food pick failed", { code: picked.code });
       return chosen;
@@ -241,7 +212,6 @@ export function createPhotoReader(
   }
 
   async function readAndMatch(input: PhotoReadInput): Promise<PhotoReadResult> {
-    stopIfCancelled(input.signal);
     const outcome = await generate({
       route: "photo_read",
       userId: input.userId,
@@ -254,10 +224,7 @@ export function createPhotoReader(
       timeoutMilliseconds: PHOTO_READ_TIMEOUT_MS,
       model: photoModelOf(readEnv("ASSISTANT_PHOTO_MODEL")),
       effort: photoEffortOf(readEnv("ASSISTANT_PHOTO_EFFORT")),
-      ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
-    // Before the outcome is read: a call the phone ended comes back as a failure that is not one.
-    stopIfCancelled(input.signal);
     if (!outcome.ok) {
       const kinds = {
         generation_refused: "refused",
@@ -271,7 +238,6 @@ export function createPhotoReader(
       return { kind: image };
     }
     const foodIds = await chosenFoodIds(input, items);
-    stopIfCancelled(input.signal);
     // A food that cannot be read is not found, as one that is gone is, and the other items keep their matches. The
     // failure is neither reported nor logged beyond a code, because its message could quote the row.
     const found = await Promise.all(
@@ -301,11 +267,6 @@ export function createPhotoReader(
     try {
       return await within(readAndMatch(input));
     } catch (caught) {
-      // Whatever ended the read, a phone that has gone makes it a stop and nothing to report.
-      if (caught instanceof ReadStopped || input.signal?.aborted === true) {
-        logLine("info", "photo read stopped, the client went away");
-        return { kind: "failed" };
-      }
       if (caught instanceof BudgetExceeded) {
         return { kind: "timed_out" };
       }

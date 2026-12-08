@@ -43,7 +43,7 @@ export type AssistantDependencies = {
   readPhotoWith(
     request: Request,
     userId: string,
-  ): (input: { turnId: string; image: string; signal: AbortSignal }) => Promise<PhotoReadResult>;
+  ): (input: { turnId: string; image: string }) => Promise<PhotoReadResult>;
   // Gives a photo's turn back when the read failed (ADR 0006, Amendment 10). Only the photo route uses it.
   refunds: RefundStore;
   // Keeps the runtime alive until the turn settles, after the response has gone. A turn outlives its
@@ -164,12 +164,7 @@ export function createAssistantHandler(
       return answer({ kind: "notice", notice });
     }
     const readPhoto = dependencies.readPhotoWith(request, userId);
-    // The reader gets the request's signal and nothing else of the request, so a read the phone cancelled stops.
-    const result = await readPhoto({
-      turnId: crypto.randomUUID(),
-      image: prepared.image,
-      signal: request.signal,
-    });
+    const result = await readPhoto({ turnId: crypto.randomUUID(), image: prepared.image });
     // Read after the read ends, because a phone that cancelled while it ran keeps its turn.
     await refundTurnIfDue({
       result,

@@ -1,5 +1,3 @@
-import { setTimeout as sleep } from "node:timers/promises";
-
 import { bytesToBase64 } from "@keylow/core";
 import { customFoodInputSchema } from "@keylow/core/schemas";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
@@ -462,71 +460,5 @@ describe("a read that failed gives its turn back (ADR 0006, Amendment 10)", () =
     // Six turns taken, five given back. The sixth bound hit was refused and stays counted.
     expect(await hitsOf(turnBucketOf(user))).toBe(1);
     expect(await hitsOf(refundBucketOf(user))).toBe(6);
-  }, 60_000);
-});
-
-describe("a read the phone cancels is stopped, and its turn is kept (ADR 0006, Amendment 11)", () => {
-  // The image answer comes this long after the request reaches the mock, inside the call's own 30 s timeout.
-  const lateMilliseconds = 6_000;
-  // Past the late answer, so a read that was not stopped has gone on to its food pick by then.
-  const settleMilliseconds = lateMilliseconds + 4_000;
-
-  // Sends the photo and gives back the promise of its answer, which the abort ends with an error.
-  function sendPhoto(user: TestUser, image: string, signal: AbortSignal): Promise<Response> {
-    const { apiUrl, anonKey } = inject("stack");
-    return fetch(`${apiUrl}/functions/v1/assistant/photo`, {
-      method: "POST",
-      headers: {
-        apikey: anonKey,
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${user.accessToken}`,
-      },
-      body: JSON.stringify({ image }),
-      signal,
-    });
-  }
-
-  async function untilTheMockHasRequests(marker: string, count: number): Promise<void> {
-    for (let attempt = 0; attempt < 50; attempt += 1) {
-      if ((await anthropicMock.requests(marker)).length >= count) {
-        return;
-      }
-      await sleep(200);
-    }
-    throw new Error(`The mock did not receive ${count} request(s) for the marker in time`);
-  }
-
-  // This is also the check of the finding the ticket asks for: that a client that went away while the function
-  // was still working does not leave the read running. If the runtime neither reports the disconnect nor ends the
-  // worker, the read runs on, the food pick reaches the mock and the first assertion fails with that said.
-  it("makes no food pick call and no pick usage row, keeps the turn and spends no refund", async () => {
-    const user = await newAssistantUser("key1198-stop");
-    const marker = newMarker();
-    markers.push(marker);
-    const rice = await insertFood(user, `Test rice ${marker} boiled`);
-    await anthropicMock.script(marker, [
-      { ...answer("food", [{ name: rice.name, grams: 150 }]), delayMilliseconds: lateMilliseconds },
-      picks(0),
-    ]);
-    const phone = new AbortController();
-    const sent = sendPhoto(user, photoHolding(marker), phone.signal).catch(
-      (caught: unknown) => caught,
-    );
-
-    await untilTheMockHasRequests(marker, 1);
-    phone.abort();
-    await sent;
-    await sleep(settleMilliseconds);
-
-    const requests = await anthropicMock.requests(marker);
-    expect(
-      requests.map((request) => request["model"]),
-      "the food pick reached the mock, so the read ran on after the client went away",
-    ).toEqual([OPUS]);
-    // The image call's own row may or may not exist, depending on how the stop came, so only the pick's is checked.
-    const photoRows = (await usageRowsOf(user)).filter((row) => row.route === "photo_read");
-    expect(photoRows.filter((row) => row.model === HAIKU)).toEqual([]);
-    expect(await hitsOf(turnBucketOf(user))).toBe(1);
-    expect(await hitsOf(refundBucketOf(user))).toBe(0);
   }, 60_000);
 });
