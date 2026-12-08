@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-09-22. Amendment 1 appended 2026-10-07. Amendment 2 appended 2026-10-15. Amendment 3 appended 2026-10-15. Amendment 4 appended 2026-10-15. Amendment 5 appended 2026-10-15. Amendment 6 appended 2026-10-15. Amendment 7 appended 2026-10-15. Amendment 8 appended 2026-10-16. Amendment 9 appended 2026-10-18. Amendment 10 appended 2026-10-23. Amendment 11 appended 2026-10-23. Amendment 12 appended 2026-10-23. Amendment 13 appended 2026-10-23. Amendment 14 appended 2026-10-26, with addenda of 2026-11-03 and 2026-11-07. Amendment 15 appended 2026-10-29. Amendment 16 appended 2026-11-10. Amendment 17 appended 2026-11-10. Amendment 18 appended 2026-11-10. Amendment 19 appended 2026-11-11. Amendment 20 appended 2026-11-11. Amendment 21 appended 2026-11-11. Amendment 22 appended 2026-11-13. Amendment 23 appended 2026-11-13. Amendment 24 appended 2026-11-13. Amendment 25 appended 2026-11-13. Amendment 26 appended 2026-11-19. Amendment 27 appended 2026-11-19. Amendment 28 appended 2026-11-24. Amendment 29 appended 2026-12-07.
+Accepted, 2026-09-22. Amendment 1 appended 2026-10-07. Amendment 2 appended 2026-10-15. Amendment 3 appended 2026-10-15. Amendment 4 appended 2026-10-15. Amendment 5 appended 2026-10-15. Amendment 6 appended 2026-10-15. Amendment 7 appended 2026-10-15. Amendment 8 appended 2026-10-16. Amendment 9 appended 2026-10-18. Amendment 10 appended 2026-10-23. Amendment 11 appended 2026-10-23. Amendment 12 appended 2026-10-23. Amendment 13 appended 2026-10-23. Amendment 14 appended 2026-10-26, with addenda of 2026-11-03 and 2026-11-07. Amendment 15 appended 2026-10-29. Amendment 16 appended 2026-11-10. Amendment 17 appended 2026-11-10. Amendment 18 appended 2026-11-10. Amendment 19 appended 2026-11-11. Amendment 20 appended 2026-11-11. Amendment 21 appended 2026-11-11. Amendment 22 appended 2026-11-13. Amendment 23 appended 2026-11-13. Amendment 24 appended 2026-11-13. Amendment 25 appended 2026-11-13. Amendment 26 appended 2026-11-19. Amendment 27 appended 2026-11-19. Amendment 28 appended 2026-11-24. Amendment 29 appended 2026-12-07. Amendment 30 appended 2026-12-08.
 
 ## Context
 
@@ -2918,3 +2918,32 @@ Recorded on 2026-12-07 under KEY-1163, part of KEY-1143 (the brief for photo log
 ### Consequences of Amendment 29
 
 `packages/db/src/types.gen.ts` does not change, because a check on a `text` column does not appear in the generated types. `assistant_usage_daily.turns` still counts `describe_or_ask` only. Any further deviation from the frozen Decision, from Amendments 1 to 28 or from this amendment needs an Amendment 30 first.
+
+## Amendment 30 (Rate limits: `refund_rate_limit()` gives one hit back, 2026-12-08)
+
+### Status
+
+Recorded on 2026-12-08 under KEY-1195, for ADR 0006, Amendment 10 (a photo read gives its turn back when the server's side failed, after Zee's ruling on KEY-1193). The frozen Decision and Amendments 1 to 29 are unchanged. It adds no table and no column.
+
+### The contract
+
+One new function, `public.refund_rate_limit(p_bucket text, p_window_seconds integer, p_taken_at timestamptz)`, returning `boolean`.
+
+- **What it does.** It takes one hit off the `rate_limits` row of `p_bucket` whose window holds `p_taken_at`, and only when that row exists and `hits` is above 0. The window is found as `consume_rate_limit()` finds it, by `date_bin` over `p_window_seconds` from the epoch. It answers true when it took a hit off and false when it did not.
+- **It never touches another window.** The caller passes the time the hit was taken, not the time of the refund, so a turn taken at 23:59:59 and given back at 00:00:10 lowers the row of its own day and never the new one. A moment exactly on a window start belongs to the window that starts there.
+- **It never goes below 0 and never inserts.** A missing row answers false and creates none. A row can be missing because the hit was never taken, or because a later `consume_rate_limit()` call on the bucket pruned the expired window. In both cases there is nothing to give back.
+- **A hit above the limit.** `consume_rate_limit()` counts a hit even when it refuses it, so `hits` can sit above the limit. A refund only ever follows an allowed hit, one the caller spent and then could not use, so taking one off is right: it undoes that hit. The hits of callers who were refused stay counted.
+- **Who can call it.** Security definer with an empty `search_path` and every reference schema-qualified. Execute is revoked from `public`, `anon` and `authenticated` and granted to `service_role` only, exactly as for `consume_rate_limit()`. A caller who could execute it could reopen any limit they had used up.
+- **Bad arguments.** A `p_window_seconds` that is null or below 1 raises `22023`, as `consume_rate_limit()` does. A null `p_taken_at` raises `22023` too. A null `p_bucket` equals no row, so it answers false and raises nothing.
+- **What the caller must do.** The function does not know whether the hit was allowed, whether it was already given back, or whether the bucket should be refundable. The caller must make one refund call per allowed hit, on its own turn bucket only, and must never retry it. A bucket such as `off-search:global` must never be refunded, because it is shared by every person and a refund would reopen a limit that protects Open Food Facts.
+- **The bound on refunds is not in SQL.** The server spends it with the existing `consume_rate_limit()` on a second bucket, `assistant:refunds:<user id>`, with a maximum of 5 and a window of 86,400 seconds (ADR 0006, Amendment 10). The function knows nothing of it, so any other caller of it is bound only by what that caller does.
+
+### Implemented by
+
+- The migration `20261208000754_refund_rate_limit.sql`, which creates the function and its grants. It inserts and deletes no row, so it applies to a database that holds any data and needs no reset.
+- The pgTAP in `refund_rate_limit.test.sql`, which proves a refund, the floor at 0, no insert, that another window, another bucket and a row above its limit behave as above, the null bucket, the raised codes and the execute rights of `anon`, `authenticated` and `service_role`.
+- KEY-1196, the photo route, is the only caller. The function is unused until it merges, so merging this alone changes no behaviour.
+
+### Consequences of Amendment 30
+
+`packages/db/src/types.gen.ts` gains `refund_rate_limit` and nothing else. The account deletion purge of Amendment 28 matches a bucket by the ending `:<user id>`, so it already removes `assistant:refunds:<user id>`. Any further deviation from the frozen Decision, from Amendments 1 to 29 or from this amendment needs an Amendment 31 first.

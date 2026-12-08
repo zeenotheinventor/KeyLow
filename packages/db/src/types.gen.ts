@@ -2202,6 +2202,10 @@ export type Database = {
         };
         Returns: string;
       };
+      refund_rate_limit: {
+        Args: { p_bucket: string; p_taken_at: string; p_window_seconds: number };
+        Returns: boolean;
+      };
       register_push_token: {
         Args: { p_platform: string; p_token: string };
         Returns: undefined;
