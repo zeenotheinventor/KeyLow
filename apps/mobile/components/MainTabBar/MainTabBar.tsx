@@ -1,5 +1,10 @@
 import { useProfileTimeZone } from "@keylow/api-client";
-import { ADD_FOOD_BUTTON_LABEL, SEARCH_LAUNCHER, TAB_BAR_LABEL } from "@keylow/core/copy";
+import {
+  ADD_FOOD_BUTTON_LABEL,
+  PHOTO_CAMERA_BUTTON_NAME,
+  SEARCH_LAUNCHER,
+  TAB_BAR_LABEL,
+} from "@keylow/core/copy";
 import { toLocalDate } from "@keylow/core/dates";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
@@ -11,7 +16,13 @@ import { useViewedDay } from "../../lib/viewedDay";
 import { SessionBar, useSessionBar } from "../SessionBar";
 import { RouterTabBar, SearchLauncher } from "../ui";
 
+import type { PhotoEntry } from "../../lib/photoLog";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+
+type MainTabBarProps = BottomTabBarProps & {
+  /** The way in to the photo screen, held by the tabs layout, which also draws the first use notice it opens. */
+  photoEntry: PhotoEntry;
+};
 
 // The screens the launcher sits above, by name. The boards draw it on the Dashboard and the Diary only.
 const screensWithLauncher: readonly string[] = ["dashboard", "diary"];
@@ -24,10 +35,12 @@ const screensWithLauncher: readonly string[] = ["dashboard", "diary"];
  * Diary for the day on view, and on every other tab for today in the profile's time zone. Browsing foods
  * without logging is More, Your foods. Offline, or until the profile's zone is known, so that there is a
  * right "today", the launcher and the centre plus are dimmed and open nothing.
+ * When photo logging is offered the launcher also has a camera control, which opens the photo screen for the
+ * same day, with the first use notice before it on the first press on this phone.
  * While a session runs the session bar stands between the launcher and the tab bar, on every tab, and opens
  * the session.
  */
-export function MainTabBar(props: BottomTabBarProps) {
+export function MainTabBar({ photoEntry, ...props }: MainTabBarProps) {
   const router = useRouter();
   const activeName = props.state.routes[props.state.index]?.name;
   const hasLauncher = activeName !== undefined && screensWithLauncher.includes(activeName);
@@ -66,6 +79,14 @@ export function MainTabBar(props: BottomTabBarProps) {
           label={SEARCH_LAUNCHER.label}
           scanLabel={SEARCH_LAUNCHER.scanLabel}
           onPress={openSearch}
+          cameraLabel={photoEntry.canOffer ? PHOTO_CAMERA_BUTTON_NAME : undefined}
+          onCameraPress={
+            photoEntry.canOffer
+              ? () => {
+                  openForDay(photoEntry.openCameraForDay);
+                }
+              : undefined
+          }
           onScanPress={() => {
             openForDay((day) => {
               router.push(withLogContext("/foods/scan", { day }));

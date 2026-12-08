@@ -45,11 +45,11 @@ function answerFeatures(respond: () => Response) {
   );
 }
 
-async function renderAvailable() {
+async function renderAvailable(options?: { enabled?: boolean }) {
   const client = createTestClient();
   await signInAs(client, SIGNED_IN_USER_ID);
   const rendered = createWrapper(client, { functionsUrl: FUNCTIONS_URL });
-  const hook = renderHook(() => usePhotoLogAvailable(), { wrapper: rendered.wrapper });
+  const hook = renderHook(() => usePhotoLogAvailable(options), { wrapper: rendered.wrapper });
   return { ...hook, queryClient: rendered.queryClient, wrapper: rendered.wrapper };
 }
 
@@ -68,6 +68,16 @@ describe("usePhotoLogAvailable", () => {
     await waitFor(() => {
       expect(result.current).toBe(true);
     });
+  });
+
+  it("should make no request and stay false while enabled is false, as before the Terms are accepted", async () => {
+    answerFeatures(() => HttpResponse.json({ photo: true }));
+
+    const { result } = await renderAvailable({ enabled: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(featureRequests).toHaveLength(0);
+    expect(result.current).toBe(false);
   });
 
   it("should be false while the answer is loading", async () => {

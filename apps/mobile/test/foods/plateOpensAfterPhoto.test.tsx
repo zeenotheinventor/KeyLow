@@ -4,6 +4,7 @@ import { Pressable } from "react-native";
 import { resetApiClientMock } from "./support/apiClientMock";
 import { PlateOpensAfterPhoto } from "../../components/FoodSearch/PlateSheet/PlateOpensAfterPhoto";
 import { photoMatchedItems } from "../../components/FoodSearch/PlateSheet/PlateSheetContent/photoStoryItems";
+import { requestPlateOpen, takePlateOpenRequest } from "../../lib/photoLog";
 import { PlateProvider, usePlate } from "../../lib/plate";
 import { resetRouterMock, routerMock } from "../support/expoRouterMock";
 
@@ -52,6 +53,7 @@ describe("PlateOpensAfterPhoto", () => {
   beforeEach(() => {
     resetRouterMock();
     resetApiClientMock();
+    takePlateOpenRequest();
   });
 
   it("should not ask to open while the search is not the screen in front, and ask once when it is", async () => {
@@ -69,5 +71,40 @@ describe("PlateOpensAfterPhoto", () => {
     await view.rerender(withOpener(onOpen));
 
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  // A photo started from the launcher has no search under it, so the search that replaces the photo screen is
+  // drawn after the plate was filled, and the photo screen asks for the plate to be opened as it goes.
+  describe("when the photo screen asked for the plate to open", () => {
+    it("should ask to open as the search first draws, once", async () => {
+      const onOpen = jest.fn();
+      requestPlateOpen();
+
+      const view = await render(withOpener(onOpen));
+      await view.rerender(withOpener(onOpen));
+
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it("should wait until the search is the screen in front", async () => {
+      const onOpen = jest.fn();
+      requestPlateOpen();
+      routerMock.isFocused = false;
+      const view = await render(withOpener(onOpen));
+      expect(onOpen).not.toHaveBeenCalled();
+
+      routerMock.isFocused = true;
+      await view.rerender(withOpener(onOpen));
+
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not ask to open as the search first draws when nothing asked", async () => {
+      const onOpen = jest.fn();
+
+      await render(withOpener(onOpen));
+
+      expect(onOpen).not.toHaveBeenCalled();
+    });
   });
 });

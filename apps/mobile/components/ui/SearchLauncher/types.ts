@@ -7,6 +7,10 @@ export type SearchLauncherProps = {
   onPress: () => void;
   /** Opens the scanner. */
   onScanPress: () => void;
-  /** Dims the bar to half and stops both controls responding, such as while offline. Defaults to false. */
+  /** The camera control's accessible name. The control is drawn, before the barcode control, only when this and `onCameraPress` are both given. */
+  cameraLabel?: string | undefined;
+  /** What the camera control does. */
+  onCameraPress?: (() => void) | undefined;
+  /** Dims the bar to half and stops every control responding, such as while offline. Defaults to false. */
   disabled?: boolean | undefined;
 };

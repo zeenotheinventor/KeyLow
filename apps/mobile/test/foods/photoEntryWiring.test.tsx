@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { useState } from "react";
 import { AccessibilityInfo, Pressable, TextInput } from "react-native";
 import { setUpTests } from "react-native-reanimated";
 
@@ -21,7 +22,12 @@ import {
   photoWithNotFound,
 } from "../../components/FoodSearch/PlateSheet/PlateSheetContent/photoStoryItems";
 import { ToastProvider } from "../../components/ui";
-import { photoFirstUseStorageKey, takeSearchFocusRequest } from "../../lib/photoLog";
+import {
+  photoFirstUseStorageKey,
+  requestPlateOpen,
+  takePlateOpenRequest,
+  takeSearchFocusRequest,
+} from "../../lib/photoLog";
 import { PlateProvider, usePlate } from "../../lib/plate";
 import { ThemeProvider } from "../../lib/theme";
 import { oatBarInGrams } from "../plate/support/plateItems";
@@ -131,6 +137,57 @@ function LogFoodWithPhotoScreen() {
   );
 }
 
+// A photo started from the launcher: the photo screen fills the plate, asks for it to open if `asksForPlate`, and
+// is replaced by Log food, which is only drawn from then on.
+function LogFoodDrawnAfterPhoto({ asksForPlate }: { asksForPlate: boolean }) {
+  const { addFromPhoto } = usePlate();
+  const [isLogFoodDrawn, setIsLogFoodDrawn] = useState(false);
+
+  return (
+    <>
+      <Pressable
+        role="button"
+        aria-label="Finish the photo"
+        onPress={() => {
+          addFromPhoto(photoMatchedItems.slice(0, 1));
+          if (asksForPlate) {
+            requestPlateOpen();
+          }
+          setIsLogFoodDrawn(true);
+        }}
+      />
+      {isLogFoodDrawn ? (
+        <FoodSearch
+          logging={{
+            context: { day: "2026-10-15" },
+            onOpenRecent: jest.fn(),
+            onOpenRecipe: jest.fn(),
+            onQuickAdd: jest.fn(),
+          }}
+          onClose={jest.fn()}
+          onCreateFood={jest.fn()}
+          onOpenFood={jest.fn()}
+          onScanBarcode={jest.fn()}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function launcherPhotoFinished(asksForPlate: boolean) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider fixedPreference="dark">
+        <ToastProvider>
+          <PlateProvider>
+            <LogFoodDrawnAfterPhoto asksForPlate={asksForPlate} />
+          </PlateProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
+
 // Jest's text input already holds a mock for `focus`, which keeps its calls from one test to the next, so they are cleared.
 function watchFocus() {
   const focusField = jest.spyOn(TextInput.prototype, "focus");
@@ -161,6 +218,7 @@ describe("the photo screen wired to Log food", () => {
     resetPhotoEntryGate();
     resetAsyncStorageFake();
     takeSearchFocusRequest();
+    takePlateOpenRequest();
     photoEntryGate.serverSaysOn = true;
     asyncStorageItems.set(photoFirstUseStorageKey, "true");
     onlineManager.setOnline(true);
@@ -234,5 +292,26 @@ describe("the photo screen wired to Log food", () => {
     await view.rerender(<LogFoodWithPhotoScreen />);
 
     expect(focusField).not.toHaveBeenCalled();
+  });
+
+  describe("when the photo was started from the launcher and Log food is drawn after it", () => {
+    it("should show the plate with the photo's foods as Log food is drawn", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await render(launcherPhotoFinished(true));
+
+      await user.press(screen.getByRole("button", { name: "Finish the photo" }));
+
+      const plate = within(screen.getByLabelText("Your plate"));
+      expect(plate.getByText("Estimate")).toBeOnTheScreen();
+    });
+
+    it("should not show the plate when the photo screen did not ask for it", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await render(launcherPhotoFinished(false));
+
+      await user.press(screen.getByRole("button", { name: "Finish the photo" }));
+
+      expect(screen.queryByLabelText("Your plate")).toBeNull();
+    });
   });
 });
