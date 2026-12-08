@@ -109,7 +109,7 @@ describe("photo screen sends upright pixels", () => {
 
     expect(photoRead.read).toHaveBeenCalledTimes(1);
     expect(photoRead.read.mock.calls[0]?.[0]).toBe(turnedBase64);
-    expect(photoSkia.canvasCalls).toEqual(["concat", "drawImage"]);
+    expect(photoSkia.canvasCalls).toEqual(["concat", "drawImageOptions"]);
   });
 
   it("should send a photo with no Exif as it came, and never touch Skia", async () => {

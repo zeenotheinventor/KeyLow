@@ -4,8 +4,6 @@
  * what a value means is here, with no Node, Deno or DOM API.
  */
 
-import { readJpeg } from "./jpeg";
-
 const MARKER_PREFIX = 0xff;
 const START_OF_IMAGE = 0xd8;
 const END_OF_IMAGE = 0xd9;
@@ -32,9 +30,6 @@ export type TurnMatrix = readonly [
 
 /** The picture's size after the turn, and the matrix that moves each source point to its place in it. */
 export type PhotoTurn = { width: number; height: number; matrix: TurnMatrix };
-
-export type PhotoTurnPlan =
-  { kind: "keep" } | ({ kind: "turn"; sourceWidth: number; sourceHeight: number } & PhotoTurn);
 
 /** The Exif segment's TIFF part, after its "Exif" header. The walk stops at the scan, because Exif comes before it. */
 function findExifPayload(bytes: Uint8Array): Uint8Array | null {
@@ -140,21 +135,4 @@ export function turnForOrientation(
     default:
       return null;
   }
-}
-
-/**
- * What to do with the bytes the camera gave. Keep them untouched when they are not a JPEG, carry no Orientation,
- * carry 1, or carry a value that is not 1 to 8. Otherwise the turn, and the size it starts from and ends at.
- */
-export function planPhotoTurn(bytes: Uint8Array): PhotoTurnPlan {
-  const orientation = readJpegOrientation(bytes);
-  const reading = readJpeg(bytes);
-  if (orientation === null || orientation === 1 || !reading.ok) {
-    return { kind: "keep" };
-  }
-  const turn = turnForOrientation(orientation, reading.width, reading.height);
-
-  return turn === null
-    ? { kind: "keep" }
-    : { kind: "turn", sourceWidth: reading.width, sourceHeight: reading.height, ...turn };
 }
