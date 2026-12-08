@@ -115,6 +115,51 @@ async function bucketWasEmpty(user: TestUser): Promise<boolean> {
   return data.allowed;
 }
 
+const turnBucketOf = (user: TestUser) => `assistant:turns:${user.id}`;
+const refundBucketOf = (user: TestUser) => `assistant:refunds:${user.id}`;
+
+// The hits the bucket holds in today's window. The table is closed to every API role, so this counts them by
+// probing: each probe adds one hit, and the first probe the bucket refuses says how many it held. It adds hits to
+// the bucket, so it is the last thing a test does to it.
+const probeLimit = 20;
+async function hitsOf(bucket: string): Promise<number> {
+  for (let probe = 0; probe <= probeLimit; probe += 1) {
+    const { data, error } = await adminClient()
+      .rpc("consume_rate_limit", {
+        p_bucket: bucket,
+        p_max: probeLimit,
+        p_window_seconds: 86_400,
+      })
+      .single();
+    if (error) {
+      throw new Error("Could not probe the bucket", { cause: error });
+    }
+    if (!data.allowed) {
+      return probeLimit - probe;
+    }
+  }
+  throw new Error("The probe never found the edge of the bucket");
+}
+
+async function takeHits(bucket: string, hits: number): Promise<void> {
+  for (let hit = 0; hit < hits; hit += 1) {
+    const { error } = await adminClient().rpc("consume_rate_limit", {
+      p_bucket: bucket,
+      p_max: dailyTurns,
+      p_window_seconds: 86_400,
+    });
+    expect(error).toBeNull();
+  }
+}
+
+// An answer of 13 items is over the limit of 12, so the read ends `failed`.
+const failingReplies = (): ScriptedReply[] => [
+  answer(
+    "food",
+    Array.from({ length: 13 }, (_unused, index) => ({ name: `Test food ${index}`, grams: 50 })),
+  ),
+];
+
 async function insertFood(user: TestUser, name: string) {
   const { food } = await createFood(
     user.client,
@@ -355,19 +400,6 @@ describe("a photo that is read", () => {
       [{ blocks: [], stopReason: "refusal" } satisfies ScriptedReply],
       { kind: "refused" },
     ],
-    [
-      "an answer of 13 items",
-      [
-        answer(
-          "food",
-          Array.from({ length: 13 }, (_unused, index) => ({
-            name: `Test food ${index}`,
-            grams: 50,
-          })),
-        ),
-      ],
-      { kind: "failed" },
-    ],
   ])("answers %s with its own kind", async (_name, replies, expected) => {
     const user = await newAssistantUser("assistant-photo");
     const marker = await scripted(replies);
@@ -375,8 +407,9 @@ describe("a photo that is read", () => {
     const result = await postPhoto(user, photoHolding(marker));
 
     expect(result).toEqual({ status: 200, body: expected });
-    // The turn is used whatever the outcome.
-    expect(await bucketWasEmpty(user)).toBe(false);
+    // The turn is kept, and the refund bound is not touched.
+    expect(await hitsOf(turnBucketOf(user))).toBe(1);
+    expect(await hitsOf(refundBucketOf(user))).toBe(0);
   });
 
   it("answers timed_out when the model answers after the call's timeout", async () => {
@@ -386,5 +419,46 @@ describe("a photo that is read", () => {
     const result = await postPhoto(user, photoHolding(marker));
 
     expect(result).toEqual({ status: 200, body: { kind: "timed_out" } });
+    // The server's side failed, so the turn came back.
+    expect(await hitsOf(turnBucketOf(user))).toBe(0);
   }, 70_000);
+});
+
+describe("a read that failed gives its turn back (ADR 0006, Amendment 10)", () => {
+  it("leaves the person's hits for the day where they were before the request, and spends one refund", async () => {
+    const user = await newAssistantUser("key1196-refund");
+    const marker = await scripted(failingReplies());
+    await takeHits(turnBucketOf(user), 3);
+
+    const result = await postPhoto(user, photoHolding(marker));
+
+    expect(result).toEqual({ status: 200, body: { kind: "failed" } });
+    expect(await hitsOf(turnBucketOf(user))).toBe(3);
+    expect(await hitsOf(refundBucketOf(user))).toBe(1);
+  });
+
+  it("still writes the usage rows of the failed read", async () => {
+    const user = await newAssistantUser("key1196-refund");
+    const marker = await scripted(failingReplies());
+
+    await postPhoto(user, photoHolding(marker));
+
+    const rows = (await usageRowsOf(user)).filter((row) => row.route === "photo_read");
+    expect(rows).toHaveLength(1);
+  });
+
+  it("keeps the turn of the sixth failed read in a day, because the bound of 5 is used up", async () => {
+    const user = await newAssistantUser("key1196-refund");
+    for (let read = 0; read < 6; read += 1) {
+      const marker = await scripted(failingReplies());
+
+      const result = await postPhoto(user, photoHolding(marker));
+
+      expect(result).toEqual({ status: 200, body: { kind: "failed" } });
+    }
+
+    // Six turns taken, five given back. The sixth bound hit was refused and stays counted.
+    expect(await hitsOf(turnBucketOf(user))).toBe(1);
+    expect(await hitsOf(refundBucketOf(user))).toBe(6);
+  }, 60_000);
 });

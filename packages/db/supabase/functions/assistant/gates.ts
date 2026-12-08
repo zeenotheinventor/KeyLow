@@ -8,7 +8,15 @@ import type { AssistantNotice } from "../_shared/core.ts";
 import type { Database } from "../_shared/core/database.types.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const dailyWindowSeconds = 86_400;
+// The window of both the daily turns and the refund bound. A UTC day, because consume_rate_limit bins from the epoch.
+export const dailyWindowSeconds = 86_400;
+
+// How many turns a photo read can give back to one person in a UTC day (ADR 0006, Amendment 10). The
+// orchestrator's bound, not Zee's ruling, so it is a figure to change here and nowhere else.
+export const photoRefundsPerDay = 5;
+
+// The one name of a person's turn bucket, for the turn that consumes it and the refund that gives it back.
+export const turnBucketOf = (userId: string): string => `assistant:turns:${userId}`;
 
 // What the gates read and the one thing they write. Every method is for the verified user, whose id
 // the function took from the JWT.
@@ -152,7 +160,7 @@ export function createAccessStore(client: SupabaseClient<Database>): AccessStore
     async consumeTurn(userId, dailyTurns) {
       const { data, error } = await client
         .rpc("consume_rate_limit", {
-          p_bucket: `assistant:turns:${userId}`,
+          p_bucket: turnBucketOf(userId),
           p_max: dailyTurns,
           p_window_seconds: dailyWindowSeconds,
         })
