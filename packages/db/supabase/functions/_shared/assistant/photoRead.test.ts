@@ -222,9 +222,17 @@ type Setup = {
   pickTimeouts: number[];
   reported: unknown[];
   searched: (readonly string[])[];
+  pickSignals: (AbortSignal | undefined)[];
+  foodsRead: string[];
+  /** The request's abort signal, for a test to fire at a step. */
+  phone: AbortController;
 };
 
 type SetupOptions = {
+  /** Fires the phone's signal inside this step, as a cancel that arrives while the step runs. */
+  cancelDuring?: "generate" | "search" | "pick" | "read_food";
+  /** Fires the phone's signal before the read starts. */
+  cancelBefore?: boolean;
   model?: RawAnswer | { code: GenerationFailure } | { never: true };
   env?: Record<string, string>;
   found?: { id: string; name: string }[][];
@@ -247,10 +255,19 @@ function setup(options: SetupOptions = {}): Setup {
   const pickTimeouts: number[] = [];
   const reported: unknown[] = [];
   const searched: (readonly string[])[] = [];
+  const pickSignals: (AbortSignal | undefined)[] = [];
+  const foodsRead: string[] = [];
+  const phone = new AbortController();
+  const cancelIf = (step: SetupOptions["cancelDuring"]) => {
+    if (options.cancelDuring === step) {
+      phone.abort();
+    }
+  };
   async function generate<Value>(
     request: GenerationRequest<Value>,
   ): Promise<GenerationOutcome<Value>> {
     generated.push(request);
+    cancelIf("generate");
     if ("never" in model) {
       return await new Promise<never>(() => {});
     }
@@ -269,6 +286,8 @@ function setup(options: SetupOptions = {}): Setup {
     pickFoods: (lines, pickOptions) => {
       picked.push([...lines]);
       pickTimeouts.push(pickOptions.timeoutMilliseconds);
+      pickSignals.push(pickOptions.signal);
+      cancelIf("pick");
       if (pick === "throw") {
         return Promise.reject(new Error("pick failed"));
       }
@@ -281,6 +300,7 @@ function setup(options: SetupOptions = {}): Setup {
     },
     candidatesOf: (words) => {
       searched.push(words);
+      cancelIf("search");
       if (options.searchFails === true) {
         return Promise.reject(new Error(`search failed for ${words.join(" ")}`));
       }
@@ -290,20 +310,27 @@ function setup(options: SetupOptions = {}): Setup {
         ),
       );
     },
-    readFood: (foodId) =>
-      options.readFails?.includes(foodId) === true
-        ? Promise.reject(new Error("database said: Test beans row"))
-        : Promise.resolve(
-            gone.includes(foodId)
-              ? null
-              : {
-                  food: foodRow(foodId, `Food ${foodId.slice(-2)}`),
-                  portions: [portionRow(foodId)],
-                },
-          ),
+    readFood: (foodId) => {
+      foodsRead.push(foodId);
+      cancelIf("read_food");
+      if (options.readFails?.includes(foodId) === true) {
+        return Promise.reject(new Error("database said: Test beans row"));
+      }
+      return Promise.resolve(
+        gone.includes(foodId)
+          ? null
+          : {
+              food: foodRow(foodId, `Food ${foodId.slice(-2)}`),
+              portions: [portionRow(foodId)],
+            },
+      );
+    },
     report: (_function, _code, caught) => reported.push(caught),
     deadlineMilliseconds: options.deadlineMilliseconds ?? 5_000,
   };
+  if (options.cancelBefore === true) {
+    phone.abort();
+  }
   return {
     reader: createPhotoReader(dependencies),
     generated,
@@ -311,11 +338,16 @@ function setup(options: SetupOptions = {}): Setup {
     pickTimeouts,
     reported,
     searched,
+    pickSignals,
+    foodsRead,
+    phone,
   };
 }
 
 const image = base64Of(jpegOf());
 const read = (reader: Setup["reader"]) => reader({ userId, turnId, image });
+const readFor = ({ reader, phone }: Setup) =>
+  reader({ userId, turnId, image, signal: phone.signal });
 
 Deno.test(
   "two foods that match come back matched, in the model's order, with their amounts",
@@ -633,6 +665,149 @@ Deno.test("the photo and the food words never reach a log line or a report", asy
     for (const word of ["Test rice", "Test beans"]) {
       assertFalse(everything.includes(word), word);
     }
+  } finally {
+    spy.restore();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// A read the phone cancelled (ADR 0006, Amendment 11): the read stops, and says so once.
+
+Deno.test("the phone's signal is handed to the image call and to the pick call", async () => {
+  const test = setup();
+
+  await readFor(test);
+
+  assertEquals(test.generated[0]?.signal, test.phone.signal);
+  assertEquals(test.pickSignals, [test.phone.signal]);
+});
+
+Deno.test("a read with no signal hands none on, as before", async () => {
+  const test = setup();
+
+  await read(test.reader);
+
+  assertEquals(test.generated[0]?.signal, undefined);
+  assertEquals(test.pickSignals, [undefined]);
+});
+
+Deno.test(
+  "a phone that went before the read began gets no call, no search and no pick",
+  async () => {
+    const test = setup({ cancelBefore: true });
+    const spy = spyOnConsole();
+    try {
+      const result = await readFor(test);
+
+      assertEquals(result, { kind: "failed" });
+      assertEquals([test.generated, test.searched, test.picked, test.foodsRead], [[], [], [], []]);
+      assertEquals(test.reported, []);
+      assertEquals(spy.lines.length, 1);
+    } finally {
+      spy.restore();
+    }
+  },
+);
+
+Deno.test(
+  "a cancel during the image call stops the read: no search, no pick, no food reads",
+  async () => {
+    const test = setup({ cancelDuring: "generate" });
+
+    await readFor(test);
+
+    assertEquals([test.searched, test.picked, test.foodsRead], [[], [], []]);
+  },
+);
+
+Deno.test("a cancel during the search stops the read before the pick", async () => {
+  const test = setup({ cancelDuring: "search" });
+
+  await readFor(test);
+
+  assertEquals([test.picked, test.foodsRead], [[], []]);
+});
+
+Deno.test("a cancel during the pick stops the read before any food is read", async () => {
+  const test = setup({ cancelDuring: "pick" });
+
+  await readFor(test);
+
+  assertEquals(test.foodsRead, []);
+});
+
+Deno.test(
+  "a stopped read is not reported, and logs one line that holds nothing of the person",
+  async () => {
+    const marker = newMarker();
+    for (const cancelDuring of ["generate", "search", "pick"] as const) {
+      // The image call of the first case ends in the failure a call the phone ended comes back as.
+      const test = setup({
+        cancelDuring,
+        ...(cancelDuring === "generate" ? { model: { code: "generation_failed" as const } } : {}),
+      });
+      const spy = spyOnConsole();
+      try {
+        const result = await test.reader({
+          userId,
+          turnId,
+          image: base64Of(jpegHoldingMarker(marker)),
+          signal: test.phone.signal,
+        });
+
+        assertEquals(result, { kind: "failed" });
+        assertEquals(test.reported, [], cancelDuring);
+        assertEquals(spy.lines.length, 1, cancelDuring);
+        const [line = ""] = spy.lines;
+        assertStringIncludes(line, "photo read stopped");
+        for (const secret of [userId, marker, "Test rice", "Test beans"]) {
+          assertFalse(line.includes(secret), secret);
+        }
+      } finally {
+        spy.restore();
+      }
+    }
+  },
+);
+
+Deno.test("a step that throws after the cancel is a stop, not a failure to report", async () => {
+  const test = setup({ cancelDuring: "search", searchFails: true });
+  const spy = spyOnConsole();
+  try {
+    await readFor(test);
+
+    assertEquals(test.reported, []);
+    assertEquals(spy.lines.length, 1);
+  } finally {
+    spy.restore();
+  }
+});
+
+Deno.test("a read that finished before the phone went is the result it was", async () => {
+  const test = setup({ cancelDuring: "read_food" });
+
+  const result = await readFor(test);
+
+  assertEquals(result.kind, "foods");
+});
+
+Deno.test("a signal that never fires changes nothing", async () => {
+  const test = setup();
+
+  const result = await readFor(test);
+
+  assertEquals(result.kind, "foods");
+  assertEquals(test.reported, []);
+});
+
+Deno.test("a pick the phone ended is not logged as a failed pick", async () => {
+  const test = setup({ cancelDuring: "pick", pick: { ok: false, code: "failed" } });
+  const spy = spyOnConsole();
+  try {
+    await readFor(test);
+
+    assertEquals(spy.lines.length, 1);
+    assertStringIncludes(spy.lines[0] ?? "", "photo read stopped");
   } finally {
     spy.restore();
   }

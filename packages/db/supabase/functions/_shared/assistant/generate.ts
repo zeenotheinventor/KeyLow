@@ -64,6 +64,11 @@ export type GenerationRequest<Value> = {
   effort?: PhotoEffort;
   /** Base64 JPEGs, sent as image blocks before the text. Never logged, never stored. */
   images?: readonly string[];
+  /**
+   * Ends the call early when it fires, as the call's own timeout does. Only the photo read passes one, with the
+   * request's signal. A call with none is bounded by its timeout alone.
+   */
+  signal?: AbortSignal;
 };
 
 /** `model` is the one that answered, which a fallback may have made a different one. */
@@ -172,8 +177,15 @@ function contentOf(
 
 const isTimeout = (caught: unknown): boolean =>
   caught instanceof Anthropic.APIConnectionTimeoutError ||
-  // The only abort here is this call's own timeout signal.
+  // The aborts here are this call's own timeout signal and, when there is one, the request's. `generate` has
+  // already told the second apart before it asks.
   caught instanceof Anthropic.APIUserAbortError;
+
+// The call's own timeout, and the request's signal too when the caller has one.
+function callSignalOf(timeoutMilliseconds: number, requestSignal: AbortSignal | undefined) {
+  const timeout = AbortSignal.timeout(timeoutMilliseconds);
+  return requestSignal === undefined ? timeout : AbortSignal.any([timeout, requestSignal]);
+}
 
 export function createGenerationServices(dependencies: GenerationDependencies): GenerationServices {
   return {
@@ -212,7 +224,10 @@ export function createGenerationServices(dependencies: GenerationDependencies): 
             system: request.system,
             messages: [{ role: "user", content: contentOf(request) }],
           },
-          { timeout: timeoutMilliseconds, signal: AbortSignal.timeout(timeoutMilliseconds) },
+          {
+            timeout: timeoutMilliseconds,
+            signal: callSignalOf(timeoutMilliseconds, request.signal),
+          },
         );
       } catch (caught) {
         failure = caught;
@@ -249,6 +264,11 @@ export function createGenerationServices(dependencies: GenerationDependencies): 
           );
       }
       if (message === null) {
+        // A call the request's signal ended is the caller's to tell apart and to count, and is not an error to
+        // report. Its usage row above is the same as a timed out call's.
+        if (request.signal?.aborted === true) {
+          return { ok: false, code: "generation_failed" };
+        }
         dependencies.report("mcp", "upstream_error", failure);
         return { ok: false, code: isTimeout(failure) ? "generation_timeout" : "generation_failed" };
       }

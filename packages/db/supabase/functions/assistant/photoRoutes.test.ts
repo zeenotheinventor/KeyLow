@@ -8,6 +8,7 @@ import {
 } from "../_shared/assistant/photoTesting.ts";
 import { spyOnConsole } from "../_shared/assistant/testing.ts";
 import { error } from "../_shared/http.ts";
+import { createPhotoReader } from "../_shared/assistant/photoRead.ts";
 import { createAssistantHandler } from "./routes.ts";
 
 import type { PhotoReadResult } from "../_shared/core.ts";
@@ -54,6 +55,8 @@ type Options = {
   spendThisMonth?: number;
   boundAllowed?: boolean;
   refundFailsWith?: "bound" | "refund";
+  // Replaces the fake reader, to run the real one against the request.
+  readerFor?: (request: Request) => ReturnType<AssistantDependencies["readPhotoWith"]>;
 };
 
 function fake(options: Options = {}) {
@@ -72,7 +75,7 @@ function fake(options: Options = {}) {
   let clockReads = 0;
   const tick = () => new Date(Date.UTC(2026, 11, 7, 10, 0, clockReads++));
   const consumed: number[] = [];
-  const read: { turnId: string; image: string; userId: string }[] = [];
+  const read: { turnId: string; image: string; userId: string; signal: AbortSignal }[] = [];
   const access: AccessStore = {
     hasConsented: () => {
       calls.push("consent");
@@ -109,9 +112,14 @@ function fake(options: Options = {}) {
     },
     undoWith: () => unused,
     runTurn: unused,
-    readPhotoWith: (_request, forUser) => (input) => {
-      read.push({ ...input, userId: forUser });
-      return Promise.resolve(result);
+    readPhotoWith: (request, forUser) => {
+      if (options.readerFor !== undefined) {
+        return options.readerFor(request);
+      }
+      return (input) => {
+        read.push({ ...input, userId: forUser });
+        return Promise.resolve(result);
+      };
     },
     refunds: {
       spendRefundBound: (...args) => {
@@ -491,3 +499,62 @@ Deno.test("a refund adds nothing to the log line", async () => {
     spy.restore();
   }
 });
+
+Deno.test(
+  "the reader is handed the request's abort signal and nothing else of the request",
+  async () => {
+    await withEnvironment(on, async () => {
+      const phone = new AbortController();
+      const { handler, read } = fake();
+
+      await handler(refundRequest(phone.signal));
+
+      assertEquals(read.length, 1);
+      const [handed] = read;
+      assertEquals(Object.keys(handed ?? {}).sort(), ["image", "signal", "turnId", "userId"]);
+      phone.abort();
+      assert(handed?.signal.aborted);
+    });
+  },
+);
+
+Deno.test(
+  "a read the phone cancelled is stopped, keeps its turn, spends no bound hit and reports nothing",
+  async () => {
+    await withEnvironment(on, async () => {
+      const phone = new AbortController();
+      const model: string[] = [];
+      const { handler, consumed, refundCalls, reports } = fake({
+        // The real reader, whose image call fires the cancel and comes back as the failure a stopped call is.
+        readerFor: () => (input) =>
+          createPhotoReader({
+            readEnv: () => undefined,
+            generate: () => {
+              model.push("image");
+              phone.abort();
+              return Promise.resolve({ ok: false, code: "generation_failed" });
+            },
+            pickFoods: () => Promise.reject(new Error("a stopped read does not pick")),
+            candidatesOf: () => Promise.reject(new Error("a stopped read does not search")),
+            readFood: () => Promise.reject(new Error("a stopped read reads no food")),
+            report: (_function, code, caught) => reports.push({ code, caught }),
+            deadlineMilliseconds: 5_000,
+          })({ ...input, userId }),
+      });
+      const spy = spyOnConsole();
+      try {
+        const response = await handler(refundRequest(phone.signal));
+
+        assertEquals(await response.json(), { kind: "failed" });
+        assertEquals(model, ["image"]);
+        // One turn was taken, and nothing came back and no bound hit was spent.
+        assertEquals(consumed, [15]);
+        assertEquals(refundCalls, []);
+        assertEquals(reports, []);
+        assertEquals(spy.lines.filter((line) => line.includes("photo read stopped")).length, 1);
+      } finally {
+        spy.restore();
+      }
+    });
+  },
+);

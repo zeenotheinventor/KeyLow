@@ -289,6 +289,51 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a call stopped by the request's signal is counted as a timed out call is, and is not reported",
+  async () => {
+    await withServices([{ hang: true }], async ({ services, usage, reported }) => {
+      const phone = new AbortController();
+      setTimeout(() => phone.abort(), 50);
+      const startedAt = performance.now();
+
+      // The call's own timeout is 20 s, so only the request's signal can end it inside the bound below.
+      const outcome = await services.generate({
+        ...suggestionRequest,
+        timeoutMilliseconds: 20_000,
+        signal: phone.signal,
+      });
+
+      assert(performance.now() - startedAt < 10_000, "the call ran on to its own timeout");
+      assertEquals(outcome, { ok: false, code: "generation_failed" });
+      assertEquals(usage.length, 1);
+      assertEquals(usage[0]?.inputTokens, 0);
+      assertEquals(usage[0]?.stopReason, null);
+      assertEquals(usage[0]?.model, "claude-opus-5-5");
+      assertEquals(reported, []);
+    });
+  },
+);
+
+Deno.test(
+  "a signal that does not fire leaves the call's own timeout as it was: generation_timeout, reported",
+  async () => {
+    await withServices([{ hang: true }], async ({ services, usage, reported }) => {
+      const phone = new AbortController();
+
+      const outcome = await services.generate({
+        ...suggestionRequest,
+        timeoutMilliseconds: 50,
+        signal: phone.signal,
+      });
+
+      assertEquals(outcome, { ok: false, code: "generation_timeout" });
+      assertEquals(usage.length, 1);
+      assertEquals(reported.length, 1);
+    });
+  },
+);
+
 Deno.test("an API error is generation_failed, is not retried, and quotes no content", async () => {
   await withServices(
     [
