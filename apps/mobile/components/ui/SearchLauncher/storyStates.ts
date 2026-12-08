@@ -1,1 +1,1 @@
-export const storyStates = ["Default", "Disabled", "AboveTabBar"];
+export const storyStates = ["Default", "WithCamera", "Disabled", "AboveTabBar"];

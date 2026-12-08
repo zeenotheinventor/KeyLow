@@ -3,6 +3,7 @@ export {
   readPhotoFirstUseSeen,
   writePhotoFirstUseSeen,
 } from "./firstUseStore";
+export { requestPlateOpen, takePlateOpenRequest } from "./plateOpenRequest";
 export {
   requestSearchFocus,
   takeSearchFocusRequest,
@@ -10,4 +11,5 @@ export {
 } from "./searchFocusRequest";
 export { useCanOfferFoodPhoto } from "./useCanOfferFoodPhoto";
 export { usePhotoEntry } from "./usePhotoEntry";
+export type { PhotoEntry } from "./types";
 export { usePhotoFirstUseSeen } from "./usePhotoFirstUseSeen";

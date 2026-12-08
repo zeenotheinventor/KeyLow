@@ -7,6 +7,7 @@ import { SearchLauncher } from "../../components/ui";
 import { ThemeProvider } from "../../lib/theme";
 import { animatedScale } from "../support/animatedStyle";
 import { compileKitStyles } from "../support/kitStyles";
+import { expectAccessibleNamesInOrder } from "../support/namesInOrder";
 import { registerAppStyles } from "../support/nativeWindStyles";
 import { resolvedColor } from "../support/themeColor";
 import { viewsDrawn } from "../support/viewsDrawn";
@@ -116,6 +117,67 @@ describe("SearchLauncher", () => {
       expect(barOf(screen.getByRole("button", { name: "Search for a food" }))).not.toHaveStyle({
         opacity: 0.5,
       });
+    });
+  });
+
+  describe("with a camera control", () => {
+    const camera = { cameraLabel: "Take a photo of your food", onCameraPress: () => undefined };
+
+    it("should show the camera control before the barcode control", async () => {
+      await renderLauncher(camera);
+
+      expectAccessibleNamesInOrder(screen.getAllByRole("button"), [
+        "Search for a food",
+        "Take a photo of your food",
+        "Scan barcode",
+      ]);
+    });
+
+    it("should leave the camera control out when it has no press handler", async () => {
+      await renderLauncher({ cameraLabel: "Take a photo of your food" });
+
+      expect(screen.queryByRole("button", { name: "Take a photo of your food" })).toBeNull();
+    });
+
+    it("should leave the camera control out when it has no name", async () => {
+      await renderLauncher({ onCameraPress: () => undefined });
+
+      expect(screen.getAllByRole("button")).toHaveLength(2);
+    });
+
+    it("should press the camera control alone when it is pressed", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const onPress = jest.fn();
+      const onScanPress = jest.fn();
+      const onCameraPress = jest.fn();
+      await renderLauncher({ ...camera, onPress, onScanPress, onCameraPress });
+
+      await user.press(screen.getByRole("button", { name: "Take a photo of your food" }));
+
+      expect(onCameraPress).toHaveBeenCalledTimes(1);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(onScanPress).not.toHaveBeenCalled();
+    });
+
+    it("should not respond, and dim with the bar only once, when disabled", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const onCameraPress = jest.fn();
+      await renderLauncher({ ...camera, onCameraPress, disabled: true });
+      const control = screen.getByRole("button", { name: "Take a photo of your food" });
+
+      await user.press(control);
+
+      expect(control).toBeDisabled();
+      expect(onCameraPress).not.toHaveBeenCalled();
+      expect(control).not.toHaveStyle({ opacity: Math.fround(0.4) });
+    });
+
+    it("should draw the camera control as the barcode control is drawn, 36 points with a 44 point target", async () => {
+      await renderLauncher(camera);
+
+      const control = screen.getByRole("button", { name: "Take a photo of your food" });
+      expect(control).toHaveStyle({ height: 36, width: 36 });
+      expect(control).toHaveProp("hitSlop", 4);
     });
   });
 

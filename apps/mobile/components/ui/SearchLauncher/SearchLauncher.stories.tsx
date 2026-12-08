@@ -30,6 +30,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+// With the camera control before the barcode control, as the bar is when photo logging is offered.
+export const WithCamera: Story = {
+  args: { cameraLabel: "Take a photo of your food", onCameraPress: () => undefined },
+};
+
 // Offline, as the diary's offline board draws the dock: at half strength, and neither control responds.
 export const Disabled: Story = { args: { disabled: true } };
 
