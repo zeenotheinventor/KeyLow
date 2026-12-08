@@ -26,6 +26,12 @@
 -- The bound on how many refunds one person gets is not here. The caller
 -- spends it with consume_rate_limit() on a bucket of its own.
 --
+-- The function does not know whether the hit was allowed, whether it was
+-- already given back, or whether the bucket should be refundable. The caller
+-- must make one refund call per allowed hit, on its own turn bucket only, and
+-- must never retry it. A bucket such as off-search:global must never be
+-- refunded, because it is shared by every person.
+--
 -- Security definer, because the table is closed to every API role. The empty
 -- search_path forces every object reference below to be schema-qualified.
 -- Only the service role may execute it, as with consume_rate_limit(): a
