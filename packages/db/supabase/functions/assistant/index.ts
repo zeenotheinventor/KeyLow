@@ -20,6 +20,7 @@ import { handle } from "../_shared/http.ts";
 import { labelled, reportError } from "../_shared/report.ts";
 import { runInBackground } from "../_shared/runtime.ts";
 import { createAccessStore } from "./gates.ts";
+import { createRefundStore } from "./refunds.ts";
 import { createAssistantHandler } from "./routes.ts";
 import { isSwitchOn } from "./switches.ts";
 import { createModelClient, createRunTurn, createToolListCache } from "./turn.ts";
@@ -44,6 +45,7 @@ Deno.serve(
       authenticate: requireUser,
       access: createAccessStore(service),
       turns,
+      refunds: createRefundStore(service),
       undoWith: (undoRequest, userId) => {
         // Undo runs outside a turn, so the context carries a nil turn, no message and no day.
         const actions = createActionStore(service);

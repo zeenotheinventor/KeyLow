@@ -18,6 +18,7 @@ import { logLine } from "../_shared/log.ts";
 import { checkAccess } from "./gates.ts";
 import { createEventStream, endAsFailed, eventResponse, writeEvent } from "./sse.ts";
 import { isSwitchOn } from "./switches.ts";
+import { refundTurnIfDue, trackTurnTaken } from "./refunds.ts";
 import { ConversationBusyError } from "./turnStore.ts";
 
 import type { UndoReason } from "../_shared/assistant/tool.ts";
@@ -25,6 +26,7 @@ import type { UndoResult } from "../_shared/assistant/undo.ts";
 import type { AssistantNotice, PhotoReadResult } from "../_shared/core.ts";
 import type { ReportError } from "../_shared/report.ts";
 import type { AccessStore } from "./gates.ts";
+import type { RefundStore } from "./refunds.ts";
 import type { RunTurn } from "./runTurn.ts";
 import type { EventStream } from "./sse.ts";
 import type { TurnStore } from "./turnStore.ts";
@@ -42,6 +44,8 @@ export type AssistantDependencies = {
     request: Request,
     userId: string,
   ): (input: { turnId: string; image: string }) => Promise<PhotoReadResult>;
+  // Gives a photo's turn back when the read failed (ADR 0006, Amendment 10). Only the photo route uses it.
+  refunds: RefundStore;
   // Keeps the runtime alive until the turn settles, after the response has gone. A turn outlives its
   // connection (ADR 0006, Amendment 7). The promise never rejects.
   runInBackground(task: Promise<unknown>): void;
@@ -150,12 +154,27 @@ export function createAssistantHandler(
       }
       return answer({ kind: prepared.kind });
     }
-    const notice = await checkAccess({ userId, store: access, now: now() }, { spend: true });
+    // Chat does not learn when its turn was taken. The photo route does, so it can give the turn back.
+    const turnTaken = trackTurnTaken(access, now);
+    const notice = await checkAccess(
+      { userId, store: turnTaken.store, now: now() },
+      { spend: true },
+    );
     if (notice !== null) {
       return answer({ kind: "notice", notice });
     }
     const readPhoto = dependencies.readPhotoWith(request, userId);
-    return answer(await readPhoto({ turnId: crypto.randomUUID(), image: prepared.image }));
+    const result = await readPhoto({ turnId: crypto.randomUUID(), image: prepared.image });
+    // Read after the read ends, because a phone that cancelled while it ran keeps its turn.
+    await refundTurnIfDue({
+      result,
+      userId,
+      takenAt: turnTaken.takenAt(),
+      aborted: request.signal.aborted,
+      store: dependencies.refunds,
+      report: dependencies.report,
+    });
+    return answer(result);
   }
 
   async function turn(request: Request, userId: string, startedAt: number): Promise<Response> {

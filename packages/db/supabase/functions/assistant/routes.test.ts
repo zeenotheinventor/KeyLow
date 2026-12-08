@@ -112,6 +112,7 @@ function fake(options: FakeOptions = {}): Fake {
     undoWith: () => options.undo ?? (() => Promise.resolve({ status: "undone", actionId })),
     runTurn,
     readPhotoWith: () => unused,
+    refunds: { spendRefundBound: unused, giveTurnBack: unused },
     runInBackground: (task) => {
       background.push(task);
     },

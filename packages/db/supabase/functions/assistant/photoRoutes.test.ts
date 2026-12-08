@@ -49,11 +49,28 @@ type Options = {
   turnsLeft?: number;
   signedIn?: boolean;
   result?: PhotoReadResult;
+  // A number is the daily limit, null is the unlimited plan.
+  dailyTurns?: number | null;
+  spendThisMonth?: number;
+  boundAllowed?: boolean;
+  refundFailsWith?: "bound" | "refund";
 };
 
 function fake(options: Options = {}) {
-  const { consented = true, turnsLeft = 15, result = { kind: "no_food" } } = options;
+  const {
+    consented = true,
+    turnsLeft = 15,
+    result = { kind: "no_food" },
+    dailyTurns = 15,
+    spendThisMonth = 0,
+    boundAllowed = true,
+  } = options;
   const calls: string[] = [];
+  const refundCalls: { name: string; args: unknown[] }[] = [];
+  const reports: { code: string; caught: unknown }[] = [];
+  // Each read of the clock is one second later, so the time of a turn says which read it came from.
+  let clockReads = 0;
+  const tick = () => new Date(Date.UTC(2026, 11, 7, 10, 0, clockReads++));
   const consumed: number[] = [];
   const read: { turnId: string; image: string; userId: string }[] = [];
   const access: AccessStore = {
@@ -62,13 +79,13 @@ function fake(options: Options = {}) {
       return Promise.resolve(consented);
     },
     hasEntitlement: () => Promise.resolve(true),
-    dailyTurns: () => Promise.resolve(15),
+    dailyTurns: () => Promise.resolve(dailyTurns),
     consumeTurn: (_user, limit) => {
       consumed.push(limit);
       return Promise.resolve(consumed.length <= turnsLeft);
     },
     turnsStartedSince: () => Promise.resolve(0),
-    spendThisMonth: () => Promise.resolve(0),
+    spendThisMonth: () => Promise.resolve(spendThisMonth),
   };
   const unused = () => Promise.reject(new Error("a photo does not call this"));
   const dependencies: AssistantDependencies = {
@@ -96,11 +113,33 @@ function fake(options: Options = {}) {
       read.push({ ...input, userId: forUser });
       return Promise.resolve(result);
     },
+    refunds: {
+      spendRefundBound: (...args) => {
+        refundCalls.push({ name: "bound", args });
+        return options.refundFailsWith === "bound"
+          ? Promise.reject(new Error(`the database said ${userId}`))
+          : Promise.resolve(boundAllowed);
+      },
+      giveTurnBack: (...args) => {
+        refundCalls.push({ name: "refund", args });
+        return options.refundFailsWith === "refund"
+          ? Promise.reject(new Error(`the database said ${userId}`))
+          : Promise.resolve();
+      },
+    },
     runInBackground: () => {},
-    now: () => new Date("2026-12-07T10:00:00Z"),
-    report: () => {},
+    now: tick,
+    report: (_functionName, code, caught) => reports.push({ code, caught }),
   };
-  return { handler: createAssistantHandler(dependencies), calls, consumed, read };
+  return {
+    handler: createAssistantHandler(dependencies),
+    calls,
+    consumed,
+    read,
+    refundCalls,
+    reports,
+    clockReads: () => clockReads,
+  };
 }
 
 const photoRequest = (image: string) =>
@@ -305,3 +344,150 @@ Deno.test(
     }
   },
 );
+
+const refundRequest = (signal?: AbortSignal) =>
+  new Request("http://localhost/functions/v1/assistant/photo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: goodImage }),
+    ...(signal === undefined ? {} : { signal }),
+  });
+
+Deno.test(
+  "a failed or timed out read gives its turn back once, at the time the turn was taken, on the person's own bucket",
+  async () => {
+    await withEnvironment(on, async () => {
+      for (const result of [{ kind: "failed" }, { kind: "timed_out" }] as const) {
+        const { handler, refundCalls, clockReads } = fake({ result });
+
+        const response = await handler(refundRequest());
+
+        assertEquals(await response.json(), result);
+        // The route reads the clock for the access check and again right after the turn is consumed.
+        assertEquals(clockReads(), 2);
+        assertEquals(refundCalls, [
+          { name: "bound", args: [userId] },
+          { name: "refund", args: [userId, new Date("2026-12-07T10:00:01Z")] },
+        ]);
+      }
+    });
+  },
+);
+
+Deno.test("every other result keeps its turn and makes no refund call", async () => {
+  await withEnvironment(on, async () => {
+    const kept: PhotoReadResult[] = [
+      { kind: "foods", items: [] },
+      { kind: "no_food" },
+      { kind: "unclear" },
+      { kind: "refused" },
+    ];
+    for (const result of kept) {
+      const { handler, refundCalls } = fake({ result });
+
+      await handler(refundRequest());
+
+      assertEquals(refundCalls, [], result.kind);
+    }
+  });
+});
+
+Deno.test(
+  "a request stopped before the read, by any notice, keeps its turn and makes no refund call",
+  async () => {
+    await withEnvironment(on, async () => {
+      const resting = fake({ spendThisMonth: 20_000_000 });
+      const dayLimit = fake({ turnsLeft: 0 });
+      const unconsented = fake({ consented: false });
+
+      for (const { handler, refundCalls, read } of [resting, dayLimit, unconsented]) {
+        const body = await (await handler(refundRequest())).json();
+
+        assertEquals(body.kind, "notice");
+        assertEquals([refundCalls, read], [[], []]);
+      }
+    });
+  },
+);
+
+Deno.test(
+  "the unlimited plan has no turn taken, so nothing is given back and the bound is not spent",
+  async () => {
+    await withEnvironment(on, async () => {
+      const { handler, consumed, refundCalls } = fake({
+        dailyTurns: null,
+        result: { kind: "failed" },
+      });
+
+      const response = await handler(refundRequest());
+
+      assertEquals(await response.json(), { kind: "failed" });
+      assertEquals([consumed, refundCalls], [[], []]);
+    });
+  },
+);
+
+Deno.test("an aborted request keeps its turn and spends nothing", async () => {
+  await withEnvironment(on, async () => {
+    const controller = new AbortController();
+    const { handler, refundCalls } = fake({ result: { kind: "failed" } });
+    controller.abort();
+
+    await handler(refundRequest(controller.signal));
+
+    assertEquals(refundCalls, []);
+  });
+});
+
+Deno.test("a refused bound keeps the turn and gives the result unchanged", async () => {
+  await withEnvironment(on, async () => {
+    const { handler, refundCalls } = fake({ result: { kind: "failed" }, boundAllowed: false });
+
+    const response = await handler(refundRequest());
+
+    assertEquals(await response.json(), { kind: "failed" });
+    assertEquals(
+      refundCalls.map((call) => call.name),
+      ["bound"],
+    );
+  });
+});
+
+Deno.test(
+  "a bound call or a refund call that throws leaves the result unchanged and reports no user and no message",
+  async () => {
+    await withEnvironment(on, async () => {
+      for (const refundFailsWith of ["bound", "refund"] as const) {
+        const { handler, reports } = fake({ result: { kind: "timed_out" }, refundFailsWith });
+
+        const response = await handler(refundRequest());
+
+        assertEquals(response.status, 200);
+        assertEquals(await response.json(), { kind: "timed_out" });
+        assertEquals(reports.length, 1);
+        const [report] = reports;
+        assertEquals(report?.code, "internal_error");
+        assert(report?.caught instanceof Error);
+        assertFalse(report.caught.message.includes(userId));
+        assertFalse(report.caught.message.includes("the database said"));
+      }
+    });
+  },
+);
+
+Deno.test("a refund adds nothing to the log line", async () => {
+  const spy = spyOnConsole();
+  try {
+    await withEnvironment(on, async () => {
+      const { handler } = fake({ result: { kind: "failed" } });
+
+      await handler(refundRequest());
+    });
+
+    assertEquals(spy.lines.length, 1);
+    const [line = ""] = spy.lines;
+    assertFalse(line.includes("refund"));
+  } finally {
+    spy.restore();
+  }
+});
